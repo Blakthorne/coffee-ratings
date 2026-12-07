@@ -15,7 +15,7 @@ The milestones from the approved plan, each one branch and one pull request merg
 | 6   | Named recipes                                                | `m6-recipes`          | Done, PR open |
 | 7   | Photos                                                       | `m7-photos`           | Done, PR open |
 | 8   | Insights                                                     | `m8-insights`         | Done, PR open |
-| 9   | Export and hardening                                         | `m9-export-hardening` | Not started   |
+| 9   | Export and hardening                                         | `m9-export-hardening` | Done, PR open |
 
 Outside the repo: the plan's Step 0 on the homelab (lengthening an existing service's certificate) was done on 2026-12-06.
 
@@ -26,6 +26,15 @@ Things only David can do. Code for them is written; nothing here is blocked on t
 - Merge the pull requests, in order.
 - Go-live by hand (milestone 3): create the VM, join it to NetBird, add the DNS record, run the CA script on the Mac and trust the root on each device, create the R2 bucket and the age key pair, add the deploy secrets and the protected `production` environment in GitHub. The runbooks in `docs/runbooks/` walk through each.
 - Approve or replace the stand-in app icon.
+
+## Milestone 9 — Export and hardening
+
+Done when: a full export downloads; the accessibility scan is clean in both mobile browsers.
+
+- [x] Download everything as JSON (stored units, documented in the file; no password or sessions) and the cups as CSV (everyday units)
+- [x] Security headers on every response: a content security policy with no inline scripts and no eval, no framing, nosniff, a strict referrer policy, HSTS on https
+- [x] Signed-in devices: each one listed with when it was last used; sign one out, or every other
+- [x] The accessibility pass: a crawl of every kind of page the app links to, on both phones, with axe, the sideways-scroll check, and no policy violations or script errors allowed
 
 ## Milestone 8 — Insights
 

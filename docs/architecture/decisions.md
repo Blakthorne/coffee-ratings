@@ -68,3 +68,7 @@ The spec's Coffees page has a search; the plan adds filters. Filters are four ch
 ## 2026-12-06 — Photos are re-encoded and stripped
 
 Every upload is decoded and written again as JPEG (quality 82, at most 2048 px), so no metadata survives: a phone photo's location never reaches the server's disk or the backups. Files are named by the SHA-256 of what was written, so the same photo is stored once. Uploads happen as soon as a photo is chosen, before the form is saved; a file no photo row points at is removed by a sweep after a day.
+
+## 2026-12-06 — The content security policy
+
+`script-src 'self'` with htmx's eval turned off: no inline script anywhere. Images allow `data:` because the design system draws its icons as CSS masks of inline SVG (a first draft without it hid every icon; the browser tests now fail on any policy violation), and `blob:` for a photo's preview while it uploads. Style attributes are allowed (`'unsafe-inline'` for styles only) because the design system passes data such as a bar's length through them.
