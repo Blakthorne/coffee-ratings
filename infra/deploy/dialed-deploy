@@ -1,0 +1,28 @@
+#!/bin/sh
+# /usr/local/sbin/dialed-deploy — owned by root, mode 755. The only thing the deploy
+# key can run (see docs/runbooks/deploy.md). Takes one argument, an image tag, and:
+#   pulls the app and backup images for it, switches .env to it, starts them and waits
+#   for the app's health check; if that fails, switches back to the previous tag.
+# The app snapshots its database before applying any migration, at start-up.
+set -eu
+tag="${1:-}"
+echo "$tag" | grep -Eq '^sha-[0-9a-f]{7,40}$' || { echo "That isn't a release tag." >&2; exit 2; }
+
+cd /srv/dialed
+previous=$(sed -n 's/^DIALED_TAG=//p' .env)
+set_tag() { sed -i "s/^DIALED_TAG=.*/DIALED_TAG=$1/" .env; }
+
+DIALED_TAG="$tag" docker compose pull --quiet app backup
+set_tag "$tag"
+if docker compose up --detach --wait --wait-timeout 120 app caddy backup >/dev/null 2>&1; then
+  echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) ${previous:-none} -> $tag" >> deploys.log
+  docker image prune --force >/dev/null 2>&1 || true
+  echo "Deployed $tag."
+else
+  echo "The new release did not come up healthy; going back to ${previous:-nothing}." >&2
+  if [ -n "$previous" ]; then
+    set_tag "$previous"
+    docker compose up --detach --wait --wait-timeout 120 app caddy backup >/dev/null 2>&1 || true
+  fi
+  exit 1
+fi

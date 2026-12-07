@@ -1,0 +1,80 @@
+# Deploys a released image to the server, only after David approves the run (the
+# protected "production" environment). The runner joins NetBird as a temporary peer,
+# connects over SSH with a pinned host key to a deploy user whose key can run exactly
+# one root-owned script, and leaves. Nothing about the network is printed to the log.
+#
+# Secrets in the production environment:
+#   NETBIRD_SETUP_KEY   an ephemeral setup key whose peers join the deploy group
+#   DEPLOY_HOST         the server's NetBird name or address
+#   DEPLOY_SSH_KEY      the deploy user's private key
+#   DEPLOY_KNOWN_HOSTS  the server's host key line, so the connection is pinned
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Image tag to deploy (sha-abc1234), for a redeploy or a rollback
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - name: Choose the tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          tag="${INPUT_TAG:-sha-${HEAD_SHA:0:7}}"
+          echo "$tag" | grep -Eq '^sha-[0-9a-f]{7,40}$' || { echo "Not a release tag: $tag"; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Join NetBird for this run
+        env:
+          NETBIRD_SETUP_KEY: ${{ secrets.NETBIRD_SETUP_KEY }}
+        run: |
+          curl -fsSL -o netbird.tar.gz https://github.com/netbirdio/netbird/releases/download/v0.84.1/netbird_0.84.1_linux_amd64.tar.gz
+          echo "f15fa32026307d58e41f8a7905d5f5448f902b3cb9af912f807fcc90aba18ded  netbird.tar.gz" | sha256sum --check --quiet -
+          tar -xzf netbird.tar.gz netbird
+          sudo install -m 755 netbird /usr/local/bin/netbird
+          sudo netbird service install >/dev/null 2>&1
+          sudo netbird service start >/dev/null 2>&1
+          sudo netbird up --setup-key "$NETBIRD_SETUP_KEY" --hostname "deploy-${{ github.run_id }}" >/dev/null 2>&1
+
+      - name: Deploy
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          for _ in 1 2 3 4 5 6; do
+            ssh -q -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 \
+              "deploy@$DEPLOY_HOST" "$TAG" && exit 0
+            echo "Not reachable yet, trying again."
+            sleep 10
+          done
+          exit 1
+
+      - name: Leave NetBird
+        if: always()
+        run: sudo netbird down >/dev/null 2>&1 || true
