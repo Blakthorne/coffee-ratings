@@ -4,18 +4,18 @@ The milestones from the approved plan, each one branch and one pull request merg
 
 ## Progress
 
-| #   | Milestone                                                    | Branch                | State       |
-| --- | ------------------------------------------------------------ | --------------------- | ----------- |
+| #   | Milestone                                                    | Branch                | State         |
+| --- | ------------------------------------------------------------ | --------------------- | ------------- |
 | 0   | Foundations                                                  | `m0-foundations`      | Done, PR open |
-| 1   | Gear and catalog                                             | `m1-gear-catalog`     | Not started |
-| 2   | Home cups                                                    | `m2-home-cups`        | Not started |
-| 3   | Go live (code: compose, Caddy, backups, workflows, runbooks) | `m3-go-live`          | Not started |
-| 4   | Verdicts and finding things                                  | `m4-verdicts-search`  | Not started |
-| 5   | Cafés                                                        | `m5-cafes`            | Not started |
-| 6   | Named recipes                                                | `m6-recipes`          | Not started |
-| 7   | Photos                                                       | `m7-photos`           | Not started |
-| 8   | Insights                                                     | `m8-insights`         | Not started |
-| 9   | Export and hardening                                         | `m9-export-hardening` | Not started |
+| 1   | Gear and catalog                                             | `m1-gear-catalog`     | Not started   |
+| 2   | Home cups                                                    | `m2-home-cups`        | Not started   |
+| 3   | Go live (code: compose, Caddy, backups, workflows, runbooks) | `m3-go-live`          | Not started   |
+| 4   | Verdicts and finding things                                  | `m4-verdicts-search`  | Not started   |
+| 5   | Cafés                                                        | `m5-cafes`            | Not started   |
+| 6   | Named recipes                                                | `m6-recipes`          | Not started   |
+| 7   | Photos                                                       | `m7-photos`           | Not started   |
+| 8   | Insights                                                     | `m8-insights`         | Not started   |
+| 9   | Export and hardening                                         | `m9-export-hardening` | Not started   |
 
 Outside the repo: the plan's Step 0 on the homelab (lengthening an existing service's certificate) was done on 2026-12-06.
 
