@@ -42,7 +42,9 @@ export async function listCoffees(db: Db, f: CoffeeFilters = {}): Promise<Coffee
     where.push(sql`(c.name like ${like} escape '\\' or c.roaster_name like ${like} escape '\\'
       or c.region like ${like} escape '\\' or c.producer like ${like} escape '\\'
       or c.country in (select value from json_each(${JSON.stringify(countriesMatching(f.q))}))
-      or c.process in (select value from json_each(${JSON.stringify(processesMatching(f.q))})))`);
+      or c.process in (select value from json_each(${JSON.stringify(processesMatching(f.q))}))
+      or exists (select 1 from coffee_varieties cv join varieties v on v.id = cv.variety_id
+        where cv.coffee_id = c.id and v.name like ${like} escape '\\'))`);
   }
   if (f.roasterId) where.push(sql`c.roaster_id = ${f.roasterId}`);
   if (f.country) where.push(sql`c.country = ${f.country}`);
