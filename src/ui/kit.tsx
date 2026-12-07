@@ -310,3 +310,19 @@ export function DeleteSheet(props: {
     </Sheet>
   );
 }
+
+/** Photo thumbnails (design/components/27-photo-thumbnail.md): a strip of links. */
+export function PhotoStrip(props: { shas: string[]; alt: string }) {
+  if (props.shas.length === 0) return null;
+  return (
+    <ul class="kx-thumbs" aria-label="Photos">
+      {props.shas.map((sha, i) => (
+        <li>
+          <a class="kx-thumb" href={`/photos/${sha}.jpg`}>
+            <img src={`/photos/${sha}-thumb.jpg`} alt={`${props.alt}, ${i + 1} of ${props.shas.length}`} />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}

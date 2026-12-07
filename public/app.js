@@ -127,6 +127,138 @@
     });
   });
 
+  // ---------- photos ----------
+  // A chosen photo appears at once, dimmed with a spinner, is shrunk to 2048 px and sent
+  // to /photos, then carries its hash in a hidden field so Save attaches it. Save waits
+  // for uploads still on their way. See design/components/19-photo-input.md.
+  const pending = new Set();
+  const shrink = async (file) => {
+    try {
+      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      const scale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      return await new Promise((resolve) => canvas.toBlob((b) => resolve(b || file), 'image/jpeg', 0.85));
+    } catch (_) {
+      return file; // a format the browser cannot draw: the server decides
+    }
+  };
+  const renumber = (list) => {
+    const alt = list.dataset.photoAlt || 'Photo';
+    const items = list.querySelectorAll('.kx-photo');
+    items.forEach((item, i) => {
+      const img = item.querySelector('img');
+      const failed = item.classList.contains('kx-photo--error');
+      const busy = item.getAttribute('aria-busy') === 'true';
+      if (img)
+        img.alt = `${alt}, ${i + 1} of ${items.length}${busy ? ', uploading' : failed ? ', not uploaded' : ''}`;
+      const remove = item.querySelector('.kx-photo__remove');
+      if (remove) remove.setAttribute('aria-label', `Remove photo ${i + 1}`);
+    });
+  };
+  const fieldError = (list, message) => {
+    const field = list.closest('.kx-field');
+    let error = field.querySelector('[data-photo-error]');
+    if (!message) {
+      if (error) error.remove();
+      list.removeAttribute('aria-describedby');
+      return;
+    }
+    if (!error) {
+      error = document.createElement('span');
+      error.className = 'kx-field__error';
+      error.id = 'f-photo-error';
+      error.setAttribute('data-photo-error', '');
+      const icon = document.createElement('span');
+      icon.className = 'kx-icon kx-icon--sm kx-icon--warning';
+      icon.setAttribute('aria-hidden', 'true');
+      error.append(icon, document.createTextNode(''));
+      field.appendChild(error);
+    }
+    error.lastChild.textContent = message;
+    list.setAttribute('aria-describedby', 'f-photo-error');
+  };
+  const upload = (list, file) => {
+    const item = document.createElement('li');
+    item.className = 'kx-photo';
+    item.setAttribute('aria-busy', 'true');
+    const img = document.createElement('img');
+    img.src = URL.createObjectURL(file);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'kx-photo__remove';
+    const x = document.createElement('span');
+    x.className = 'kx-icon kx-icon--sm kx-icon--close';
+    x.setAttribute('aria-hidden', 'true');
+    remove.appendChild(x);
+    item.append(img, remove);
+    list.insertBefore(item, list.querySelector('.kx-photo-add').closest('li'));
+    renumber(list);
+    const job = (async () => {
+      try {
+        const body = new FormData();
+        body.append('photo', await shrink(file), 'photo.jpg');
+        const res = await fetch('/photos', { method: 'POST', body, credentials: 'same-origin' });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.sha) throw new Error(json.error || '');
+        const hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = 'photo';
+        hidden.value = json.sha;
+        item.appendChild(hidden);
+        img.src = json.thumb;
+      } catch (err) {
+        item.classList.add('kx-photo--error');
+        fieldError(list, err.message || "That photo didn't make it. Take it off and try adding it again.");
+      } finally {
+        item.removeAttribute('aria-busy');
+        renumber(list);
+      }
+    })();
+    pending.add(job);
+    job.finally(() => pending.delete(job));
+  };
+  document.addEventListener('change', (e) => {
+    const input = e.target;
+    if (!input.matches || !input.matches('.kx-photo-add > input[type="file"][data-photo-upload]')) return;
+    const list = input.closest('.kx-photos');
+    Array.from(input.files).forEach((file) => {
+      upload(list, file);
+    });
+    input.value = '';
+  });
+  document.addEventListener('click', (e) => {
+    const remove = e.target.closest && e.target.closest('.kx-photos[data-photo-alt] .kx-photo__remove');
+    if (!remove) return;
+    const list = remove.closest('.kx-photos');
+    remove.closest('.kx-photo').remove();
+    if (!list.querySelector('.kx-photo--error')) fieldError(list, null);
+    renumber(list);
+    const add = list.querySelector('.kx-photo-add input');
+    if (add) add.focus();
+  });
+  // Save waits for photos still uploading, then goes ahead by itself.
+  document.addEventListener(
+    'submit',
+    (e) => {
+      if (pending.size === 0) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const form = e.target;
+      const submitter = e.submitter;
+      Promise.allSettled([...pending]).then(() => {
+        form.querySelectorAll('.kx-btn[aria-busy="true"]').forEach((b) => {
+          b.removeAttribute('aria-busy');
+        });
+        form.requestSubmit(submitter || undefined);
+      });
+    },
+    true,
+  );
+
   // ---------- leaving a form with changes ----------
   // Back with nothing changed just leaves. Back with changes asks first, in a sheet.
   let dirty = false;

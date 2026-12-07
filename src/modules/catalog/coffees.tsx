@@ -17,11 +17,14 @@ import {
 import { showAverage, showRating } from '../../domain/rating.ts';
 import { showMeters } from '../../domain/units.ts';
 import type { AppEnv } from '../../env.ts';
+import { photosOf, syncPhotos } from '../../photos/store.ts';
 import { nowString } from '../../time/time.ts';
 import {
   ErrorSummary,
   emptyForm,
   type FormState,
+  many,
+  PhotoInput,
   SelectField,
   Switch,
   TextField,
@@ -696,6 +699,9 @@ async function editPage(
             />
           </div>
         </Group>
+        <Group title="Photos">
+          <PhotoInput form={form} alt={String(form.values.name ?? 'The coffee')} />
+        </Group>
         <Rows>
           <Row
             href={`/roasters/${roasterId}/edit?back=${encodeURIComponent(`/coffees/${id}/edit`)}`}
@@ -757,6 +763,7 @@ coffeeRoutes.get('/coffees/:id/edit', async (c) => {
       harvest: s(coffee.harvest),
       varieties: varieties.join(', '),
       source_url: s(coffee.sourceUrl),
+      photo: await photosOf(c.var.db, { coffeeId: id }),
     }),
     id,
     !(await coffeeHasCups(c, id)),
@@ -833,6 +840,7 @@ coffeeRoutes.post('/coffees/:id', async (c) => {
     }
     throw err;
   }
+  await syncPhotos(db, c.var.config.photosDir, { coffeeId: id }, many(values, 'photo'));
   return goTo(c, withToast(`/coffees/${id}`, 'coffee-updated'));
 });
 
