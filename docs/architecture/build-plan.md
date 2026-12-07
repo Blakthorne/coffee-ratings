@@ -27,7 +27,18 @@ Things only David can do. Code for them is written; nothing here is blocked on t
 - Go-live by hand (milestone 3): create the VM, join it to NetBird, add the DNS record, run the CA script on the Mac and trust the root on each device, create the R2 bucket and the age key pair, add the deploy secrets and the protected `production` environment in GitHub. The runbooks in `docs/runbooks/` walk through each.
 - Approve or replace the stand-in app icon.
 
-## Milestone 1 — Gear and catalog
+## Milestone 2 — Home cups
+
+Done when: a repeat cup (tap the bag, nudge the grind, tap a rating, save) takes under 20 seconds in both mobile browsers; the previous cup's "next time" line shows; each family saves only its own fields.
+
+- [x] The cup form for pour-over, immersion, espresso, capsule and other: steppers, grind in the grinder's notation, rating, extraction, strength, flavors (the roaster's notes first), notes, next time
+- [x] Prefill: a chosen cup → the last cup of this bag on this brewer → the last cup on this brewer → family defaults; grind from the grinder's last cup, labelled when it came from another coffee
+- [x] Changing the brewer or grinder fetches the form again with the right rows
+- [x] Rate later (Home's "Not rated yet"), brew again, edit, delete
+- [x] A coffee's cup history per brew family, best cup marked; a bag's cups; a cup's page
+- [x] Tests: every family's fields; the repeat cup in four taps on both phones
+
+
 
 Done when: add a dotted-notation grinder and watch `0.9.9` step to `1.0.0`; add a coffee and its first bag in one form, without zooming, in under 30 seconds.
 
