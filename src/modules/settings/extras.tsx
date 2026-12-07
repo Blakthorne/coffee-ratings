@@ -71,6 +71,28 @@ export async function settingsExtras(c: Context<AppEnv>) {
           />
         </Group>
       )}
+      <Group title="Your data">
+        <Rows>
+          <li>
+            <a class="kx-row" href="/settings/export.json" download>
+              <span class="kx-row__main">
+                <span class="kx-row__title">Download everything</span>
+                <span class="kx-row__sub">Every coffee, cup and place, as JSON</span>
+              </span>
+              <RowEndIcon icon="down" />
+            </a>
+          </li>
+          <li>
+            <a class="kx-row" href="/settings/export.csv" download>
+              <span class="kx-row__main">
+                <span class="kx-row__title">Cups as a spreadsheet</span>
+                <span class="kx-row__sub">One row per cup, as CSV</span>
+              </span>
+              <RowEndIcon icon="down" />
+            </a>
+          </li>
+        </Rows>
+      </Group>
       <AccountGroup />
     </>
   );
@@ -81,6 +103,7 @@ function AccountGroup() {
     <Group title="Account">
       <Rows>
         <Row href="/settings/password" title="Change password" end={<RowEndIcon icon="next" />} />
+        <Row href="/settings/sessions" title="Signed-in devices" end={<RowEndIcon icon="next" />} />
         <li>
           <form method="post" action="/sign-out" class="kx-rows">
             <button class="kx-row" type="submit">
