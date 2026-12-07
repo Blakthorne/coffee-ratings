@@ -4,7 +4,13 @@ import { originCheck, requireSession } from './auth/middleware.ts';
 import { authRoutes } from './auth/routes.tsx';
 import { LoginThrottle } from './auth/throttle.ts';
 import type { AppEnv, Deps, Settings } from './env.ts';
+import { bagRoutes } from './modules/catalog/bags.tsx';
+import { coffeeRoutes } from './modules/catalog/coffees.tsx';
+import { roasterRoutes } from './modules/catalog/roasters.tsx';
+import { gearRoutes } from './modules/gear/routes.tsx';
 import { homeRoutes } from './modules/home/routes.tsx';
+import { accountRoutes } from './modules/settings/extras.tsx';
+import { settingsRoutes } from './modules/settings/routes.tsx';
 import { localDate } from './time/time.ts';
 import { serveAsset } from './ui/assets.ts';
 import { errorPage, notFoundPage } from './ui/pages.tsx';
@@ -57,6 +63,12 @@ export function createApp(deps: Deps) {
 
   app.route('/', authRoutes(throttle));
   app.route('/', homeRoutes);
+  app.route('/', gearRoutes);
+  app.route('/', settingsRoutes);
+  app.route('/', accountRoutes);
+  app.route('/', coffeeRoutes);
+  app.route('/', bagRoutes);
+  app.route('/', roasterRoutes);
 
   app.notFound((c) => notFoundPage(c));
   app.onError((err, c) => {
