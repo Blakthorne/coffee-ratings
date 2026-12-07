@@ -12,7 +12,7 @@ The milestones from the approved plan, each one branch and one pull request merg
 | 3   | Go live (code: compose, Caddy, backups, workflows, runbooks) | `m3-go-live`          | Not started   |
 | 4   | Verdicts and finding things                                  | `m4-verdicts-search`  | Done, PR open |
 | 5   | Cafés                                                        | `m5-cafes`            | Done, PR open |
-| 6   | Named recipes                                                | `m6-recipes`          | Not started   |
+| 6   | Named recipes                                                | `m6-recipes`          | Done, PR open |
 | 7   | Photos                                                       | `m7-photos`           | Not started   |
 | 8   | Insights                                                     | `m8-insights`         | Not started   |
 | 9   | Export and hardening                                         | `m9-export-hardening` | Not started   |
@@ -26,6 +26,15 @@ Things only David can do. Code for them is written; nothing here is blocked on t
 - Merge the pull requests, in order.
 - Go-live by hand (milestone 3): create the VM, join it to NetBird, add the DNS record, run the CA script on the Mac and trust the root on each device, create the R2 bucket and the age key pair, add the deploy secrets and the protected `production` environment in GitHub. The runbooks in `docs/runbooks/` walk through each.
 - Approve or replace the stand-in app icon.
+
+## Milestone 6 — Named recipes
+
+Done when: a new bag can start from "Hoffmann 1-cup V60".
+
+- [x] Save a cup as a recipe (from a cup's More menu), with its brewer, grinder, grind and numbers, all editable
+- [x] Recipes under Settings, with the blank label on day one; edit and delete
+- [x] The cup form's Recipe row offers the brew family's recipes; choosing one fills the recipe from it, and the cup remembers it
+- [x] Tests: the done-when on both phones
 
 ## Milestone 5 — Cafés
 

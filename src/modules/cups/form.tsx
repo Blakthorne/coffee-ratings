@@ -98,6 +98,8 @@ export type CupContext = {
   /** Prefilled values for a new cup, or the cup's own values when editing. */
   values: Values;
   recipeId: number | null;
+  /** Saved recipes of this brew family, for the Recipe row. */
+  recipes: { id: number; name: string }[];
 };
 
 /** Where Save and Back lead: a path on this site, or Home. */
@@ -132,6 +134,8 @@ export type Chosen = {
   grinderId: number | null;
   grindText: string | null;
   recipeId: number | null;
+  /** A recipe belongs to one brew family; a cup to brew again is free of this check. */
+  family?: string;
 };
 
 /**
@@ -210,7 +214,12 @@ export async function loadCupContext(
   } else {
     const picked = pickRecipe({
       family,
-      chosen: chosen && (chosen.brewerId === null || chosen.brewerId === brewer.id) ? chosen : null,
+      chosen:
+        chosen &&
+        (chosen.brewerId === null || chosen.brewerId === brewer.id) &&
+        (!chosen.family || chosen.family === family)
+          ? chosen
+          : null,
       lastOnBagBrewer: await lastCupOnBagBrewer(db, bag.id, brewer.id),
       lastOnBrewer: await lastCupOnBrewer(db, brewer.id),
     });
@@ -268,6 +277,13 @@ export async function loadCupContext(
     backLabel: backLabelFor(back, coffee.name),
     values,
     recipeId: chosen?.recipeId ?? cup?.recipeId ?? null,
+    recipes: await db
+      .selectFrom('recipes')
+      .select(['id', 'name'])
+      .where('family', '=', family)
+      .where('isArchived', '=', 0)
+      .orderBy('name')
+      .execute(),
   };
 }
 
@@ -312,7 +328,9 @@ export function cupFormPage(c: Context<AppEnv>, ctx: CupContext, form: FormState
         <CompactLabel roasterName={ctx.coffee.roasterName} name={ctx.coffee.name} line={line} />
         <input type="hidden" name="bag" value={String(ctx.bag.id)} />
         <input type="hidden" name="back" value={ctx.back} />
-        {ctx.recipeId && <input type="hidden" name="recipe" value={String(ctx.recipeId)} />}
+        {ctx.recipes.length === 0 && ctx.recipeId && (
+          <input type="hidden" name="recipe" value={String(ctx.recipeId)} />
+        )}
         {!editing && <input type="hidden" name="drank_on" value={String(form.values.drank_on ?? today)} />}
         {!editing && <input type="hidden" name="drank_time" value={String(form.values.drank_time ?? '')} />}
 
@@ -325,6 +343,24 @@ export function cupFormPage(c: Context<AppEnv>, ctx: CupContext, form: FormState
               options={ctx.brewers.map((b) => ({ value: String(b.id), label: b.name }))}
               reload
             />
+            {ctx.recipes.length > 0 && !editing && (
+              <PickerField
+                form={{
+                  values: { ...form.values, recipe: ctx.recipeId ? String(ctx.recipeId) : '' },
+                  errors: form.errors,
+                }}
+                name="recipe"
+                label="Recipe"
+                options={[
+                  { value: '', label: 'None' },
+                  ...ctx.recipes.map((r) => ({ value: String(r.id), label: r.name })),
+                ]}
+                reload
+              />
+            )}
+            {ctx.recipes.length > 0 && editing && ctx.recipeId && (
+              <input type="hidden" name="recipe" value={String(ctx.recipeId)} />
+            )}
             {grinder && ctx.grinders.length > 1 && (
               <SelectField
                 form={{ values: { ...form.values, grinder: String(grinder.id) }, errors: form.errors }}
