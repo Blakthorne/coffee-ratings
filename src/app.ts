@@ -12,6 +12,7 @@ import { cafeRoutes } from './modules/cups/cafe.tsx';
 import { cupRoutes } from './modules/cups/routes.tsx';
 import { gearRoutes } from './modules/gear/routes.tsx';
 import { homeRoutes } from './modules/home/routes.tsx';
+import { insightRoutes } from './modules/insights/routes.tsx';
 import { photoRoutes } from './modules/photos/routes.tsx';
 import { placeRoutes } from './modules/places/routes.tsx';
 import { recipeRoutes } from './modules/recipes/routes.tsx';
@@ -82,6 +83,7 @@ export function createApp(deps: Deps) {
   app.route('/', placeRoutes);
   app.route('/', recipeRoutes);
   app.route('/', photoRoutes);
+  app.route('/', insightRoutes);
 
   app.notFound((c) => notFoundPage(c));
   app.onError((err, c) => {

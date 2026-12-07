@@ -14,7 +14,7 @@ The milestones from the approved plan, each one branch and one pull request merg
 | 5   | Cafés                                                        | `m5-cafes`            | Done, PR open |
 | 6   | Named recipes                                                | `m6-recipes`          | Done, PR open |
 | 7   | Photos                                                       | `m7-photos`           | Done, PR open |
-| 8   | Insights                                                     | `m8-insights`         | Not started   |
+| 8   | Insights                                                     | `m8-insights`         | Done, PR open |
 | 9   | Export and hardening                                         | `m9-export-hardening` | Not started   |
 
 Outside the repo: the plan's Step 0 on the homelab (lengthening an existing service's certificate) was done on 2026-12-06.
@@ -26,6 +26,15 @@ Things only David can do. Code for them is written; nothing here is blocked on t
 - Merge the pull requests, in order.
 - Go-live by hand (milestone 3): create the VM, join it to NetBird, add the DNS record, run the CA script on the Mac and trust the root on each device, create the R2 bucket and the age key pair, add the deploy secrets and the protected `production` environment in GitHub. The runbooks in `docs/runbooks/` walk through each.
 - Approve or replace the stand-in app icon.
+
+## Milestone 8 — Insights
+
+Done when: the page shows average and count per origin, process, variety, roast, roaster, brew family and flavor, and hides groups with too few cups.
+
+- [x] Bar rows by origin, process, variety, roast, roaster (each coffee counted once, by its verdict or else its home-cup average) and by brew family and flavor (per cup); groups under three cups left out
+- [x] Your favorites: the top five coffees
+- [x] Origin, process, variety and roaster rows lead to the matching coffees (search now covers varieties too)
+- [x] The blank label until there are enough cups
 
 ## Milestone 7 — Photos
 
