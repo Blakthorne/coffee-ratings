@@ -8,9 +8,11 @@ import { bagRoutes } from './modules/catalog/bags.tsx';
 import { coffeeRoutes } from './modules/catalog/coffees.tsx';
 import { roasterRoutes } from './modules/catalog/roasters.tsx';
 import { verdictRoutes } from './modules/catalog/verdict.tsx';
+import { cafeRoutes } from './modules/cups/cafe.tsx';
 import { cupRoutes } from './modules/cups/routes.tsx';
 import { gearRoutes } from './modules/gear/routes.tsx';
 import { homeRoutes } from './modules/home/routes.tsx';
+import { placeRoutes } from './modules/places/routes.tsx';
 import { accountRoutes } from './modules/settings/extras.tsx';
 import { settingsRoutes } from './modules/settings/routes.tsx';
 import { localDate } from './time/time.ts';
@@ -72,7 +74,10 @@ export function createApp(deps: Deps) {
   app.route('/', coffeeRoutes);
   app.route('/', bagRoutes);
   app.route('/', roasterRoutes);
+  // Before the cup routes, so POST /cups/cafe is not read as a cup's id.
+  app.route('/', cafeRoutes);
   app.route('/', cupRoutes);
+  app.route('/', placeRoutes);
 
   app.notFound((c) => notFoundPage(c));
   app.onError((err, c) => {
