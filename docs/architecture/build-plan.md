@@ -11,7 +11,7 @@ The milestones from the approved plan, each one branch and one pull request merg
 | 2   | Home cups                                                    | `m2-home-cups`        | Not started   |
 | 3   | Go live (code: compose, Caddy, backups, workflows, runbooks) | `m3-go-live`          | Not started   |
 | 4   | Verdicts and finding things                                  | `m4-verdicts-search`  | Done, PR open |
-| 5   | Cafés                                                        | `m5-cafes`            | Not started   |
+| 5   | Cafés                                                        | `m5-cafes`            | Done, PR open |
 | 6   | Named recipes                                                | `m6-recipes`          | Not started   |
 | 7   | Photos                                                       | `m7-photos`           | Not started   |
 | 8   | Insights                                                     | `m8-insights`         | Not started   |
@@ -26,6 +26,15 @@ Things only David can do. Code for them is written; nothing here is blocked on t
 - Merge the pull requests, in order.
 - Go-live by hand (milestone 3): create the VM, join it to NetBird, add the DNS record, run the CA script on the Mac and trust the root on each device, create the R2 bucket and the age key pair, add the deploy secrets and the protected `production` environment in GitHub. The runbooks in `docs/runbooks/` walk through each.
 - Approve or replace the stand-in app icon.
+
+## Milestone 5 — Cafés
+
+Done when: a café cup takes four taps from recent places, and never appears in a dial-in table.
+
+- [x] Places: favorites (once visited), want to visit, visited; a place's page with its cups; add, edit, delete when unused
+- [x] The café cup: place (recent first, or a new one typed in), drink, milk, iced, the coffee if known (linked when it matches one of yours), price, and the same rating and tasting as a home cup
+- [x] The next café cup starts from the last one; order again from a cup's page
+- [x] Tests: the four taps on both phones; café cups kept out of coffee histories
 
 ## Milestone 4 — Verdicts and finding things
 
