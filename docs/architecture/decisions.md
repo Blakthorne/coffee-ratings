@@ -1,0 +1,42 @@
+# Decisions
+
+Each entry: the date, what was decided, and why. Newest last. The approved project plan is the baseline; this file records where the build departs from it or settles something it left open.
+
+## 2026-12-06 — The design spec wins over the plan
+
+The design spec in `design/` was decided with David after the plan was approved. Where they differ, the spec wins: classes are prefixed `kx-` and the app links `design/interactive/components.css` and `components.js` directly; the rating control shows numbers only (the scale's words live in `docs/domain.md`); flash messages are server-rendered `.kx-toast` elements; words follow `design/foundations/voice.md`.
+
+## 2026-12-06 — Everything written fresh
+
+No code is copied from David's other projects. The patterns the plan names (form handling, list parameters, the code guards) are written here from scratch.
+
+## 2026-12-06 — No Vite
+
+The client has nothing to bundle: the design system's CSS and JS, htmx and two small app files are served as they are, each under a content-hash version so browsers can cache them for a year. The server is compiled by `tsc` (`pnpm build`), and `tsx` runs it in development. One build tool fewer.
+
+## 2026-12-06 — Migrations are applied by the app
+
+`src/db/migrate.ts` applies `db/migrations/*.sql` in dbmate's file and table format, so the image needs no dbmate binary and start-up can snapshot and check the database first. dbmate stays a development tool (`pnpm db:new`); the first migration was confirmed to run under dbmate's bundled SQLite too.
+
+## 2026-12-06 — Platform checks from the plan's risk list
+
+Checked on Node 26.14 at milestone 0:
+- `better-sqlite3` 13.2.0 loads and runs (SQLite 3.54.1); `kysely-codegen` 0.20 works with it despite its stated peer range. No fallback to 12.11.1 needed.
+- `crypto.argon2` is available, so passwords use argon2id. No scrypt fallback needed.
+- Node 26 has `Temporal` built in, but TypeScript 5.9 has no types for it, so `src/time/time.ts` keeps `temporal-polyfill` as the plan says.
+
+## 2026-12-06 — Flash messages
+
+After a save the server redirects with `?done=<key>` and the page it lands on renders a toast (`src/ui/toasts.ts`). `public/app.js` then removes the key from the address, so a reload does not repeat the toast. No flash cookie.
+
+## 2026-12-06 — Forms through htmx
+
+Forms post with `hx-post` and swap the whole body. A form with problems comes back as status 422 and is swapped in, with focus on the first field that needs a look; a success answers htmx with `HX-Redirect` (a normal 303 without scripts). A lost connection leaves the form on screen with the "Couldn't reach Dialed" banner from `design/patterns/states.md`.
+
+## 2026-12-06 — Milestones as stacked branches
+
+Each milestone is one branch and one pull request, as planned. Because David merges them, each branch starts from the previous one (`m0-foundations` from `design-spec`, `m1-gear-catalog` from `m0-foundations`, …) so work can continue while earlier ones wait for review.
+
+## 2026-12-06 — App icon is a stand-in
+
+The icon (`scripts/make-icons.ts`) is the Coffee label's rule and diamond in Dialed's colors. It is a stand-in until David approves an icon, as anything visible needs his approval.
