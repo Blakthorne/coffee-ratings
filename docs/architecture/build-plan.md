@@ -4,18 +4,18 @@ The milestones from the approved plan, each one branch and one pull request merg
 
 ## Progress
 
-| #   | Milestone                                                    | Branch                | State       |
-| --- | ------------------------------------------------------------ | --------------------- | ----------- |
+| #   | Milestone                                                    | Branch                | State         |
+| --- | ------------------------------------------------------------ | --------------------- | ------------- |
 | 0   | Foundations                                                  | `m0-foundations`      | Done, PR open |
-| 1   | Gear and catalog                                             | `m1-gear-catalog`     | Not started |
-| 2   | Home cups                                                    | `m2-home-cups`        | Not started |
-| 3   | Go live (code: compose, Caddy, backups, workflows, runbooks) | `m3-go-live`          | Not started |
-| 4   | Verdicts and finding things                                  | `m4-verdicts-search`  | Not started |
-| 5   | Cafés                                                        | `m5-cafes`            | Not started |
-| 6   | Named recipes                                                | `m6-recipes`          | Not started |
-| 7   | Photos                                                       | `m7-photos`           | Not started |
-| 8   | Insights                                                     | `m8-insights`         | Not started |
-| 9   | Export and hardening                                         | `m9-export-hardening` | Not started |
+| 1   | Gear and catalog                                             | `m1-gear-catalog`     | Not started   |
+| 2   | Home cups                                                    | `m2-home-cups`        | Not started   |
+| 3   | Go live (code: compose, Caddy, backups, workflows, runbooks) | `m3-go-live`          | Not started   |
+| 4   | Verdicts and finding things                                  | `m4-verdicts-search`  | Not started   |
+| 5   | Cafés                                                        | `m5-cafes`            | Not started   |
+| 6   | Named recipes                                                | `m6-recipes`          | Not started   |
+| 7   | Photos                                                       | `m7-photos`           | Not started   |
+| 8   | Insights                                                     | `m8-insights`         | Not started   |
+| 9   | Export and hardening                                         | `m9-export-hardening` | Not started   |
 
 Outside the repo: the plan's Step 0 on the homelab (lengthening an existing service's certificate) was done on 2026-12-06.
 
@@ -27,7 +27,18 @@ Things only David can do. Code for them is written; nothing here is blocked on t
 - Go-live by hand (milestone 3): create the VM, join it to NetBird, add the DNS record, run the CA script on the Mac and trust the root on each device, create the R2 bucket and the age key pair, add the deploy secrets and the protected `production` environment in GitHub. The runbooks in `docs/runbooks/` walk through each.
 - Approve or replace the stand-in app icon.
 
-## Milestone 0 — Foundations
+## Milestone 1 — Gear and catalog
+
+Done when: add a dotted-notation grinder and watch `0.9.9` step to `1.0.0`; add a coffee and its first bag in one form, without zooming, in under 30 seconds.
+
+- [x] Gear: brewers (family decides the cup form's rows) and grinders (number with a step, or dotted with bases; notation frozen once cups use it)
+- [x] Coffees: list with the blank label, quick add with the first bag, full edit (origin, varieties, roast, roaster's notes), delete when it has no cups
+- [x] Coffee page: the Coffee label, About, Bags
+- [x] Bags: add, edit, finish, delete when unused; capsules counted for a sleeve
+- [x] Roaster details; Settings hub, units and time zone, change password, sign out
+- [x] Tests: handler tests for every form; browser test of the done-when on both phones
+
+
 
 Done when: sign in and see the empty home with its bottom nav and no sideways scroll; `pnpm check` passes; the container answers `/health`.
 
