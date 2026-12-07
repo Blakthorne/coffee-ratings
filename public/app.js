@@ -50,6 +50,20 @@
     if (e.target.name) applyShowIf(document);
   });
 
+  // ---------- choices that change the form's rows ----------
+  // Changing the brewer (or grinder) of a cup changes which rows it has and where its
+  // numbers come from, so the form is fetched again for the new choice.
+  document.addEventListener('change', (e) => {
+    const field = e.target;
+    if (!field.matches || !field.matches('[data-reload-param]')) return;
+    const holder = document.querySelector('[data-reload-url]');
+    if (!holder) return;
+    const url = new URL(holder.dataset.reloadUrl, window.location.href);
+    url.searchParams.set(field.name, field.value);
+    if (field.name === 'brewer') url.searchParams.delete('grinder');
+    window.location.replace(url.pathname + url.search);
+  });
+
   // A form that came back with problems: focus goes to the first field that needs a look.
   const focusFirstProblem = () => {
     const field = document.querySelector('[aria-invalid="true"]');

@@ -185,7 +185,9 @@ export function StepperField(
 
 export type Option = { value: string; label: string };
 
-export function SelectField(props: Common & { options: Option[]; blank?: string; disabled?: boolean }) {
+export function SelectField(
+  props: Common & { options: Option[]; blank?: string; disabled?: boolean; reload?: boolean },
+) {
   const error = props.form.errors[props.name];
   const current = one(props.form.values, props.name);
   return (
@@ -197,6 +199,7 @@ export function SelectField(props: Common & { options: Option[]; blank?: string;
           id={fid(props.name)}
           name={props.name}
           disabled={props.disabled}
+          data-reload-param={props.reload ? '' : undefined}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={describedBy(props.name, props.hint, error)}
         >
@@ -349,6 +352,8 @@ export function PickerField(props: {
   label: string;
   options: Option[];
   sheetTitle?: string;
+  /** Choosing reloads the page with the new value, for choices that change the form's rows. */
+  reload?: boolean;
 }) {
   const current = one(props.form.values, props.name);
   const chosen = props.options.find((o) => o.value === current);
@@ -368,7 +373,13 @@ export function PickerField(props: {
           <Icon name="next" />
         </span>
       </button>
-      <input type="hidden" name={props.name} value={current} data-picker-input={sheetId} />
+      <input
+        type="hidden"
+        name={props.name}
+        value={current}
+        data-picker-input={sheetId}
+        data-reload-param={props.reload ? '' : undefined}
+      />
       {error && (
         <div class="kx-field">
           <FieldError name={props.name} error={error} />
