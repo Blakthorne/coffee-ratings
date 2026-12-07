@@ -5,3 +5,20 @@ design/mockups/
 .playwright-mcp/
 
 .DS_Store
+
+# Node and build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local data, secrets and test output: never committed
+data/
+.env
+.env.*
+!.env.example
+test-results/
+playwright-report/
+coverage/
+
+# The local list of real names the hygiene check blocks (see scripts/hygiene.sh)
+.hygiene-denylist

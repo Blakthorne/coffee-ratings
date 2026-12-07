@@ -1,0 +1,4 @@
+# Packages allowed to run install scripts. Everything else is refused by pnpm.
+allowBuilds:
+  better-sqlite3: true
+  esbuild: true
