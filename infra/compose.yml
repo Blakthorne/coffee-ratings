@@ -1,0 +1,64 @@
+# Dialed in production: the app, Caddy in front of it, and the nightly backup.
+# Lives in /srv/dialed on the server beside a .env file (see docs/runbooks/first-install.md):
+#   SITE_HOST=coffee.example.com    the address people type
+#   DIALED_TAG=sha-abc1234          the image to run (set by the deploy script)
+name: dialed
+
+services:
+  app:
+    image: ghcr.io/blakthorne/coffee-ratings:${DIALED_TAG:?set DIALED_TAG}
+    restart: unless-stopped
+    environment:
+      PUBLIC_ORIGIN: https://${SITE_HOST:?set SITE_HOST}
+      BACKUP_STATUS_FILE: /backups/last-run.json
+    volumes:
+      - ./data:/data
+      - ./backups:/backups:ro
+    read_only: true
+    tmpfs: [/tmp]
+    user: "1000:1000"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # The app has no route to the internet: it only answers Caddy.
+    networks: [internal]
+    stop_grace_period: 10s
+
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      SITE_HOST: ${SITE_HOST}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    networks: [internal, edge]
+
+  backup:
+    image: ghcr.io/blakthorne/coffee-ratings-backup:${DIALED_TAG}
+    restart: unless-stopped
+    env_file: ./backup.env
+    volumes:
+      - ./data:/data
+      - ./backups:/backups
+    user: "1000:1000"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [edge]
+
+networks:
+  internal:
+    internal: true
+  edge: {}
+
+volumes:
+  caddy_data: {}
+  caddy_config: {}

@@ -1,0 +1,2 @@
+# Every night at 03:17 in the container's time zone (TZ in backup.env).
+17 3 * * * /usr/local/bin/dialed-backup
