@@ -1,5 +1,6 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import type { AppEnv } from '../env.ts';
+import { isLocalPath } from '../ui/http.ts';
 import { currentSession } from './session.ts';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -32,7 +33,7 @@ export function isPublicPath(path: string): boolean {
 
 /** Only a path on this site may follow sign-in. */
 export function safeNext(next: string | undefined | null): string {
-  if (!next?.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/';
+  if (!next || !isLocalPath(next)) return '/';
   if (next.startsWith('/sign-in')) return '/';
   return next;
 }

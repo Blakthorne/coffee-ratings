@@ -6,6 +6,7 @@ import { type Context, Hono } from 'hono';
 import { z } from 'zod';
 import { goTo } from '../../auth/middleware.ts';
 import { hashPassword, MIN_PASSWORD_LENGTH, verifyPassword } from '../../auth/password.ts';
+import { tooManyTries } from '../../auth/throttle.ts';
 import type { AppEnv } from '../../env.ts';
 import { formatDay, formatTime, hoursSince, instantToLocal, nowString } from '../../time/time.ts';
 import { ErrorSummary, emptyForm, type FormState, TextField } from '../../ui/fields.tsx';
@@ -194,6 +195,9 @@ accountRoutes.post('/settings/password', async (c) => {
   const blank = { values: {}, errors: {} };
   const parsed = check(passwordSchema, values);
   if (!parsed.ok) return passwordPage(c, { ...blank, errors: parsed.errors }, 422);
+  const wait = c.var.throttle.waitSeconds();
+  if (wait > 0) return passwordPage(c, { ...blank, errors: { current: tooManyTries(wait) } }, 422);
+  c.var.throttle.fail();
   const cred = await c.var.db.selectFrom('credentials').select('passwordHash').executeTakeFirst();
   if (!cred || !(await verifyPassword(parsed.data.current, cred.passwordHash))) {
     return passwordPage(
@@ -202,6 +206,7 @@ accountRoutes.post('/settings/password', async (c) => {
       422,
     );
   }
+  c.var.throttle.succeed();
   const passwordHash = await hashPassword(parsed.data.password);
   await c.var.db
     .updateTable('credentials')

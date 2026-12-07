@@ -60,7 +60,9 @@ dataRoutes.get('/settings/export.json', (c) => {
 
 const csvCell = (v: unknown): string => {
   if (v === null || v === undefined) return '';
-  const s = String(v);
+  // A cell starting with = + - @ would run as a formula in a spreadsheet: quote it as text.
+  const raw = String(v);
+  const s = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 

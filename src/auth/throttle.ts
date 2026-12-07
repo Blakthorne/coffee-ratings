@@ -35,3 +35,7 @@ export class LoginThrottle {
     this.notBefore = 0;
   }
 }
+
+export function tooManyTries(wait: number): string {
+  return `Too many tries in a row. Give it ${wait === 1 ? 'a second' : `${wait} seconds`} and try again.`;
+}

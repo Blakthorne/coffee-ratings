@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { sql } from 'kysely';
 import { originCheck, requireSession } from './auth/middleware.ts';
 import { authRoutes } from './auth/routes.tsx';
@@ -37,6 +38,7 @@ export function createApp(deps: Deps) {
     c.set('config', deps.config);
     c.set('clock', deps.clock);
     c.set('sessionHash', null);
+    c.set('throttle', throttle);
     await next();
   });
 
@@ -49,6 +51,13 @@ export function createApp(deps: Deps) {
     await sql`select 1`.execute(c.var.db);
     return c.json({ status: 'ok' });
   });
+
+  // No request body over 1 MB, except a photo upload (which has its own, larger limit).
+  const limit = bodyLimit({
+    maxSize: 1024 * 1024,
+    onError: (c) => c.text('That is more than a form can send.', 413),
+  });
+  app.use((c, next) => (c.req.path === '/photos' ? next() : limit(c, next)));
 
   app.use(originCheck);
 

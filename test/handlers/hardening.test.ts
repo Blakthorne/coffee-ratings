@@ -98,3 +98,56 @@ describe('signed-in devices', () => {
     expect(await db.selectFrom('sessions').select('tokenHash').execute()).toHaveLength(1);
   });
 });
+
+describe('fixes from the security review', () => {
+  it('never follows sign-in off the site, even with a tab or a backslash', async () => {
+    const { post } = await testApp({ signedIn: false });
+    for (const next of ['/\t/evil.example', '/\\evil.example', '//evil.example', '/\n/evil.example']) {
+      const res = await post('/sign-in', { password: 'correct horse battery', next });
+      expect(res.headers.get('Location'), JSON.stringify(next)).toBe('/');
+    }
+  });
+
+  it('counts a burst of parallel guesses before checking any of them', async () => {
+    const { post } = await testApp({ signedIn: false });
+    const burst = await Promise.all(Array.from({ length: 10 }, () => post('/sign-in', { password: 'nope' })));
+    const slowed = await Promise.all(burst.map(async (r) => (await r.text()).includes('Too many tries')));
+    expect(slowed.filter(Boolean).length).toBeGreaterThanOrEqual(6);
+    const right = await post('/sign-in', { password: 'correct horse battery' });
+    expect(right.status).toBe(422);
+  });
+
+  it('throttles guesses at the current password too', async () => {
+    const { post } = await testApp();
+    for (let i = 0; i < 4; i += 1)
+      await post('/settings/password', {
+        current: 'nope',
+        password: 'a long new password',
+        again: 'a long new password',
+      });
+    const res = await post('/settings/password', {
+      current: 'correct horse battery',
+      password: 'a long new password',
+      again: 'a long new password',
+    });
+    expect(res.status).toBe(422);
+    expect(await res.text()).toContain('Too many tries');
+  });
+
+  it('keeps spreadsheet formulas from running in the CSV', async () => {
+    const { request, sqlite } = await withData();
+    sqlite.exec(`update cups set notes = '=HYPERLINK("http://evil.example")'`);
+    const text = await (await request('/settings/export.csv')).text();
+    expect(text).toContain(`"'=HYPERLINK(""http://evil.example"")"`);
+  });
+
+  it('refuses an oversized form body', async () => {
+    const { request } = await testApp({ signedIn: false });
+    const res = await request('/sign-in', {
+      method: 'POST',
+      body: `password=${'x'.repeat(2 * 1024 * 1024)}`,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    });
+    expect(res.status).toBe(413);
+  });
+});
