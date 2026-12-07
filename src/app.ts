@@ -16,8 +16,10 @@ import { insightRoutes } from './modules/insights/routes.tsx';
 import { photoRoutes } from './modules/photos/routes.tsx';
 import { placeRoutes } from './modules/places/routes.tsx';
 import { recipeRoutes } from './modules/recipes/routes.tsx';
+import { dataRoutes } from './modules/settings/data.tsx';
 import { accountRoutes } from './modules/settings/extras.tsx';
 import { settingsRoutes } from './modules/settings/routes.tsx';
+import { securityHeaders } from './security.ts';
 import { localDate } from './time/time.ts';
 import { serveAsset } from './ui/assets.ts';
 import { errorPage, notFoundPage } from './ui/pages.tsx';
@@ -25,6 +27,8 @@ import { errorPage, notFoundPage } from './ui/pages.tsx';
 export function createApp(deps: Deps) {
   const app = new Hono<AppEnv>();
   const throttle = new LoginThrottle(deps.clock);
+
+  app.use(securityHeaders({ https: deps.config.secureCookies }));
 
   // Everything a handler needs, on every request.
   app.use(async (c, next) => {
@@ -84,6 +88,7 @@ export function createApp(deps: Deps) {
   app.route('/', recipeRoutes);
   app.route('/', photoRoutes);
   app.route('/', insightRoutes);
+  app.route('/', dataRoutes);
 
   app.notFound((c) => notFoundPage(c));
   app.onError((err, c) => {
