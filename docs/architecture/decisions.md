@@ -78,3 +78,7 @@ Every upload is decoded and written again as JPEG (quality 82, at most 2048 px),
 A separate review of the finished code found nothing critical or high. Fixed: a sign-in redirect that a tab character could send off the site (`isLocalPath` now refuses control characters and backslashes); parallel password guesses slipping past the throttle (each try is now counted before the slow check); the password-change form now shares the throttle; the deploy script's tag check could be fooled by a newline (now checked character by character, and `.env` is rewritten without sed); CSV cells that would run as spreadsheet formulas are quoted; form bodies are limited to 1 MB; image decoding is capped at 64 megapixels; Caddy's ports bind to the NetBird address only (`BIND_ADDRESS`).
 
 Kept on purpose: the sign-in throttle is one counter in memory. Someone who can reach the site could make the next sign-in wait up to five minutes, and a restart resets it. For one person behind a VPN that is the right trade; per-address counting would mean trusting proxy headers.
+
+## 2026-12-06 — David's answers on the open design questions
+
+Approved as built: the app icon (the label's rule and diamond), the When group on a cup's edit page, the More flavors field, and the filter chips on Coffees. The design spec records them as version 1.1.0. Commits keep the global git email; David doesn't mind it being public.

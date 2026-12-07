@@ -30,6 +30,9 @@ Every form is one column of grouped rows that ends in the Save bar.
 
 Every cup then has the same three groups: **How was it** (Rating, Extraction, Strength, Flavors), **Notes** (Notes, Next time) and **Photos**.
 
+- Under the flavor chips, which start with the roaster's notes, a **More flavors** text field takes any other flavor by name.
+- A new cup is logged for now. On a cup's edit page a fourth group, **When** (Day and Time rows), follows Photos.
+
 ### Keyboards
 - Weights and temperatures ask for the decimal pad; times ask for the number pad.
 - Names capitalize each word and turn autocorrect off.

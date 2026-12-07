@@ -26,8 +26,6 @@ Things only David can do. Code for them is written; nothing here is blocked on t
 - Merge the pull requests in order: #1 (design spec), then #3, #5, #7, #9, #11, #13, #15, #17, #19, #21.
 - Go-live by hand (milestone 3): create the VM, join it to NetBird, add the DNS record, set `BIND_ADDRESS` to the VM's NetBird address, run the CA script on the Mac and trust the root on each device, create the R2 bucket and the age key pair (`-pq=false`), add the deploy secrets and the protected `production` environment in GitHub. The runbooks in `docs/runbooks/` walk through each.
 - Then the checks that need the live site and real phones: milestone 3's no-trust-prompt test on every device, and milestone 7's camera upload on both phones.
-- Approve or replace the stand-in app icon.
-- Confirm three small additions built from existing components: the "When" group on a cup's edit page, the "More flavors" field, and the filter chips on Coffees (see `decisions.md`).
 - After go-live: move the other homelab service onto the same root (first-install.md, last section).
 
 ## Milestone 9 — Export and hardening

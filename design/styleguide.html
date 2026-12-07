@@ -1206,7 +1206,7 @@ img, table, pre { max-width: 100%; }
 <header class="sg-top">
   <span class="sg-mark">D</span>
   <span class="sg-title"><b>Dialed</b><small>Design specification &amp; style guide</small></span>
-  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>2360866e134e</code></span>
+  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>8f211e47847c</code></span>
 
   <details class="sg-menu"><summary>Contents</summary><nav class="sg-menu-list" aria-label="Contents">
     <a class="top" href="#sg-principles">Principles</a>
@@ -4053,6 +4053,10 @@ img, table, pre { max-width: 100%; }
 <tr><td>At a café</td><td>Place, Drink, Milk, Iced, Coffee if known, Price</td></tr>
 </tbody></table>
 <p>Every cup then has the same three groups: <strong>How was it</strong> (Rating, Extraction, Strength, Flavors), <strong>Notes</strong> (Notes, Next time) and <strong>Photos</strong>.</p>
+<ul>
+<li>Under the flavor chips, which start with the roaster's notes, a <strong>More flavors</strong> text field takes any other flavor by name.</li>
+<li>A new cup is logged for now. On a cup's edit page a fourth group, <strong>When</strong> (Day and Time rows), follows Photos.</li>
+</ul>
 <h3>Keyboards</h3>
 <ul>
 <li>Weights and temperatures ask for the decimal pad; times ask for the number pad.</li>
@@ -4273,9 +4277,9 @@ img, table, pre { max-width: 100%; }
 <h3>Page templates</h3>
 <table><thead><tr><th>Page</th><th>Top to bottom</th><th>Bar</th></tr></thead><tbody>
 <tr><td>Home</td><td>Wordmark and gear, Open bags, Not rated yet, Recent cups</td><td>Tabs</td></tr>
-<tr><td>Coffees</td><td>Title and Add, search, the list</td><td>Tabs</td></tr>
+<tr><td>Coffees</td><td>Title and Add, search, filter chips, the list</td><td>Tabs</td></tr>
 <tr><td>A coffee</td><td>Back and Edit, Coffee label, photos, About, Bags, one Cup history per brew family</td><td>Tabs</td></tr>
-<tr><td>Cup form</td><td>Back and title, the "next time" note, compact Coffee label, Recipe, How was it, Notes, Photos</td><td>Save</td></tr>
+<tr><td>Cup form</td><td>Back and title, the "next time" note, compact Coffee label, Recipe, How was it, Notes, Photos; When on an edit</td><td>Save</td></tr>
 <tr><td>Places</td><td>Title and Add, Favorites, Want to visit, Visited</td><td>Tabs</td></tr>
 <tr><td>A place</td><td>Back, title and Edit, About, photos, Cups here</td><td>Tabs</td></tr>
 <tr><td>Insights</td><td>Title, then one group of Bar rows per question</td><td>Tabs</td></tr>
@@ -4287,6 +4291,7 @@ img, table, pre { max-width: 100%; }
 <li><strong>Most used first.</strong> On Home, open bags come before history, because the usual visit is to log the next cup of a bag already open.</li>
 <li><strong>A section with nothing in it is left out</strong>, unless it is the reason the page exists. Then it shows an Empty state.</li>
 <li><strong>A coffee's figure in a list</strong> is its verdict, or its average until it has one.</li>
+<li><strong>A list narrows with chips.</strong> Under the Coffees search, Flavor chips filter to want to try, buy again, open bags, and 8 and up. Roaster, country and process are found by the search.</li>
 <li><strong>Nothing sits in a top corner that is used every day.</strong> The header's one button is for the occasional thing: add, edit, settings.</li>
 </ul>
 <h3>Home</h3>
@@ -4615,7 +4620,7 @@ img, table, pre { max-width: 100%; }
 <tr><td><code>audit.mjs</code></td><td>No raw colors, no primitive tokens, and every control declares its cursor</td></tr>
 </tbody></table>
 <h2 id="gov-versioning">Versioning</h2>
-<p>The spec has one version number, kept here. <strong>Current: 1.0.0</strong></p>
+<p>The spec has one version number, kept here. <strong>Current: 1.1.0</strong></p>
 <ul>
 <li><strong>Major</strong>: a principle, the palette or a typeface changes, or a component is removed.</li>
 <li><strong>Minor</strong>: a component, a token or a pattern is added.</li>
@@ -4623,6 +4628,7 @@ img, table, pre { max-width: 100%; }
 </ul>
 <h2 id="gov-changelog">Changelog</h2>
 <ul>
+<li>2026-12-06 — 1.1.0 — Approved by David after the build: filter chips on the Coffees list, the cup form's More flavors field, and the When group on a cup's edit page. The app icon is the Coffee label's rule and diamond in its frame.</li>
 <li>2026-12-06 — 1.0.0 — First complete spec: principles, tokens, foundations, 26 components, patterns, voice and accessibility.</li>
 </ul></section>
   </main>
