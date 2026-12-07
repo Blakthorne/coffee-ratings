@@ -64,3 +64,7 @@ Uploads go through rclone (configured only by environment variables), which chec
 ## 2026-12-06 — Search and filters on the Coffees list
 
 The spec's Coffees page has a search; the plan adds filters. Filters are four chips under the search (want to try, buy again, open bags, 8 and up), built from the flavor-chip component, and roaster, country, region, producer and process are all found by the search instead of separate pickers. The list refreshes in place through htmx and the address keeps the search, so Back works. To confirm with David: chips borrowed from flavors carry their "+" mark.
+
+## 2026-12-06 — Photos are re-encoded and stripped
+
+Every upload is decoded and written again as JPEG (quality 82, at most 2048 px), so no metadata survives: a phone photo's location never reaches the server's disk or the backups. Files are named by the SHA-256 of what was written, so the same photo is stored once. Uploads happen as soon as a photo is chosen, before the form is saved; a file no photo row points at is removed by a sweep after a day.

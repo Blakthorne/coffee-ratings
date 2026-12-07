@@ -48,7 +48,7 @@ test('a coffee and its first bag in one form', async ({ page }) => {
   // Every text field is at least 16px, so iOS never zooms in on focus.
   await page.getByRole('link', { name: 'Edit this coffee' }).click();
   const small = await page.evaluate<string[]>(`[...document.querySelectorAll('input, select, textarea')]
-    .filter((e) => !['hidden', 'radio', 'checkbox'].includes(e.type) && parseFloat(getComputedStyle(e).fontSize) < 16)
+    .filter((e) => !['hidden', 'radio', 'checkbox', 'file'].includes(e.type) && parseFloat(getComputedStyle(e).fontSize) < 16)
     .map((e) => e.name)`);
   expect(small).toEqual([]);
   await checkPage(page);
