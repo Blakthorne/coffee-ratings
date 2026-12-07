@@ -99,7 +99,12 @@ async function bagPage(
     {
       title: bagId ? 'Edit bag' : 'Add a bag',
       bar: 'save',
-      form: { action: bagId ? `/bags/${bagId}` : `/coffees/${coffee.id}/bags`, save: 'Save bag' },
+      form: {
+        action: bagId
+          ? `/bags/${bagId}`
+          : `/coffees/${coffee.id}/bags${c.req.query('then') === 'cup' ? '?then=cup' : ''}`,
+        save: c.req.query('then') === 'cup' ? 'Save and log a cup' : 'Save bag',
+      },
       extra:
         bagId && canDelete ? (
           <DeleteSheet
@@ -189,7 +194,7 @@ bagRoutes.get('/coffees/:id/bags/new', async (c) => {
   const id = paramId(c);
   const coffee = id ? await coffeeById(c.var.db, id) : undefined;
   if (!coffee) return notFoundPage(c);
-  return bagPage(c, emptyForm({ purchased_on: c.var.today }), coffee, null, false);
+  return bagPage(c, emptyForm({ purchased_on: c.var.today, opened_on: c.var.today }), coffee, null, false);
 });
 
 async function saveBag(
@@ -229,6 +234,7 @@ async function saveBag(
     .values({ ...row, coffeeId: coffee.id })
     .returning('id')
     .executeTakeFirstOrThrow();
+  if (c.req.query('then') === 'cup') return goTo(c, `/cups/new?bag=${created.id}`);
   return goTo(c, withToast(`/bags/${created.id}`, 'bag-added'));
 }
 
@@ -261,7 +267,7 @@ bagRoutes.get('/bags/:id', async (c) => {
       title: bagTitle(bag, today),
       bar: 'tabs',
       tab: 'coffees',
-      logHref: bag.finishedOn ? undefined : `/cups/new?bag=${bag.id}`,
+      logHref: bag.finishedOn ? undefined : `/cups/new?bag=${bag.id}&back=/bags/${bag.id}`,
       extra: (
         <Sheet id="bag-menu" label="This bag">
           <div class="kx-sheet__rows">
@@ -304,7 +310,7 @@ bagRoutes.get('/bags/:id', async (c) => {
         </Group>
         {!bag.finishedOn && (
           <div class="kx-stack kx-stack--sm">
-            <ButtonLink href={`/cups/new?bag=${bag.id}`} variant="primary" icon="add">
+            <ButtonLink href={`/cups/new?bag=${bag.id}&back=/bags/${bag.id}`} variant="primary" icon="add">
               Log a cup
             </ButtonLink>
             <form method="post" action={`/bags/${bag.id}/finish`}>

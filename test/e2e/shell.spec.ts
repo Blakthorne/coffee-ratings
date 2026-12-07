@@ -13,9 +13,11 @@ test('sign-in page is clean and says so kindly when the password is wrong', asyn
   await expect(page).toHaveURL('/');
 });
 
-test('the empty home shows its first steps and the tab bar', async ({ page }) => {
+// The browser tests share one database, so Home may or may not be empty here; the
+// first-run steps themselves are covered by the handler tests.
+test('home has its tab bar, with Home current', async ({ page }) => {
   await signIn(page);
-  await expect(page.getByText("Welcome in. Three small steps and you're brewing.")).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Dialed' })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Main' });
   await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
   await checkPage(page);

@@ -40,3 +40,15 @@ Each milestone is one branch and one pull request, as planned. Because David mer
 ## 2026-12-06 — App icon is a stand-in
 
 The icon (`scripts/make-icons.ts`) is the Coffee label's rule and diamond in Dialed's colors. It is a stand-in until David approves an icon, as anything visible needs his approval.
+
+## 2026-12-06 — The cup form's brewer and grinder reload the form
+
+Choosing another brewer changes which rows a cup has and where its numbers come from, so the form is fetched again for the new brewer (and likewise for the grinder) instead of hiding rows in the browser. Anything typed before the change is not kept; the brewer is normally the first thing chosen.
+
+## 2026-12-06 — When a cup was drunk
+
+A new cup is logged for now (today, the current time where David is). The date and time can be changed on the cup's edit page, in a small "When" group of two row fields. The spec's cup form has no such group; it is built only from existing field components. To confirm with David.
+
+## 2026-12-06 — More flavors
+
+Beside the flavor chips (the roaster's notes first, then those tasted lately), a "More flavors" text field takes any other flavor by name, which joins the vocabulary. Built from the existing text field; to confirm with David.

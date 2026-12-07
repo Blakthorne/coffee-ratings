@@ -102,11 +102,18 @@ export function exampleGrind(notation: GrindNotation): string {
 /** The data-* attributes the browser's stepper reads for this notation. */
 export function stepperAttrs(notation: GrindNotation): Record<string, string> {
   if (notation.kind === 'number') {
-    return { 'data-format': 'number', 'data-step': stepText(notation.stepMilli), 'data-min': '0' };
+    return {
+      'data-format': 'number',
+      'data-step': stepText(notation.stepMilli),
+      'data-min': '0',
+      'data-default': exampleGrind(notation),
+    };
   }
   return {
     'data-format': 'dotted',
     'data-bases': notation.bases.join(','),
     'data-min': formatGrind(0, notation),
+    // An empty field starts mid-dial on the first press, not at zero.
+    'data-default': exampleGrind(notation),
   };
 }
