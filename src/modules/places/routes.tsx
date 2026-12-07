@@ -7,11 +7,14 @@ import { goTo } from '../../auth/middleware.ts';
 import { COUNTRIES, countryName, isCountry, label, PLACE_KIND_LABELS } from '../../domain/labels.ts';
 import { showAverage } from '../../domain/rating.ts';
 import type { AppEnv } from '../../env.ts';
+import { photosOf, syncPhotos } from '../../photos/store.ts';
 import { nowString } from '../../time/time.ts';
 import {
   ErrorSummary,
   emptyForm,
   type FormState,
+  many,
+  PhotoInput,
   SelectField,
   Switch,
   TextArea,
@@ -311,6 +314,9 @@ async function formPage(
           </datalist>
         </Group>
         <TextArea form={form} name="notes" label="Notes" rows={2} />
+        <Group title="Photos">
+          <PhotoInput form={form} alt={String(form.values.name ?? 'The place')} />
+        </Group>
         {id && cupCount === 0 && (
           <div class="kx-card kx-rows">
             <button class="kx-row kx-row--destructive" type="button" data-sheet-open="delete-place">
@@ -359,6 +365,7 @@ placeRoutes.get('/places/:id/edit', async (c) => {
       is_favorite: p.isFavorite ? '1' : '',
       want_to_visit: p.wantToVisit ? '1' : '',
       notes: s(p.notes),
+      photo: await photosOf(c.var.db, { placeId: id }),
     }),
     id,
     await cupCountAt(c, id),
@@ -391,9 +398,11 @@ async function save(c: Context<AppEnv>, id: number | null) {
       .set({ ...row, updatedAt: nowString(c.var.clock) })
       .where('id', '=', id)
       .execute();
+    await syncPhotos(c.var.db, c.var.config.photosDir, { placeId: id }, many(values, 'photo'));
     return goTo(c, withToast(`/places/${id}`, 'place-saved'));
   }
   const created = await c.var.db.insertInto('places').values(row).returning('id').executeTakeFirstOrThrow();
+  await syncPhotos(c.var.db, c.var.config.photosDir, { placeId: created.id }, many(values, 'photo'));
   return goTo(c, withToast(`/places/${created.id}`, 'place-saved'));
 }
 

@@ -3,7 +3,8 @@
 import type { Context } from 'hono';
 import type { Child } from 'hono/jsx';
 import type { AppEnv } from '../../env.ts';
-import { Group, Row, RowEndIcon, Rows } from '../../ui/kit.tsx';
+import { photosOf } from '../../photos/store.ts';
+import { Group, PhotoStrip, Row, RowEndIcon, Rows } from '../../ui/kit.tsx';
 import { CupHistories } from '../cups/history.tsx';
 import { homeCupsOfCoffee } from '../cups/queries.ts';
 
@@ -17,7 +18,7 @@ export async function coffeeExtras(
   const cups = await homeCupsOfCoffee(c.var.db, coffeeId);
   const coffee = await c.var.db
     .selectFrom('coffees')
-    .select(['verdictRating', 'verdictNotes', 'buyAgain'])
+    .select(['name', 'verdictRating', 'verdictNotes', 'buyAgain'])
     .where('id', '=', coffeeId)
     .executeTakeFirstOrThrow();
   const hasVerdict = coffee.verdictRating !== null || coffee.buyAgain !== null || !!coffee.verdictNotes;
@@ -36,7 +37,7 @@ export async function coffeeExtras(
       </Group>
     ) : null;
   return {
-    photos: null,
+    photos: <PhotoStrip shas={await photosOf(c.var.db, { coffeeId })} alt={coffee.name} />,
     verdict,
     history: cups.length ? <CupHistories cups={cups} today={c.var.today} /> : null,
   };

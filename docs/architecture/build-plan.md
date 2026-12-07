@@ -13,7 +13,7 @@ The milestones from the approved plan, each one branch and one pull request merg
 | 4   | Verdicts and finding things                                  | `m4-verdicts-search`  | Done, PR open |
 | 5   | Cafés                                                        | `m5-cafes`            | Done, PR open |
 | 6   | Named recipes                                                | `m6-recipes`          | Done, PR open |
-| 7   | Photos                                                       | `m7-photos`           | Not started   |
+| 7   | Photos                                                       | `m7-photos`           | Done, PR open |
 | 8   | Insights                                                     | `m8-insights`         | Not started   |
 | 9   | Export and hardening                                         | `m9-export-hardening` | Not started   |
 
@@ -26,6 +26,16 @@ Things only David can do. Code for them is written; nothing here is blocked on t
 - Merge the pull requests, in order.
 - Go-live by hand (milestone 3): create the VM, join it to NetBird, add the DNS record, run the CA script on the Mac and trust the root on each device, create the R2 bucket and the age key pair, add the deploy secrets and the protected `production` environment in GitHub. The runbooks in `docs/runbooks/` walk through each.
 - Approve or replace the stand-in app icon.
+
+## Milestone 7 — Photos
+
+Done when: on both real phones, take a photo from the form and see its thumbnail before saving; the upload is under about 1 MB.
+
+- [x] Photo input on the cup, café cup, coffee and place forms; each photo uploads as soon as it is chosen, shrunk to 2048 px in the browser, with its own spinner; Save waits for uploads still on their way
+- [x] The server re-encodes every photo as JPEG, turns it upright, strips all metadata (location included), names it by its SHA-256 and makes a 480 px thumbnail; it says plainly when a format can't be read
+- [x] Photo strips on a coffee's, a place's and a cup's page
+- [x] Uploads never attached are swept after a day
+- [x] Tests: the done-when in both browser profiles. On the real phones it waits for go-live.
 
 ## Milestone 6 — Named recipes
 

@@ -13,8 +13,9 @@ import {
   tempSymbol,
 } from '../../domain/units.ts';
 import type { AppEnv } from '../../env.ts';
+import { photosOf, syncPhotos } from '../../photos/store.ts';
 import { formatDate, formatTime, nowString } from '../../time/time.ts';
-import { emptyForm, type FormState } from '../../ui/fields.tsx';
+import { emptyForm, type FormState, many } from '../../ui/fields.tsx';
 import { readForm } from '../../ui/form.ts';
 import { paramId, queryId } from '../../ui/http.ts';
 import {
@@ -25,6 +26,7 @@ import {
   Group,
   Header,
   HeaderButton,
+  PhotoStrip,
   Sheet,
   SheetCancel,
   SheetRow,
@@ -177,6 +179,7 @@ async function saveCup(c: Context<AppEnv>, cup: CupDetail | null) {
     id = created.id;
   }
   await saveFlavors(c, id, flavors);
+  await syncPhotos(c.var.db, c.var.config.photosDir, { cupId: id }, many(values, 'photo'));
   // A bag that gets a cup is open, if nobody said so.
   if (!ctx.bag.openedOn) {
     await c.var.db.updateTable('bags').set({ openedOn: d.drankOn }).where('id', '=', ctx.bag.id).execute();
@@ -191,6 +194,7 @@ cupRoutes.post('/cups', (c) => saveCup(c, null));
 export async function cupPage(c: Context<AppEnv>, cup: CupDetail) {
   const { today, settings } = c.var;
   const flavors = await cupFlavorNames(c.var.db, cup.id);
+  const photos = await photosOf(c.var.db, { cupId: cup.id });
   const unit = settings.temperatureUnit;
   const title = cupTitle({
     kind: cup.kind,
@@ -275,6 +279,7 @@ export async function cupPage(c: Context<AppEnv>, cup: CupDetail) {
             )}
           </div>
         </div>
+        <PhotoStrip shas={photos} alt={cup.coffeeName ?? cup.placeName ?? title} />
         <Group title={cup.kind === 'cafe' ? 'The order' : 'Recipe'}>
           <Facts
             rows={[

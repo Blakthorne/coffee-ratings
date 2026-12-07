@@ -22,11 +22,13 @@ import {
   tempSymbol,
 } from '../../domain/units.ts';
 import type { AppEnv } from '../../env.ts';
+import { photosOf } from '../../photos/store.ts';
 import { formatDate, localTime } from '../../time/time.ts';
 import {
   Chips,
   ErrorSummary,
   type FormState,
+  PhotoInput,
   PickerField,
   RatingInput,
   SelectField,
@@ -254,7 +256,10 @@ export async function loadCupContext(
   const nextTime =
     !cup && lastOfBag?.nextTime ? { text: lastOfBag.nextTime, drankOn: lastOfBag.drankOn } : null;
   const tasted = cup ? await cupFlavorNames(db, cup.id) : [];
-  if (cup) values.flavor = tasted;
+  if (cup) {
+    values.flavor = tasted;
+    values.photo = await photosOf(db, { cupId: cup.id });
+  }
   const flavors = await flavorChoices(db, coffee.id, tasted);
   const figures = await coffeeFigures(db, coffee.id);
   const back = safeBack(want.back ?? (cup ? `/cups/${cup.id}` : '/'));
@@ -560,6 +565,10 @@ export function cupFormPage(c: Context<AppEnv>, ctx: CupContext, form: FormState
               maxlength={200}
             />
           </div>
+        </Group>
+
+        <Group title="Photos">
+          <PhotoInput form={form} alt={ctx.coffee.name} />
         </Group>
 
         {editing && (

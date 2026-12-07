@@ -464,3 +464,43 @@ export function ErrorSummary(props: { form: FormState; what: string }) {
     </div>
   );
 }
+
+/**
+ * Photo input (design/components/19-photo-input.md). Each photo is uploaded as soon as it
+ * is chosen (public/app.js); the list sends the hashes of the photos to keep, in order.
+ */
+export function PhotoInput(props: { form: FormState; label?: string; alt: string }) {
+  const shas = many(props.form.values, 'photo');
+  const error = props.form.errors.photo;
+  return (
+    <div class="kx-field">
+      <span class="kx-field__label" id="f-photo-label">
+        {props.label ?? 'Photos'}
+      </span>
+      <ul
+        class="kx-photos"
+        aria-labelledby="f-photo-label"
+        aria-describedby={error ? 'f-photo-error' : undefined}
+        data-photo-alt={props.alt}
+      >
+        {shas.map((sha, i) => (
+          <li class="kx-photo">
+            <img src={`/photos/${sha}-thumb.jpg`} alt={`${props.alt}, ${i + 1} of ${shas.length}`} />
+            <button class="kx-photo__remove" type="button" aria-label={`Remove photo ${i + 1}`}>
+              <Icon name="close" size="sm" />
+            </button>
+            <input type="hidden" name="photo" value={sha} />
+          </li>
+        ))}
+        <li>
+          <label class="kx-photo-add">
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple data-photo-upload />
+            <Icon name="camera" />
+            <span>Add</span>
+          </label>
+        </li>
+      </ul>
+      <FieldError name="photo" error={error} />
+    </div>
+  );
+}

@@ -9,6 +9,7 @@ import { sweepExpiredSessions } from './auth/session.ts';
 import { loadConfig } from './config.ts';
 import { kyselyFor, openSqlite } from './db/client.ts';
 import { appliedVersions, migrate, pendingMigrations, snapshot } from './db/migrate.ts';
+import { sweepOrphans } from './photos/store.ts';
 import { fileStamp, systemClock } from './time/time.ts';
 
 const config = loadConfig();
@@ -28,6 +29,12 @@ if (pending.length > 0) {
 
 const db = kyselyFor(sqlite);
 await sweepExpiredSessions(db, clock);
+
+// Photos uploaded for a form that was never saved are removed after a day.
+const sweepPhotos = () =>
+  sweepOrphans(db, config.photosDir, clock).catch((err: unknown) => console.error('photo sweep:', err));
+await sweepPhotos();
+setInterval(sweepPhotos, 6 * 3600 * 1000).unref();
 
 const app = createApp({ db, sqlite, config, clock });
 const server = serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (info) => {

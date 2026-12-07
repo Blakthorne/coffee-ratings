@@ -8,12 +8,15 @@ import { DRINK_LABELS, MILK_LABELS } from '../../domain/labels.ts';
 import { ratingFromParts, ratingParts } from '../../domain/rating.ts';
 import { showMoneyInput } from '../../domain/units.ts';
 import type { AppEnv } from '../../env.ts';
+import { photosOf, syncPhotos } from '../../photos/store.ts';
 import { localTime, nowString } from '../../time/time.ts';
 import {
   Chips,
   ErrorSummary,
   emptyForm,
   type FormState,
+  many,
+  PhotoInput,
   PickerField,
   RatingInput,
   SelectField,
@@ -200,6 +203,9 @@ async function cafePage(c: Context<AppEnv>, ctx: CafeContext, form: FormState, s
             maxlength={4000}
           />
         </Group>
+        <Group title="Photos">
+          <PhotoInput form={form} alt="Café cup" />
+        </Group>
         {editing && (
           <Group title="When">
             <div class="kx-card kx-rows">
@@ -277,6 +283,7 @@ async function editCafeCup(c: Context<AppEnv>, cup: CupDetail) {
     drank_on: cup.drankOn,
     drank_time: cup.drankTime ?? '',
     flavor: await cupFlavorNames(c.var.db, cup.id),
+    photo: await photosOf(c.var.db, { cupId: cup.id }),
   };
   const back = safeBack(c.req.query('back') ?? `/cups/${cup.id}`);
   return cafePage(c, await context(c, cup, back), emptyForm(values));
@@ -362,6 +369,7 @@ async function saveCafeCup(c: Context<AppEnv>, cup: CupDetail | null) {
       .values([...new Set(ids)].map((flavorId) => ({ cupId: id, flavorId })))
       .execute();
   }
+  await syncPhotos(db, c.var.config.photosDir, { cupId: id }, many(values, 'photo'));
   return goTo(c, withToast(back, cup ? 'cup-updated' : 'cup-saved'));
 }
 
