@@ -4,18 +4,18 @@ The milestones from the approved plan, each one branch and one pull request merg
 
 ## Progress
 
-| #   | Milestone                                                    | Branch                | State         |
-| --- | ------------------------------------------------------------ | --------------------- | ------------- |
-| 0   | Foundations                                                  | `m0-foundations`      | Done, PR open |
-| 1   | Gear and catalog                                             | `m1-gear-catalog`     | Not started   |
-| 2   | Home cups                                                    | `m2-home-cups`        | Not started   |
-| 3   | Go live (code: compose, Caddy, backups, workflows, runbooks) | `m3-go-live`          | Not started   |
-| 4   | Verdicts and finding things                                  | `m4-verdicts-search`  | Done, PR open |
-| 5   | Cafés                                                        | `m5-cafes`            | Done, PR open |
-| 6   | Named recipes                                                | `m6-recipes`          | Done, PR open |
-| 7   | Photos                                                       | `m7-photos`           | Done, PR open |
-| 8   | Insights                                                     | `m8-insights`         | Done, PR open |
-| 9   | Export and hardening                                         | `m9-export-hardening` | Done, PR open |
+| #   | Milestone                                                    | Branch                | State                                      |
+| --- | ------------------------------------------------------------ | --------------------- | ------------------------------------------ |
+| 0   | Foundations                                                  | `m0-foundations`      | Done, PR open                              |
+| 1   | Gear and catalog                                             | `m1-gear-catalog`     | Done, PR open                              |
+| 2   | Home cups                                                    | `m2-home-cups`        | Done, PR open                              |
+| 3   | Go live (code: compose, Caddy, backups, workflows, runbooks) | `m3-go-live`          | Code done, PR open; go-live waits on David |
+| 4   | Verdicts and finding things                                  | `m4-verdicts-search`  | Done, PR open                              |
+| 5   | Cafés                                                        | `m5-cafes`            | Done, PR open                              |
+| 6   | Named recipes                                                | `m6-recipes`          | Done, PR open                              |
+| 7   | Photos                                                       | `m7-photos`           | Done, PR open                              |
+| 8   | Insights                                                     | `m8-insights`         | Done, PR open                              |
+| 9   | Export and hardening                                         | `m9-export-hardening` | Done, PR open                              |
 
 Outside the repo: the plan's Step 0 on the homelab (lengthening an existing service's certificate) was done on 2026-12-06.
 
@@ -23,9 +23,12 @@ Outside the repo: the plan's Step 0 on the homelab (lengthening an existing serv
 
 Things only David can do. Code for them is written; nothing here is blocked on the code.
 
-- Merge the pull requests, in order.
-- Go-live by hand (milestone 3): create the VM, join it to NetBird, add the DNS record, run the CA script on the Mac and trust the root on each device, create the R2 bucket and the age key pair, add the deploy secrets and the protected `production` environment in GitHub. The runbooks in `docs/runbooks/` walk through each.
+- Merge the pull requests in order: #1 (design spec), then #3, #5, #7, #9, #11, #13, #15, #17, #19, #21.
+- Go-live by hand (milestone 3): create the VM, join it to NetBird, add the DNS record, set `BIND_ADDRESS` to the VM's NetBird address, run the CA script on the Mac and trust the root on each device, create the R2 bucket and the age key pair (`-pq=false`), add the deploy secrets and the protected `production` environment in GitHub. The runbooks in `docs/runbooks/` walk through each.
+- Then the checks that need the live site and real phones: milestone 3's no-trust-prompt test on every device, and milestone 7's camera upload on both phones.
 - Approve or replace the stand-in app icon.
+- Confirm three small additions built from existing components: the "When" group on a cup's edit page, the "More flavors" field, and the filter chips on Coffees (see `decisions.md`).
+- After go-live: move the other homelab service onto the same root (first-install.md, last section).
 
 ## Milestone 9 — Export and hardening
 
@@ -109,6 +112,8 @@ Done when: a repeat cup (tap the bag, nudge the grind, tap a rating, save) takes
 
 
 
+## Milestone 1 — Gear and catalog
+
 Done when: add a dotted-notation grinder and watch `0.9.9` step to `1.0.0`; add a coffee and its first bag in one form, without zooming, in under 30 seconds.
 
 - [x] Gear: brewers (family decides the cup form's rows) and grinders (number with a step, or dotted with bases; notation frozen once cups use it)
@@ -119,6 +124,8 @@ Done when: add a dotted-notation grinder and watch `0.9.9` step to `1.0.0`; add 
 - [x] Tests: handler tests for every form; browser test of the done-when on both phones
 
 
+
+## Milestone 0 — Foundations
 
 Done when: sign in and see the empty home with its bottom nav and no sideways scroll; `pnpm check` passes; the container answers `/health`.
 
