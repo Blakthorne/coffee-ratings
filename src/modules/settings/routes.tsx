@@ -9,7 +9,7 @@ import { check, oneOf, readForm, text } from '../../ui/form.ts';
 import { Group, Header, Row, RowEndIcon, Rows } from '../../ui/kit.tsx';
 import { renderPage } from '../../ui/layout.tsx';
 import { withToast } from '../../ui/toasts.ts';
-import { settingsExtras } from './extras.tsx';
+import { BackupWarning, backupStatus, settingsExtras } from './extras.tsx';
 
 export const settingsRoutes = new Hono<AppEnv>();
 
@@ -30,6 +30,7 @@ settingsRoutes.get('/settings', async (c) => {
     <>
       <Header title="Settings" back={{ href: '/', label: 'Back to Home' }} />
       <main class="kx-page__body">
+        <BackupWarning status={await backupStatus(c)} c={c} />
         <Group title="Brewing">
           <Rows>
             <Row href="/gear" title="Gear" sub={gearLine} end={<RowEndIcon icon="next" />} />
