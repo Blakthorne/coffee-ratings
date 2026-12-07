@@ -1,0 +1,68 @@
+import { Hono } from 'hono';
+import { sql } from 'kysely';
+import { originCheck, requireSession } from './auth/middleware.ts';
+import { authRoutes } from './auth/routes.tsx';
+import { LoginThrottle } from './auth/throttle.ts';
+import type { AppEnv, Deps, Settings } from './env.ts';
+import { homeRoutes } from './modules/home/routes.tsx';
+import { localDate } from './time/time.ts';
+import { serveAsset } from './ui/assets.ts';
+import { errorPage, notFoundPage } from './ui/pages.tsx';
+
+export function createApp(deps: Deps) {
+  const app = new Hono<AppEnv>();
+  const throttle = new LoginThrottle(deps.clock);
+
+  // Everything a handler needs, on every request.
+  app.use(async (c, next) => {
+    c.set('db', deps.db);
+    c.set('sqlite', deps.sqlite);
+    c.set('config', deps.config);
+    c.set('clock', deps.clock);
+    c.set('sessionHash', null);
+    await next();
+  });
+
+  // Static files need no session and no settings.
+  app.get('/assets/*', (c) => serveAsset(c) ?? c.notFound());
+  app.get('/icons/*', (c) => serveAsset(c) ?? c.notFound());
+  app.get('/manifest.webmanifest', (c) => serveAsset(c) ?? c.notFound());
+
+  app.get('/health', async (c) => {
+    await sql`select 1`.execute(c.var.db);
+    return c.json({ status: 'ok' });
+  });
+
+  app.use(originCheck);
+
+  app.use(async (c, next) => {
+    const row = await c.var.db
+      .selectFrom('settings')
+      .select(['temperatureUnit', 'currency', 'timeZone'])
+      .where('id', '=', 1)
+      .executeTakeFirstOrThrow();
+    const settings = row as Settings;
+    c.set('settings', settings);
+    c.set('today', localDate(c.var.clock, settings.timeZone));
+    await next();
+  });
+
+  app.use(requireSession);
+
+  // Pages are never cached: every one shows live data.
+  app.use(async (c, next) => {
+    await next();
+    if (!c.res.headers.has('Cache-Control')) c.res.headers.set('Cache-Control', 'no-store');
+  });
+
+  app.route('/', authRoutes(throttle));
+  app.route('/', homeRoutes);
+
+  app.notFound((c) => notFoundPage(c));
+  app.onError((err, c) => {
+    console.error(err);
+    return errorPage(c);
+  });
+
+  return app;
+}
