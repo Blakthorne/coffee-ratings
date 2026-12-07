@@ -52,3 +52,11 @@ A new cup is logged for now (today, the current time where David is). The date a
 ## 2026-12-06 — More flavors
 
 Beside the flavor chips (the roaster's notes first, then those tasted lately), a "More flavors" text field takes any other flavor by name, which joins the vocabulary. Built from the existing text field; to confirm with David.
+
+## 2026-12-06 — Caddy gets the root certificate without its key
+
+The plan's Caddyfile gave Caddy the intermediate's key as a stand-in for the root key. Caddy 2.11 refuses that ("private key does not match issuer public key"). It accepts the root certificate with no key at all when an intermediate pair is configured, so that is what `infra/caddy/Caddyfile` does. Checked locally with a throwaway CA: Caddy issued a 12-hour site certificate with server-auth usage and the host name as SAN, and the chain verified against the root. The root key never leaves the Mac.
+
+## 2026-12-06 — Backups use rclone and classic age keys
+
+Uploads go through rclone (configured only by environment variables), which checks each object's size after upload. The backup image's age (Alpine's 1.2) cannot encrypt to the post-quantum keys that age 1.4 makes by default, so the runbook generates the key pair with `age-keygen -pq=false`. The whole backup was run locally against a local folder standing in for R2, and the restore drill passed against it.

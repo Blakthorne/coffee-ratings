@@ -20,10 +20,12 @@ export function freshDb(): { sqlite: Sqlite; db: Db } {
 
 let cachedHash: string | null = null;
 
-export async function testApp(opts: { clock?: Clock; signedIn?: boolean } = {}) {
+export async function testApp(
+  opts: { clock?: Clock; signedIn?: boolean; env?: Record<string, string> } = {},
+) {
   const { sqlite, db } = freshDb();
   const clock = opts.clock ?? fixedClock(NOW);
-  const config = loadConfig({ PUBLIC_ORIGIN: ORIGIN, DATA_DIR: '/nonexistent' });
+  const config = loadConfig({ PUBLIC_ORIGIN: ORIGIN, DATA_DIR: '/nonexistent', ...opts.env });
   const app = createApp({ db, sqlite, config, clock });
   cachedHash ??= await hashPassword(PASSWORD);
   await db.insertInto('credentials').values({ id: 1, passwordHash: cachedHash }).execute();

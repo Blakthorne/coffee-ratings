@@ -49,7 +49,7 @@ jobs:
       - name: The container answers /health
         run: |
           docker run --detach --name dialed --publish 3000:3000 dialed:check
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             if curl --silent --fail http://127.0.0.1:3000/health; then echo; exit 0; fi
             sleep 1
           done

@@ -1,0 +1,36 @@
+# Caddy in front of Dialed: HTTPS with site certificates issued, and renewed, by Caddy
+# itself from David's own intermediate CA (scripts/ca/). No public CA is involved, so
+# the site can live on a private address, and devices that trust the root show a padlock.
+# The host name comes from the environment so it never appears in this repo.
+{
+	skip_install_trust
+	pki {
+		ca homelab {
+			name "Dialed Homelab"
+			# The root's certificate only: its key never leaves the Mac. Caddy signs site
+			# certificates with the intermediate and serves the chain up to this root.
+			root {
+				cert /certs/root.crt
+			}
+			intermediate {
+				cert /certs/intermediate.crt
+				key /certs/intermediate.key
+			}
+		}
+	}
+}
+
+{$SITE_HOST} {
+	tls {
+		issuer internal {
+			ca homelab
+		}
+	}
+	encode zstd gzip
+	reverse_proxy app:3000
+}
+
+# Plain http only redirects to https.
+http://{$SITE_HOST} {
+	redir https://{host}{uri} permanent
+}

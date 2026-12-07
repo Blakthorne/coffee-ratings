@@ -107,6 +107,15 @@ export function formatTime(time: string): string {
   return `${hour}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
+/** An instant as the date and wall-clock time where the person is. */
+export function instantToLocal(iso: string, timeZone: string): { date: string; time: string } {
+  const t = Temporal.Instant.from(iso).toZonedDateTimeISO(timeZone);
+  return {
+    date: t.toPlainDate().toString(),
+    time: `${String(t.hour).padStart(2, '0')}:${String(t.minute).padStart(2, '0')}`,
+  };
+}
+
 /** A filesystem-safe stamp for snapshot and export names: 20261206T201500Z. */
 export function fileStamp(clock: Clock): string {
   return instantString(clock.now())

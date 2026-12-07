@@ -1,18 +1,82 @@
 // The lower groups of the Settings hub: the account, and (from later milestones) your
 // data. Kept apart so the hub's own file stays short.
+
+import { readFile } from 'node:fs/promises';
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
 import { goTo } from '../../auth/middleware.ts';
 import { hashPassword, MIN_PASSWORD_LENGTH, verifyPassword } from '../../auth/password.ts';
 import type { AppEnv } from '../../env.ts';
-import { nowString } from '../../time/time.ts';
+import { formatDay, formatTime, hoursSince, instantToLocal, nowString } from '../../time/time.ts';
 import { ErrorSummary, emptyForm, type FormState, TextField } from '../../ui/fields.tsx';
 import { check, readForm } from '../../ui/form.ts';
-import { Group, Header, Row, RowEndIcon, Rows } from '../../ui/kit.tsx';
+import { Banner, Facts, Group, Header, Row, RowEndIcon, Rows } from '../../ui/kit.tsx';
 import { renderPage } from '../../ui/layout.tsx';
 import { withToast } from '../../ui/toasts.ts';
 
-export async function settingsExtras(_c: Context<AppEnv>) {
+export type BackupStatus =
+  | { state: 'off' }
+  | { state: 'missing' }
+  | { state: 'ok' | 'old'; finishedAt: string; hours: number };
+
+/** What the backup job last wrote. More than 36 hours old counts as a problem. */
+export async function backupStatus(c: Context<AppEnv>): Promise<BackupStatus> {
+  const file = c.var.config.backupStatusFile;
+  if (!file) return { state: 'off' };
+  try {
+    const json = JSON.parse(await readFile(file, 'utf8')) as { finishedAt?: string; ok?: boolean };
+    if (!json.ok || !json.finishedAt) return { state: 'missing' };
+    const hours = hoursSince(c.var.clock, json.finishedAt);
+    return { state: hours > 36 ? 'old' : 'ok', finishedAt: json.finishedAt, hours };
+  } catch {
+    return { state: 'missing' };
+  }
+}
+
+function lastBackupWords(c: Context<AppEnv>, finishedAt: string): string {
+  const local = instantToLocal(finishedAt, c.var.settings.timeZone);
+  return `${formatDay(local.date, c.var.today)} at ${formatTime(local.time)}`;
+}
+
+export function BackupWarning(props: { status: BackupStatus; c: Context<AppEnv> }) {
+  const s = props.status;
+  if (s.state === 'missing') {
+    return (
+      <Banner kind="warning">There's no record of a backup yet. Check the backup job on the server.</Banner>
+    );
+  }
+  if (s.state === 'old') {
+    const days = Math.floor(s.hours / 24);
+    const ago = days >= 2 ? `${days} days ago` : 'more than a day and a half ago';
+    return <Banner kind="warning">Your last backup was {ago}. Check the backup job on the server.</Banner>;
+  }
+  return null;
+}
+
+export async function settingsExtras(c: Context<AppEnv>) {
+  const status = await backupStatus(c);
+  return (
+    <>
+      {status.state !== 'off' && (
+        <Group title="Backups">
+          <Facts
+            rows={[
+              [
+                'Last backup',
+                status.state === 'ok' || status.state === 'old'
+                  ? lastBackupWords(c, status.finishedAt)
+                  : 'None yet',
+              ],
+            ]}
+          />
+        </Group>
+      )}
+      <AccountGroup />
+    </>
+  );
+}
+
+function AccountGroup() {
   return (
     <Group title="Account">
       <Rows>

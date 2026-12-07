@@ -1,0 +1,81 @@
+# First install
+
+Setting up the server once. Each step is done by hand; it takes about an hour. Replace `coffee.example.com` with the real address everywhere (it never goes in this repo).
+
+## 1. The certificate authority (on the Mac)
+
+```sh
+sh scripts/ca/make-root.sh example.com               # once, ever; keys land in ~/.dialed-ca
+sh scripts/ca/make-intermediate.sh coffee.example.com
+```
+
+The root key stays on the Mac. Back up `~/.dialed-ca` somewhere private and offline (an encrypted USB stick or a password manager's file attachment). Then trust `~/.dialed-ca/root.crt` on each device: [phone-setup.md](phone-setup.md).
+
+The intermediate lasts five years. Put a reminder in your calendar a month before it expires; renewing is running `make-intermediate.sh` again and copying the two files over.
+
+## 2. The VM (on Proxmox)
+
+- Debian 13, 1 vCPU, 1 GB RAM, 16 GB disk **on local storage** (SQLite's WAL mode must not sit on network storage). Turn on the QEMU guest agent.
+- Install Docker from Docker's own apt repository, and `unattended-upgrades`.
+- Install NetBird and join the VM as its own peer: `netbird up --setup-key <a one-off key>`.
+
+## 3. NetBird access
+
+In the NetBird dashboard:
+
+- A group for your devices (Mac, iPhone, Android phone) → the VM, TCP 443 and 80.
+- A `deploy` group → the VM, TCP 22. The deploy workflow's ephemeral setup key puts its temporary peers in this group ([deploy.md](deploy.md)).
+- Nothing else reaches the VM.
+
+## 4. DNS
+
+At the DNS host, add an A record for `coffee.example.com` pointing at the VM's NetBird address (`netbird status` on the VM shows it). It resolves for anyone, but the address only answers over NetBird.
+
+## 5. The files
+
+```sh
+sudo mkdir -p /srv/dialed/{data,backups,certs,caddy}
+sudo chown 1000:1000 /srv/dialed/data /srv/dialed/backups
+```
+
+Copy from this repo: `infra/compose.yml` → `/srv/dialed/compose.yml`, `infra/caddy/Caddyfile` → `/srv/dialed/caddy/Caddyfile`.
+
+Copy from the Mac, with `scp`:
+- `~/.dialed-ca/root.crt` → `/srv/dialed/certs/root.crt`
+- `~/.dialed-ca/coffee.example.com/intermediate.crt` and `intermediate.key` → `/srv/dialed/certs/`
+
+```sh
+sudo chown root:root /srv/dialed/certs/*
+sudo chmod 644 /srv/dialed/certs/*.crt
+sudo chmod 600 /srv/dialed/certs/intermediate.key   # Caddy runs as root in its container, so it can read it
+```
+
+Create `/srv/dialed/.env`:
+
+```sh
+SITE_HOST=coffee.example.com
+DIALED_TAG=sha-abc1234        # the newest release; later set by the deploy script
+```
+
+Create `/srv/dialed/backup.env` (mode 600) from `infra/backup/backup.env.example`, as described in [backup-restore.md](backup-restore.md).
+
+## 6. Start it
+
+```sh
+cd /srv/dialed
+docker compose up -d --wait
+docker compose exec app node dist/cli.js set-password
+```
+
+Open `https://coffee.example.com` on a device that trusts the root: a normal padlock, no warning, and the sign-in page.
+
+## 7. Check
+
+- `curl -fs https://coffee.example.com/health` on the VM (after `--resolve` to 127.0.0.1) says `{"status":"ok"}`.
+- Each device opens the site with a padlock, also after restarting the browser.
+- `docker compose logs backup` shows supercronic waiting; run one backup now with `docker compose exec backup dialed-backup`, then see Settings › Backups.
+- Run the restore drill once ([backup-restore.md](backup-restore.md)).
+
+## Other homelab services on the same root
+
+Any other service can use the same root: issue it its own intermediate with `make-intermediate.sh <its-host-name>` and put Caddy in front of it with the same `pki` block as `infra/caddy/Caddyfile`. Its certificate is then trusted wherever the root is, with no browser prompt. Keep the old proxy's configuration until the new one is verified, so going back is a stop and a start.
