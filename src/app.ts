@@ -13,6 +13,7 @@ import { cupRoutes } from './modules/cups/routes.tsx';
 import { gearRoutes } from './modules/gear/routes.tsx';
 import { homeRoutes } from './modules/home/routes.tsx';
 import { placeRoutes } from './modules/places/routes.tsx';
+import { recipeRoutes } from './modules/recipes/routes.tsx';
 import { accountRoutes } from './modules/settings/extras.tsx';
 import { settingsRoutes } from './modules/settings/routes.tsx';
 import { localDate } from './time/time.ts';
@@ -78,6 +79,7 @@ export function createApp(deps: Deps) {
   app.route('/', cafeRoutes);
   app.route('/', cupRoutes);
   app.route('/', placeRoutes);
+  app.route('/', recipeRoutes);
 
   app.notFound((c) => notFoundPage(c));
   app.onError((err, c) => {
