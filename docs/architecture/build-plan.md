@@ -27,6 +27,20 @@ Things only David can do. Code for them is written; nothing here is blocked on t
 - Go-live by hand (milestone 3): create the VM, join it to NetBird, add the DNS record, run the CA script on the Mac and trust the root on each device, create the R2 bucket and the age key pair, add the deploy secrets and the protected `production` environment in GitHub. The runbooks in `docs/runbooks/` walk through each.
 - Approve or replace the stand-in app icon.
 
+## Milestone 3 — Go live
+
+Done when: no trust prompt, ever, on the Mac, the iPhone and the Android phone, also after a browser restart and a certificate renewal; Dialed on both home screens; the restore drill passes; the other homelab service opens with a padlock.
+
+Code (done):
+- [x] `infra/compose.yml`: the app with no outbound network and a read-only filesystem, Caddy, the backup job
+- [x] `infra/caddy/Caddyfile` and `scripts/ca/`: the root and per-server intermediates, name-constrained; checked locally end to end
+- [x] `infra/backup/`: nightly encrypted backups to R2 with size checks and retention, and the monthly restore drill; checked locally end to end
+- [x] Settings › Backups, with a warning after 36 hours
+- [x] `release.yml` (images to GHCR after the gate passes on main) and `deploy.yml` (approval, temporary NetBird peer, pinned SSH host key, one root-owned script, automatic rollback)
+- [x] Runbooks: first install, deploy, backup and restore, phone setup
+
+By hand (David): every step in `docs/runbooks/first-install.md`, `deploy.md` (GitHub environment and secrets) and `backup-restore.md` (R2 bucket and token, age key pair); then the done-when checks on each device.
+
 ## Milestone 2 — Home cups
 
 Done when: a repeat cup (tap the bag, nudge the grind, tap a rating, save) takes under 20 seconds in both mobile browsers; the previous cup's "next time" line shows; each family saves only its own fields.
