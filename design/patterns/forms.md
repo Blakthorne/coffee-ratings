@@ -1,0 +1,243 @@
+## Forms
+
+Every form is one column of grouped rows that ends in the Save bar.
+
+### Rules
+- **Groups.** Related rows share a card under a small title: Recipe, How was it, Notes, Photos.
+- **Rows or full width.** A short value sits in a row, label on the left and control on the right. Text gets the full width with its label above.
+- **Only what applies.** The brew family decides the rows. A capsule cup has no grind row; it is not shown disabled.
+- **Filled in for you.** Recipe numbers start from your last cup of this bag on this brewer. Rating, flavors and notes always start empty.
+- **Nothing is marked required or optional.** Almost everything is optional, and the two things a cup needs (a bag and a brewer) arrive already chosen.
+- **Save is always there.** It is never disabled. Checking happens when you press it.
+- **Leaving.** Back with nothing changed just leaves. Back with changes asks first, in a Sheet.
+- **After saving** you land back where you came from, and a Toast confirms it.
+
+### When something needs fixing
+- The form comes back with everything you entered still in it.
+- One Banner at the top says how many things need a look.
+- Each field with a problem shows a red edge and one friendly sentence under it, saying what is needed.
+- Focus moves to the first such field.
+
+### The cup form, by brew family
+
+| Family | Rows in Recipe |
+|---|---|
+| Pour-over | Brewer, Grind, Dose, Water, Time, Temperature, Technique |
+| Immersion | Brewer, Grind, Dose, Water, Steep time, Temperature |
+| Espresso | Brewer, Grind, Dose, Yield, Shot time, then Drink, Milk, Iced |
+| Capsule | Drink, Iced, Water or milk |
+| At a café | Place, Drink, Milk, Iced, Coffee if known, Price |
+
+Every cup then has the same three groups: **How was it** (Rating, Extraction, Strength, Flavors), **Notes** (Notes, Next time) and **Photos**.
+
+### Keyboards
+- Weights and temperatures ask for the decimal pad; times ask for the number pad.
+- Names capitalize each word and turn autocorrect off.
+- Notes use the ordinary keyboard, with sentences capitalized.
+
+### The cup form
+```html render
+<div class="kx-demo kx-demo--screen kx-demo--tall">
+  <div class="kx-demo__scroll">
+    <form class="kx-page kx-page--save" data-demo-request="1800">
+      <header class="kx-header kx-header--back">
+        <a class="kx-btn kx-btn--ghost kx-btn--icon" href="#p-forms" aria-label="Back to Home"><span class="kx-icon kx-icon--back" aria-hidden="true"></span></a>
+        <p class="kx-header__title">Log a cup</p>
+      </header>
+      <div class="kx-page__body">
+        <div class="kx-banner">
+          <span class="kx-icon kx-icon--info" aria-hidden="true"></span>
+          <p class="kx-banner__text"><strong>Next time:</strong> three clicks finer. <span class="kx-banner__meta">From your cup on Dec 4.</span></p>
+        </div>
+        <article class="kx-label kx-label--compact">
+          <div class="kx-label__frame">
+            <p class="kx-label__roaster">North Lantern Roasters</p>
+            <p class="kx-label__name">Hambela Natural</p>
+            <p class="kx-label__origin">Roasted Nov 24 &middot; Best 9.0</p>
+          </div>
+        </article>
+        <section class="kx-group">
+          <h4 class="kx-group__title">Recipe</h4>
+          <div class="kx-card kx-rows">
+            <button class="kx-picker" type="button" data-sheet-open="pt-sheet-brewer">
+              <span class="kx-picker__label">Brewer</span>
+              <span class="kx-picker__value"><span data-picker-text>V60 02</span><span class="kx-icon kx-icon--next" aria-hidden="true"></span></span>
+            </button>
+            <div class="kx-field kx-field--row">
+              <label class="kx-field__label" for="pt-grind">Grind<small>K-Ultra</small></label>
+              <div class="kx-stepper" data-format="dotted" data-bases="10,10" data-min="0.0.0">
+                <button class="kx-stepper__btn" type="button" data-step-dir="-1" aria-label="Finer grind"><span class="kx-icon kx-icon--less" aria-hidden="true"></span></button>
+                <label class="kx-stepper__value"><input class="kx-stepper__input" id="pt-grind" name="pt-grind" value="0.8.4" inputmode="decimal" autocomplete="off"></label>
+                <button class="kx-stepper__btn" type="button" data-step-dir="1" aria-label="Coarser grind"><span class="kx-icon kx-icon--add" aria-hidden="true"></span></button>
+              </div>
+            </div>
+            <div class="kx-field kx-field--row">
+              <label class="kx-field__label" for="pt-dose">Dose<span class="kx-vh">, grams</span></label>
+              <div class="kx-stepper" data-format="number" data-step="0.1" data-min="0.1" data-max="99.9">
+                <button class="kx-stepper__btn" type="button" data-step-dir="-1" aria-label="Less dose"><span class="kx-icon kx-icon--less" aria-hidden="true"></span></button>
+                <label class="kx-stepper__value"><input class="kx-stepper__input" id="pt-dose" name="pt-dose" value="18.0" inputmode="decimal" autocomplete="off"><span class="kx-stepper__unit" aria-hidden="true">g</span></label>
+                <button class="kx-stepper__btn" type="button" data-step-dir="1" aria-label="More dose"><span class="kx-icon kx-icon--add" aria-hidden="true"></span></button>
+              </div>
+            </div>
+            <div class="kx-field kx-field--row">
+              <label class="kx-field__label" for="pt-water">Water<span class="kx-vh">, grams</span></label>
+              <div class="kx-stepper" data-format="number" data-step="5" data-min="5" data-max="2000">
+                <button class="kx-stepper__btn" type="button" data-step-dir="-1" aria-label="Less water"><span class="kx-icon kx-icon--less" aria-hidden="true"></span></button>
+                <label class="kx-stepper__value"><input class="kx-stepper__input" id="pt-water" name="pt-water" value="290" inputmode="numeric" autocomplete="off"><span class="kx-stepper__unit" aria-hidden="true">g</span></label>
+                <button class="kx-stepper__btn" type="button" data-step-dir="1" aria-label="More water"><span class="kx-icon kx-icon--add" aria-hidden="true"></span></button>
+              </div>
+            </div>
+            <div class="kx-field kx-field--row">
+              <label class="kx-field__label" for="pt-time">Time<span class="kx-vh">, minutes and seconds</span></label>
+              <div class="kx-stepper" data-format="time" data-step="5" data-min="0:05">
+                <button class="kx-stepper__btn" type="button" data-step-dir="-1" aria-label="Less time"><span class="kx-icon kx-icon--less" aria-hidden="true"></span></button>
+                <label class="kx-stepper__value"><input class="kx-stepper__input" id="pt-time" name="pt-time" value="2:30" inputmode="numeric" autocomplete="off"></label>
+                <button class="kx-stepper__btn" type="button" data-step-dir="1" aria-label="More time"><span class="kx-icon kx-icon--add" aria-hidden="true"></span></button>
+              </div>
+            </div>
+            <div class="kx-field kx-field--row">
+              <label class="kx-field__label" for="pt-temp">Temperature<span class="kx-vh">, degrees Fahrenheit</span></label>
+              <div class="kx-stepper" data-format="number" data-step="1" data-min="33" data-max="212">
+                <button class="kx-stepper__btn" type="button" data-step-dir="-1" aria-label="Lower temperature"><span class="kx-icon kx-icon--less" aria-hidden="true"></span></button>
+                <label class="kx-stepper__value"><input class="kx-stepper__input" id="pt-temp" name="pt-temp" value="201" inputmode="numeric" autocomplete="off"><span class="kx-stepper__unit" aria-hidden="true">°F</span></label>
+                <button class="kx-stepper__btn" type="button" data-step-dir="1" aria-label="Higher temperature"><span class="kx-icon kx-icon--add" aria-hidden="true"></span></button>
+              </div>
+            </div>
+          </div>
+          <input type="hidden" name="pt-brewer" value="v60" data-picker-input="pt-sheet-brewer">
+          <p class="kx-group__note">Picked up from your last cup of this bag.</p>
+        </section>
+        <section class="kx-group">
+          <h4 class="kx-group__title">How was it?</h4>
+          <div class="kx-card kx-card--pad">
+            <div class="kx-stack kx-stack--lg">
+              <div class="kx-rating" role="group" aria-labelledby="pt-rating-label">
+                <div class="kx-rating__head">
+                  <span class="kx-rating__label" id="pt-rating-label">Rating</span>
+                  <span class="kx-rating__value" aria-hidden="true" data-empty>–</span>
+                </div>
+                <div class="kx-rating__keys">
+                  <label class="kx-tile"><input type="radio" name="pt-rating" value="1"><span>1</span></label>
+                  <label class="kx-tile"><input type="radio" name="pt-rating" value="2"><span>2</span></label>
+                  <label class="kx-tile"><input type="radio" name="pt-rating" value="3"><span>3</span></label>
+                  <label class="kx-tile"><input type="radio" name="pt-rating" value="4"><span>4</span></label>
+                  <label class="kx-tile"><input type="radio" name="pt-rating" value="5"><span>5</span></label>
+                  <label class="kx-tile"><input type="radio" name="pt-rating" value="6"><span>6</span></label>
+                  <label class="kx-tile"><input type="radio" name="pt-rating" value="7"><span>7</span></label>
+                  <label class="kx-tile"><input type="radio" name="pt-rating" value="8"><span>8</span></label>
+                  <label class="kx-tile"><input type="radio" name="pt-rating" value="9"><span>9</span></label>
+                  <label class="kx-tile"><input type="radio" name="pt-rating" value="10"><span>10</span></label>
+                </div>
+                <div class="kx-rating__foot">
+                  <label class="kx-tile kx-rating__half"><input type="checkbox" name="pt-rating-half" value="1" disabled><span>+ ½</span></label>
+                  <button class="kx-btn kx-btn--ghost" type="button" data-rating-clear hidden>Clear</button>
+                </div>
+              </div>
+              <div class="kx-field">
+                <span class="kx-field__label" id="pt-ext-label">Extraction</span>
+                <div class="kx-tiles" role="radiogroup" aria-labelledby="pt-ext-label" data-clearable>
+                  <label class="kx-tile"><input type="radio" name="pt-extraction" value="sour"><span>Sour</span></label>
+                  <label class="kx-tile"><input type="radio" name="pt-extraction" value="balanced"><span>Balanced</span></label>
+                  <label class="kx-tile"><input type="radio" name="pt-extraction" value="bitter"><span>Bitter</span></label>
+                </div>
+              </div>
+              <div class="kx-field">
+                <span class="kx-field__label" id="pt-str-label">Strength</span>
+                <div class="kx-tiles" role="radiogroup" aria-labelledby="pt-str-label" data-clearable>
+                  <label class="kx-tile"><input type="radio" name="pt-strength" value="weak"><span>Weak</span></label>
+                  <label class="kx-tile"><input type="radio" name="pt-strength" value="balanced"><span>Balanced</span></label>
+                  <label class="kx-tile"><input type="radio" name="pt-strength" value="strong"><span>Strong</span></label>
+                </div>
+              </div>
+              <div class="kx-field">
+                <span class="kx-field__label" id="pt-flavors-label">Flavors</span>
+                <div class="kx-chips" role="group" aria-labelledby="pt-flavors-label">
+                  <label class="kx-chip"><input type="checkbox" name="pt-flavor" value="blueberry"><span>blueberry</span></label>
+                  <label class="kx-chip"><input type="checkbox" name="pt-flavor" value="jasmine"><span>jasmine</span></label>
+                  <label class="kx-chip"><input type="checkbox" name="pt-flavor" value="cocoa"><span>cocoa</span></label>
+                  <label class="kx-chip"><input type="checkbox" name="pt-flavor" value="citrus"><span>citrus</span></label>
+                  <label class="kx-chip"><input type="checkbox" name="pt-flavor" value="caramel"><span>caramel</span></label>
+                </div>
+                <span class="kx-field__hint">The first three are the roaster's notes for this coffee.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="kx-group">
+          <h4 class="kx-group__title">Notes</h4>
+          <div class="kx-stack">
+            <div class="kx-field">
+              <label class="kx-field__label" for="pt-notes">Notes</label>
+              <textarea class="kx-textarea" id="pt-notes" name="pt-notes" rows="3" placeholder="What did it taste like?"></textarea>
+            </div>
+            <div class="kx-field">
+              <label class="kx-field__label" for="pt-next">Next time</label>
+              <input class="kx-input" id="pt-next" name="pt-next" type="text" placeholder="What would you change?" aria-describedby="pt-next-hint">
+              <span class="kx-field__hint" id="pt-next-hint">You'll see this at the top of your next cup of this bag.</span>
+            </div>
+          </div>
+        </section>
+        <section class="kx-group">
+          <h4 class="kx-group__title">Photos</h4>
+          <ul class="kx-photos" aria-label="Photos" data-demo-photos>
+            <li><label class="kx-photo-add"><input type="file" name="pt-photos" accept="image/jpeg,image/png,image/webp" multiple><span class="kx-icon kx-icon--camera" aria-hidden="true"></span><span>Add</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="kx-savebar"><button class="kx-btn kx-btn--primary kx-btn--lg kx-btn--block" type="submit">Save cup</button></div>
+    </form>
+  </div>
+  <dialog class="kx-sheet" id="pt-sheet-brewer" aria-labelledby="pt-sheet-brewer-title">
+    <div class="kx-sheet__body">
+      <p class="kx-sheet__title" id="pt-sheet-brewer-title">Brewer</p>
+      <div class="kx-sheet__rows" role="radiogroup" aria-labelledby="pt-sheet-brewer-title">
+        <label class="kx-option"><input type="radio" name="pt-brewer-choice" value="v60" checked><span class="kx-option__label">V60 02</span><span class="kx-icon kx-icon--check" aria-hidden="true"></span></label>
+        <label class="kx-option"><input type="radio" name="pt-brewer-choice" value="kalita"><span class="kx-option__label">Kalita Wave 185</span><span class="kx-icon kx-icon--check" aria-hidden="true"></span></label>
+        <label class="kx-option"><input type="radio" name="pt-brewer-choice" value="aeropress"><span class="kx-option__label">AeroPress</span><span class="kx-icon kx-icon--check" aria-hidden="true"></span></label>
+      </div>
+      <button class="kx-btn kx-btn--ghost kx-btn--block" type="button" data-sheet-close>Cancel</button>
+    </div>
+  </dialog>
+</div>
+```
+
+### When something needs fixing
+```html render
+<div class="kx-demo kx-demo--screen kx-demo--short">
+  <div class="kx-page">
+    <header class="kx-header kx-header--back">
+      <a class="kx-btn kx-btn--ghost kx-btn--icon" href="#p-forms" aria-label="Back to Home"><span class="kx-icon kx-icon--back" aria-hidden="true"></span></a>
+      <p class="kx-header__title">Log a cup</p>
+    </header>
+    <div class="kx-page__body">
+      <div class="kx-banner kx-banner--error" role="alert">
+        <span class="kx-icon kx-icon--warning" aria-hidden="true"></span>
+        <p class="kx-banner__text">Two things need a quick look before this cup can be saved.</p>
+      </div>
+      <section class="kx-group">
+        <h4 class="kx-group__title">Recipe</h4>
+        <div class="kx-card kx-rows">
+          <div class="kx-field kx-field--row">
+            <label class="kx-field__label" for="pt-err-grind">Grind<small>K-Ultra</small></label>
+            <div class="kx-stepper" data-format="dotted" data-bases="10,10" data-min="0.0.0">
+              <button class="kx-stepper__btn" type="button" data-step-dir="-1" aria-label="Finer grind"><span class="kx-icon kx-icon--less" aria-hidden="true"></span></button>
+              <label class="kx-stepper__value"><input class="kx-stepper__input" id="pt-err-grind" name="pt-err-grind" value="0.84" inputmode="decimal" autocomplete="off" aria-invalid="true" aria-describedby="pt-err-grind-msg"></label>
+              <button class="kx-stepper__btn" type="button" data-step-dir="1" aria-label="Coarser grind"><span class="kx-icon kx-icon--add" aria-hidden="true"></span></button>
+            </div>
+            <span class="kx-field__error" id="pt-err-grind-msg"><span class="kx-icon kx-icon--sm kx-icon--warning" aria-hidden="true"></span>That isn't a setting on the K-Ultra. Try something like 0.8.4.</span>
+          </div>
+          <div class="kx-field kx-field--row">
+            <label class="kx-field__label" for="pt-err-dose">Dose<span class="kx-vh">, grams</span></label>
+            <div class="kx-stepper" data-format="number" data-step="0.1" data-min="0.1" data-max="99.9">
+              <button class="kx-stepper__btn" type="button" data-step-dir="-1" aria-label="Less dose"><span class="kx-icon kx-icon--less" aria-hidden="true"></span></button>
+              <label class="kx-stepper__value"><input class="kx-stepper__input" id="pt-err-dose" name="pt-err-dose" value="180" inputmode="decimal" autocomplete="off" aria-invalid="true" aria-describedby="pt-err-dose-msg"><span class="kx-stepper__unit" aria-hidden="true">g</span></label>
+              <button class="kx-stepper__btn" type="button" data-step-dir="1" aria-label="More dose"><span class="kx-icon kx-icon--add" aria-hidden="true"></span></button>
+            </div>
+            <span class="kx-field__error" id="pt-err-dose-msg"><span class="kx-icon kx-icon--sm kx-icon--warning" aria-hidden="true"></span>That's a lot of coffee. Did you mean 18.0?</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+```

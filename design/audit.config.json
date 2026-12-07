@@ -1,0 +1,17 @@
+{
+  "tokens": "design/tokens.json",
+  "include": [
+    "design/interactive",
+    "src",
+    "public"
+  ],
+  "extensions": [
+    ".css",
+    ".scss",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".jsx"
+  ],
+  "spelling": "american"
+}

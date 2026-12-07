@@ -1,0 +1,7 @@
+# Transient design mockups: scaffolding for a decision, deleted once it is recorded in the spec
+design/mockups/
+
+# Browser-automation scratch output (screenshots, page snapshots)
+.playwright-mcp/
+
+.DS_Store
