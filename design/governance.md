@@ -1,0 +1,40 @@
+# Governance
+
+## Ownership
+David owns the design. Claude builds it.
+
+- **Anything you would see changes only with David's approval**: how something looks, reads or behaves. It is shown first, as a rendered example.
+- **Anything you would not see** may go in without asking, with a line in the changelog: a contrast pairing, a bug in an example, a comment, a fix to the tools.
+- **When the build needs something the spec does not have, the work stops and asks.** It does not improvise a component or a color.
+
+## How a change is made
+- Edit the source in `design/`: `tokens.json`, a Markdown file, or the files in `interactive/` and `icons/`.
+- Never edit `styleguide.html` or `tokens.css`. They are built from the source.
+- Run `node design/render.mjs`, then the checks below.
+- For a visible change: publish the style guide, show it, and wait for a yes.
+- Add a line to the changelog.
+- A mockup made to decide something is deleted once the decision is written into the spec. The spec is the record.
+
+## Checks
+One command runs them all, and all must pass before a change is done.
+
+```
+sh design/check.sh
+```
+
+| Check | What it guards |
+|---|---|
+| `render.mjs --check` | The built style guide and `tokens.css` match their sources |
+| `contrast.mjs` | Every color pairing the components use meets its contrast floor |
+| `icons.mjs --check` | The icon rules match the files in `design/icons/` |
+| `audit.mjs` | No raw colors, no primitive tokens, and every control declares its cursor |
+
+## Versioning
+The spec has one version number, kept here. **Current: 1.0.0**
+
+- **Major**: a principle, the palette or a typeface changes, or a component is removed.
+- **Minor**: a component, a token or a pattern is added.
+- **Patch**: a fix that changes nothing you would see.
+
+## Changelog
+- 2026-12-06 — 1.0.0 — First complete spec: principles, tokens, foundations, 26 components, patterns, voice and accessibility.
