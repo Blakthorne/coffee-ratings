@@ -43,7 +43,7 @@ export function check<S extends z.ZodType>(schema: S, values: Values): Parsed<z.
 // stored value. Empty optional fields become null. Messages follow voice.md: say what
 // is needed, never "invalid" or "required".
 
-const raw = z.union([z.string(), z.array(z.string()), z.undefined()]);
+const raw = z.union([z.string(), z.array(z.string())]).optional();
 const first = (v: string | string[] | undefined): string =>
   (Array.isArray(v) ? (v[0] ?? '') : (v ?? '')).trim();
 

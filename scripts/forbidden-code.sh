@@ -21,5 +21,14 @@ if [ -n "$hits" ]; then
   fail=1
 fi
 
+# A form control named like a property of its form (form, action, method, submit, …)
+# hides that property, and htmx breaks on the next submit.
+hits=$(grep -rnE 'name="(form|action|method|submit|elements|length|target|enctype|reset)"' src --include='*.tsx' || true)
+if [ -n "$hits" ]; then
+  echo "These control names hide a property of their form; pick another name:"
+  echo "$hits"
+  fail=1
+fi
+
 [ "$fail" -eq 0 ] && echo "Code guards passed."
 exit "$fail"
