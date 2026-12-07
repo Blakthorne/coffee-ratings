@@ -60,3 +60,7 @@ The plan's Caddyfile gave Caddy the intermediate's key as a stand-in for the roo
 ## 2026-12-06 — Backups use rclone and classic age keys
 
 Uploads go through rclone (configured only by environment variables), which checks each object's size after upload. The backup image's age (Alpine's 1.2) cannot encrypt to the post-quantum keys that age 1.4 makes by default, so the runbook generates the key pair with `age-keygen -pq=false`. The whole backup was run locally against a local folder standing in for R2, and the restore drill passed against it.
+
+## 2026-12-06 — Search and filters on the Coffees list
+
+The spec's Coffees page has a search; the plan adds filters. Filters are four chips under the search (want to try, buy again, open bags, 8 and up), built from the flavor-chip component, and roaster, country, region, producer and process are all found by the search instead of separate pickers. The list refreshes in place through htmx and the address keeps the search, so Back works. To confirm with David: chips borrowed from flavors carry their "+" mark.

@@ -10,7 +10,7 @@ The milestones from the approved plan, each one branch and one pull request merg
 | 1   | Gear and catalog                                             | `m1-gear-catalog`     | Not started   |
 | 2   | Home cups                                                    | `m2-home-cups`        | Not started   |
 | 3   | Go live (code: compose, Caddy, backups, workflows, runbooks) | `m3-go-live`          | Not started   |
-| 4   | Verdicts and finding things                                  | `m4-verdicts-search`  | Not started   |
+| 4   | Verdicts and finding things                                  | `m4-verdicts-search`  | Done, PR open |
 | 5   | Cafés                                                        | `m5-cafes`            | Not started   |
 | 6   | Named recipes                                                | `m6-recipes`          | Not started   |
 | 7   | Photos                                                       | `m7-photos`           | Not started   |
@@ -26,6 +26,15 @@ Things only David can do. Code for them is written; nothing here is blocked on t
 - Merge the pull requests, in order.
 - Go-live by hand (milestone 3): create the VM, join it to NetBird, add the DNS record, run the CA script on the Mac and trust the root on each device, create the R2 bucket and the age key pair, add the deploy secrets and the protected `production` environment in GitHub. The runbooks in `docs/runbooks/` walk through each.
 - Approve or replace the stand-in app icon.
+
+## Milestone 4 — Verdicts and finding things
+
+Done when: "What did I think of that Kenyan, and what grind worked?" is answered in a few taps.
+
+- [x] The verdict: rating, buy again and a note; asked for when a bag is finished; it leads in lists and on the label
+- [x] Want to try (switch on the coffee, filter on the list; cleared once there is a verdict)
+- [x] Search by name, roaster, country, region, producer or process; filter chips for want to try, buy again, open bags and 8 and up; the list refreshes in place and the address keeps the search
+- [x] Best and average on the label, the best cup marked in the history (milestone 2)
 
 ## Milestone 3 — Go live
 
