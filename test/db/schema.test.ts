@@ -1,0 +1,194 @@
+// Every rule the schema enforces, shown refusing a bad row. If a form ever lets a bad
+// value through, the database still says no.
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { Sqlite } from '../../src/db/client.ts';
+import { freshDb } from '../support/app.ts';
+
+let sqlite: Sqlite;
+const run = (sql: string, ...params: unknown[]) => sqlite.prepare(sql).run(...params);
+
+beforeEach(() => {
+  sqlite = freshDb().sqlite;
+  run("insert into roasters (id, name) values (1, 'North Lantern')");
+  run("insert into coffees (id, roaster_id, name) values (1, 1, 'Hambela Natural'), (2, 1, 'Kiamabara AA')");
+  run('insert into bags (id, coffee_id) values (1, 1), (2, 2)');
+  run("insert into brewers (id, name, family) values (1, 'V60', 'pour_over'), (2, 'Cometeer', 'capsule')");
+  run("insert into grinders (id, name, grind_kind, grind_bases) values (1, 'K-Ultra', 'dotted', '10,10')");
+  run("insert into places (id, name) values (1, 'Corner Counter')");
+});
+
+const homeCup = (extra = '', values = '') =>
+  run(
+    `insert into cups (kind, drank_on, coffee_id, bag_id, brewer_id, family${extra})
+     values ('home', '2026-12-06', 1, 1, 1, 'pour_over'${values})`,
+  );
+
+describe('connection settings', () => {
+  it('enforces foreign keys on every connection', () => {
+    expect(sqlite.pragma('foreign_keys', { simple: true })).toBe(1);
+    expect(() => run("insert into coffees (roaster_id, name) values (99, 'Ghost')")).toThrow(/FOREIGN KEY/);
+  });
+});
+
+describe('cups', () => {
+  it('accepts a proper home cup', () => {
+    expect(() => homeCup(', dose_dg, water_dg, rating', ', 180, 2900, 17')).not.toThrow();
+  });
+
+  it('refuses a home cup without a bag or brewer', () => {
+    expect(() =>
+      run(
+        "insert into cups (kind, drank_on, coffee_id, brewer_id, family) values ('home', '2026-12-06', 1, 1, 'pour_over')",
+      ),
+    ).toThrow(/CHECK/);
+    expect(() =>
+      run("insert into cups (kind, drank_on, coffee_id, bag_id) values ('home', '2026-12-06', 1, 1)"),
+    ).toThrow(/CHECK/);
+  });
+
+  it("refuses a cup whose coffee doesn't match its bag", () => {
+    expect(() =>
+      run(
+        "insert into cups (kind, drank_on, coffee_id, bag_id, brewer_id, family) values ('home', '2026-12-06', 2, 1, 1, 'pour_over')",
+      ),
+    ).toThrow(/FOREIGN KEY/);
+  });
+
+  it("refuses a family that isn't the brewer's", () => {
+    expect(() =>
+      run(
+        "insert into cups (kind, drank_on, coffee_id, bag_id, brewer_id, family) values ('home', '2026-12-06', 1, 1, 1, 'espresso')",
+      ),
+    ).toThrow(/FOREIGN KEY/);
+  });
+
+  it('refuses a dose or grind on a capsule cup', () => {
+    expect(() =>
+      run(
+        "insert into cups (kind, drank_on, coffee_id, bag_id, brewer_id, family, dose_dg) values ('home', '2026-12-06', 1, 1, 2, 'capsule', 180)",
+      ),
+    ).toThrow(/CHECK/);
+    expect(() =>
+      run(
+        "insert into cups (kind, drank_on, coffee_id, bag_id, brewer_id, family, grinder_id, grind_text) values ('home', '2026-12-06', 1, 1, 2, 'capsule', 1, '0.8.1')",
+      ),
+    ).toThrow(/CHECK/);
+  });
+
+  it('refuses recipe numbers on a café cup, and needs a place and a drink', () => {
+    expect(() =>
+      run("insert into cups (kind, drank_on, place_id, drink) values ('cafe', '2026-12-06', 1, 'cortado')"),
+    ).not.toThrow();
+    expect(() =>
+      run(
+        "insert into cups (kind, drank_on, place_id, drink, dose_dg) values ('cafe', '2026-12-06', 1, 'cortado', 180)",
+      ),
+    ).toThrow(/CHECK/);
+    expect(() =>
+      run("insert into cups (kind, drank_on, drink) values ('cafe', '2026-12-06', 'cortado')"),
+    ).toThrow(/CHECK/);
+    expect(() => run("insert into cups (kind, drank_on, place_id) values ('cafe', '2026-12-06', 1)")).toThrow(
+      /CHECK/,
+    );
+  });
+
+  it('refuses a price on a home cup and a price without a currency', () => {
+    expect(() => homeCup(', price_cents, price_currency', ", 450, 'USD'")).toThrow(/CHECK/);
+    expect(() =>
+      run(
+        "insert into cups (kind, drank_on, place_id, drink, price_cents) values ('cafe', '2026-12-06', 1, 'latte', 450)",
+      ),
+    ).toThrow(/CHECK/);
+  });
+
+  it('keeps ratings on the half-point scale', () => {
+    expect(() => homeCup(', rating', ', 21')).toThrow(/CHECK/);
+    expect(() => homeCup(', rating', ', 1')).toThrow(/CHECK/);
+    expect(() => homeCup(', rating', ', 2')).not.toThrow();
+  });
+
+  it('refuses a date that does not exist and a malformed time', () => {
+    expect(() =>
+      run("insert into cups (kind, drank_on, place_id, drink) values ('cafe', '2026-02-30', 1, 'latte')"),
+    ).toThrow(/CHECK/);
+    expect(() =>
+      run(
+        "insert into cups (kind, drank_on, drank_time, place_id, drink) values ('cafe', '2026-12-06', '7:30', 1, 'latte')",
+      ),
+    ).toThrow(/CHECK/);
+  });
+
+  it('refuses a grind step count without its setting and grinder', () => {
+    expect(() => homeCup(', grind_value', ', 81')).toThrow(/CHECK/);
+    expect(() => homeCup(', grinder_id, grind_text, grind_value', ", 1, '0.8.1', 81")).not.toThrow();
+  });
+});
+
+describe('gear', () => {
+  it("freezes a grinder's notation once cups use it", () => {
+    homeCup(', grinder_id, grind_text, grind_value', ", 1, '0.8.1', 81");
+    expect(() => run("update grinders set grind_bases = '10,3' where id = 1")).toThrow(
+      /grinder_format_in_use/,
+    );
+    expect(() => run("update grinders set name = 'K-Ultra 2' where id = 1")).not.toThrow();
+  });
+
+  it('needs the notation fields that match the kind', () => {
+    expect(() => run("insert into grinders (name, grind_kind) values ('Bad', 'number')")).toThrow(/CHECK/);
+    expect(() =>
+      run(
+        "insert into grinders (name, grind_kind, grind_step_milli, grind_bases) values ('Bad', 'number', 500, '10')",
+      ),
+    ).toThrow(/CHECK/);
+    expect(() =>
+      run("insert into grinders (name, grind_kind, grind_bases) values ('Bad', 'dotted', '10;10')"),
+    ).toThrow(/CHECK/);
+  });
+});
+
+describe('catalog', () => {
+  it('refuses a duplicate coffee from the same roaster and harvest', () => {
+    expect(() => run("insert into coffees (roaster_id, name) values (1, 'hambela natural')")).toThrow(
+      /UNIQUE/,
+    );
+    expect(() =>
+      run("insert into coffees (roaster_id, name, harvest) values (1, 'Hambela Natural', '2026')"),
+    ).not.toThrow();
+  });
+
+  it('keeps country codes and bag sizes sane', () => {
+    expect(() => run("insert into roasters (name, country) values ('Bad', 'usa')")).toThrow(/CHECK/);
+    expect(() => run('insert into bags (coffee_id, size_g, unit_count) values (1, 250, 8)')).toThrow(/CHECK/);
+    expect(() => run('insert into bags (coffee_id, price_cents) values (1, 2150)')).toThrow(/CHECK/);
+  });
+});
+
+describe('system', () => {
+  it('stores only an argon2id hash and only hashed session tokens', () => {
+    expect(() => run("insert into credentials (id, password_hash) values (1, 'plaintext')")).toThrow(/CHECK/);
+    expect(() =>
+      run("insert into sessions (token_hash, expires_at) values ('not-a-hash', '2027-01-01T00:00:00.000Z')"),
+    ).toThrow(/CHECK/);
+  });
+
+  it('has one settings row only', () => {
+    expect(() => run('insert into settings (id) values (2)')).toThrow(/CHECK/);
+  });
+
+  it('gives a photo exactly one owner', () => {
+    const sha = 'a'.repeat(64);
+    expect(() =>
+      run(
+        `insert into photos (coffee_id, cup_id, sha256, width, height, bytes) values (1, null, '${sha}', 10, 10, 10)`,
+      ),
+    ).not.toThrow();
+    expect(() =>
+      run(
+        `insert into photos (coffee_id, place_id, sha256, width, height, bytes) values (1, 1, '${sha}', 10, 10, 10)`,
+      ),
+    ).toThrow(/CHECK/);
+    expect(() =>
+      run(`insert into photos (sha256, width, height, bytes) values ('${sha}', 10, 10, 10)`),
+    ).toThrow(/CHECK/);
+  });
+});

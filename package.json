@@ -1,0 +1,57 @@
+{
+  "name": "coffee-ratings",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dialed: a personal, single-user log of every coffee tried, how it was brewed and what it was worth.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=26.14.0"
+  },
+  "packageManager": "pnpm@12.16.1",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "cli": "tsx --env-file-if-exists=.env src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "guards": "sh scripts/forbidden-code.sh",
+    "schema:lint": "tsx scripts/schema-lint.ts",
+    "codegen": "tsx scripts/codegen.ts",
+    "codegen:check": "tsx scripts/codegen.ts --check",
+    "design:check": "sh design/check.sh",
+    "hygiene": "sh scripts/hygiene.sh",
+    "test:unit": "vitest run --project unit",
+    "test:handlers": "vitest run --project handlers",
+    "test:db": "vitest run --project db",
+    "test:e2e": "playwright test",
+    "db:new": "dbmate --migrations-dir db/migrations new",
+    "check:quick": "sh scripts/check.sh quick",
+    "check": "sh scripts/check.sh"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "better-sqlite3": "13.2.0",
+    "hono": "4.13.14",
+    "htmx.org": "2.0.11",
+    "kysely": "0.29.7",
+    "sharp": "0.35.6",
+    "temporal-polyfill": "1.0.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@biomejs/biome": "2.6.4",
+    "@playwright/test": "1.64.1",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "^26.6.11",
+    "dbmate": "2.37.0",
+    "fast-check": "4.10.2",
+    "kysely-codegen": "0.20.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}

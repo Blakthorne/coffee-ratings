@@ -1,0 +1,455 @@
+// Form controls in the spec's markup (design/components/12-19). Every control takes the
+// form's current values and errors, so a form that comes back to be fixed shows exactly
+// what was entered, with one friendly sentence under each field that needs a look.
+import type { Child } from 'hono/jsx';
+import { Icon } from './kit.tsx';
+
+export type Values = Record<string, string | string[] | undefined>;
+export type Errors = Record<string, string | undefined>;
+export type FormState = { values: Values; errors: Errors };
+
+export const emptyForm = (values: Values = {}): FormState => ({ values, errors: {} });
+
+export function one(values: Values, name: string): string {
+  const v = values[name];
+  return Array.isArray(v) ? (v[0] ?? '') : (v ?? '');
+}
+
+export function many(values: Values, name: string): string[] {
+  const v = values[name];
+  if (v === undefined) return [];
+  return Array.isArray(v) ? v : [v];
+}
+
+const fid = (name: string) => `f-${name}`;
+
+function describedBy(name: string, hint: unknown, error: unknown): string | undefined {
+  const ids = [hint ? `${fid(name)}-hint` : '', error ? `${fid(name)}-error` : ''].filter(Boolean);
+  return ids.length ? ids.join(' ') : undefined;
+}
+
+export function FieldError(props: { name: string; error?: string | undefined }) {
+  if (!props.error) return null;
+  return (
+    <span class="kx-field__error" id={`${fid(props.name)}-error`}>
+      <Icon name="warning" size="sm" />
+      {props.error}
+    </span>
+  );
+}
+
+function Hint(props: { name: string; hint?: Child }) {
+  if (!props.hint) return null;
+  return (
+    <span class="kx-field__hint" id={`${fid(props.name)}-hint`}>
+      {props.hint}
+    </span>
+  );
+}
+
+type Common = {
+  form: FormState;
+  name: string;
+  label: string;
+  hint?: Child;
+  small?: string;
+  srSuffix?: string;
+  row?: boolean;
+};
+
+function Label(props: {
+  name: string;
+  label: string;
+  small?: string | undefined;
+  srSuffix?: string | undefined;
+}) {
+  return (
+    <label class="kx-field__label" for={fid(props.name)}>
+      {props.label}
+      {props.srSuffix && <span class="kx-vh">{props.srSuffix}</span>}
+      {props.small && <small>{props.small}</small>}
+    </label>
+  );
+}
+
+export function TextField(
+  props: Common & {
+    type?: 'text' | 'url' | 'date' | 'time' | 'password' | 'search';
+    inputmode?: 'text' | 'decimal' | 'numeric' | 'url';
+    placeholder?: string;
+    words?: boolean;
+    autocomplete?: string;
+    list?: string;
+    size?: number;
+    maxlength?: number;
+    autofocus?: boolean;
+  },
+) {
+  const error = props.form.errors[props.name];
+  return (
+    <div class={props.row ? 'kx-field kx-field--row' : 'kx-field'}>
+      <Label name={props.name} label={props.label} small={props.small} srSuffix={props.srSuffix} />
+      <input
+        class="kx-input"
+        id={fid(props.name)}
+        name={props.name}
+        type={props.type ?? 'text'}
+        value={one(props.form.values, props.name)}
+        inputmode={props.inputmode}
+        placeholder={props.placeholder}
+        autocomplete={props.autocomplete ?? 'off'}
+        autocapitalize={props.words ? 'words' : undefined}
+        autocorrect={props.words ? 'off' : undefined}
+        spellcheck={props.words ? false : undefined}
+        list={props.list}
+        size={props.size}
+        maxlength={props.maxlength}
+        autofocus={props.autofocus}
+        aria-invalid={error ? 'true' : undefined}
+        aria-describedby={describedBy(props.name, props.hint, error)}
+      />
+      <Hint name={props.name} hint={props.hint} />
+      <FieldError name={props.name} error={error} />
+    </div>
+  );
+}
+
+export function TextArea(props: Common & { placeholder?: string; rows?: number; maxlength?: number }) {
+  const error = props.form.errors[props.name];
+  return (
+    <div class="kx-field">
+      <Label name={props.name} label={props.label} small={props.small} />
+      <textarea
+        class="kx-textarea"
+        id={fid(props.name)}
+        name={props.name}
+        rows={props.rows ?? 3}
+        placeholder={props.placeholder}
+        maxlength={props.maxlength}
+        autocapitalize="sentences"
+        aria-invalid={error ? 'true' : undefined}
+        aria-describedby={describedBy(props.name, props.hint, error)}
+      >
+        {one(props.form.values, props.name)}
+      </textarea>
+      <Hint name={props.name} hint={props.hint} />
+      <FieldError name={props.name} error={error} />
+    </div>
+  );
+}
+
+/** The − / + stepper in a row field. `attrs` are the data-* settings the browser's script reads. */
+export function StepperField(
+  props: Common & {
+    attrs: Record<string, string>;
+    unit?: string;
+    less: string;
+    more: string;
+    inputmode?: 'decimal' | 'numeric';
+  },
+) {
+  const error = props.form.errors[props.name];
+  return (
+    <div class="kx-field kx-field--row">
+      <Label name={props.name} label={props.label} small={props.small} srSuffix={props.srSuffix} />
+      <div class="kx-stepper" {...props.attrs}>
+        <button class="kx-stepper__btn" type="button" data-step-dir="-1" aria-label={props.less}>
+          <Icon name="less" />
+        </button>
+        <label class="kx-stepper__value">
+          <input
+            class="kx-stepper__input"
+            id={fid(props.name)}
+            name={props.name}
+            value={one(props.form.values, props.name)}
+            inputmode={props.inputmode ?? 'decimal'}
+            autocomplete="off"
+            aria-invalid={error ? 'true' : undefined}
+            aria-describedby={describedBy(props.name, props.hint, error)}
+          />
+          {props.unit && (
+            <span class="kx-stepper__unit" aria-hidden="true">
+              {props.unit}
+            </span>
+          )}
+        </label>
+        <button class="kx-stepper__btn" type="button" data-step-dir="1" aria-label={props.more}>
+          <Icon name="add" />
+        </button>
+      </div>
+      <Hint name={props.name} hint={props.hint} />
+      <FieldError name={props.name} error={error} />
+    </div>
+  );
+}
+
+export type Option = { value: string; label: string };
+
+export function SelectField(props: Common & { options: Option[]; blank?: string; disabled?: boolean }) {
+  const error = props.form.errors[props.name];
+  const current = one(props.form.values, props.name);
+  return (
+    <div class={props.row ? 'kx-field kx-field--row' : 'kx-field'}>
+      <Label name={props.name} label={props.label} small={props.small} />
+      <span class="kx-select">
+        <select
+          class="kx-select__control"
+          id={fid(props.name)}
+          name={props.name}
+          disabled={props.disabled}
+          aria-invalid={error ? 'true' : undefined}
+          aria-describedby={describedBy(props.name, props.hint, error)}
+        >
+          {props.blank !== undefined && (
+            <option value="" selected={current === ''}>
+              {props.blank}
+            </option>
+          )}
+          {props.options.map((o) => (
+            <option value={o.value} selected={o.value === current}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <Icon name="down" />
+      </span>
+      <Hint name={props.name} hint={props.hint} />
+      <FieldError name={props.name} error={error} />
+    </div>
+  );
+}
+
+export function Switch(props: { form: FormState; name: string; label: string; small?: string }) {
+  const v = one(props.form.values, props.name);
+  return (
+    <label class="kx-switch">
+      <span class="kx-switch__label">
+        {props.label}
+        {props.small && <small>{props.small}</small>}
+      </span>
+      {/* biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox reports its own checked state */}
+      <input type="checkbox" role="switch" name={props.name} value="1" checked={v === '1' || v === 'on'} />
+      <span class="kx-switch__track" aria-hidden="true" />
+    </label>
+  );
+}
+
+/** A row of choice tiles: one answer from a few. `clearable` lets the answer be taken back. */
+export function Tiles(props: {
+  form: FormState;
+  name: string;
+  label: string;
+  options: Option[];
+  clearable?: boolean;
+}) {
+  const current = one(props.form.values, props.name);
+  const labelId = `${fid(props.name)}-label`;
+  const error = props.form.errors[props.name];
+  return (
+    <div class="kx-field">
+      <span class="kx-field__label" id={labelId}>
+        {props.label}
+      </span>
+      <div
+        class="kx-tiles"
+        role="radiogroup"
+        aria-labelledby={labelId}
+        data-clearable={props.clearable ? '' : undefined}
+      >
+        {props.options.map((o) => (
+          <label class="kx-tile">
+            <input type="radio" name={props.name} value={o.value} checked={o.value === current} />
+            <span>{o.label}</span>
+          </label>
+        ))}
+      </div>
+      <FieldError name={props.name} error={error} />
+    </div>
+  );
+}
+
+/** Flavor chips: any number of answers. */
+export function Chips(props: {
+  form: FormState;
+  name: string;
+  label: string;
+  options: Option[];
+  hint?: Child;
+}) {
+  const chosen = new Set(many(props.form.values, props.name));
+  const labelId = `${fid(props.name)}-label`;
+  return (
+    <div class="kx-field">
+      <span class="kx-field__label" id={labelId}>
+        {props.label}
+      </span>
+      {/* biome-ignore lint/a11y/useSemanticElements: the spec's chip group is a div with role group */}
+      <div class="kx-chips" role="group" aria-labelledby={labelId}>
+        {props.options.map((o) => (
+          <label class="kx-chip">
+            <input type="checkbox" name={props.name} value={o.value} checked={chosen.has(o.value)} />
+            <span>{o.label}</span>
+          </label>
+        ))}
+      </div>
+      <Hint name={props.name} hint={props.hint} />
+    </div>
+  );
+}
+
+/** The rating: ten number tiles and a half. Sends `rating` (1–10) and `rating_half`. */
+export function RatingInput(props: { form: FormState; label?: string }) {
+  const whole = one(props.form.values, 'rating');
+  const half = one(props.form.values, 'rating_half') === '1';
+  const error = props.form.errors.rating;
+  const labelId = 'f-rating-label';
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: the spec's rating is a div with role group
+    <div class="kx-rating" role="group" aria-labelledby={labelId}>
+      <div class="kx-rating__head">
+        <span class="kx-rating__label" id={labelId}>
+          {props.label ?? 'Rating'}
+        </span>
+        <span class="kx-rating__value" aria-hidden="true" data-empty={whole ? undefined : ''}>
+          {whole ? `${whole}.${half ? '5' : '0'}` : '–'}
+        </span>
+      </div>
+      <div class="kx-rating__keys">
+        {['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'].map((n) => (
+          <label class="kx-tile">
+            <input type="radio" name="rating" value={n} checked={n === whole} />
+            <span>{n}</span>
+          </label>
+        ))}
+      </div>
+      <div class="kx-rating__foot">
+        <label class="kx-tile kx-rating__half">
+          <input
+            type="checkbox"
+            name="rating_half"
+            value="1"
+            checked={half}
+            disabled={!whole || whole === '10'}
+          />
+          <span>+ ½</span>
+        </label>
+        <button class="kx-btn kx-btn--ghost" type="button" data-rating-clear hidden={!whole}>
+          Clear
+        </button>
+      </div>
+      <FieldError name="rating" error={error} />
+    </div>
+  );
+}
+
+/** A picker row that opens a chooser sheet, with the hidden field it writes to. */
+export function PickerField(props: {
+  form: FormState;
+  name: string;
+  label: string;
+  options: Option[];
+  sheetTitle?: string;
+}) {
+  const current = one(props.form.values, props.name);
+  const chosen = props.options.find((o) => o.value === current);
+  const sheetId = `${fid(props.name)}-sheet`;
+  const error = props.form.errors[props.name];
+  return (
+    <>
+      <button
+        class="kx-picker"
+        type="button"
+        data-sheet-open={sheetId}
+        aria-invalid={error ? 'true' : undefined}
+      >
+        <span class="kx-picker__label">{props.label}</span>
+        <span class="kx-picker__value">
+          <span data-picker-text>{chosen?.label ?? 'Choose one'}</span>
+          <Icon name="next" />
+        </span>
+      </button>
+      <input type="hidden" name={props.name} value={current} data-picker-input={sheetId} />
+      {error && (
+        <div class="kx-field">
+          <FieldError name={props.name} error={error} />
+        </div>
+      )}
+      <dialog class="kx-sheet" id={sheetId} aria-labelledby={`${sheetId}-title`}>
+        <div class="kx-sheet__body">
+          <p class="kx-sheet__title" id={`${sheetId}-title`}>
+            {props.sheetTitle ?? props.label}
+          </p>
+          <div class="kx-sheet__rows" role="radiogroup" aria-labelledby={`${sheetId}-title`}>
+            {props.options.map((o) => (
+              <label class="kx-option">
+                <input
+                  type="radio"
+                  name={`${props.name}__choice`}
+                  value={o.value}
+                  checked={o.value === current}
+                />
+                <span class="kx-option__label">{o.label}</span>
+                <Icon name="check" />
+              </label>
+            ))}
+          </div>
+          <button class="kx-btn kx-btn--ghost kx-btn--block" type="button" data-sheet-close>
+            Cancel
+          </button>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
+/** A form that posts through htmx, so a lost connection leaves it on screen, filled in. */
+export function PostForm(props: {
+  action: string;
+  class?: string;
+  children?: Child;
+  multipart?: boolean;
+  id?: string;
+}) {
+  return (
+    <form
+      method="post"
+      action={props.action}
+      class={props.class}
+      id={props.id}
+      enctype={props.multipart ? 'multipart/form-data' : undefined}
+      hx-post={props.action}
+      hx-target="body"
+      hx-swap="innerHTML show:window:top"
+      hx-encoding={props.multipart ? 'multipart/form-data' : undefined}
+      novalidate
+    >
+      {props.children}
+    </form>
+  );
+}
+
+export function SaveBar(props: { label: string }) {
+  return (
+    <div class="kx-savebar">
+      <button class="kx-btn kx-btn--primary kx-btn--lg kx-btn--block" type="submit">
+        {props.label}
+      </button>
+    </div>
+  );
+}
+
+/** "Two things need a quick look" — the banner at the top of a form that came back. */
+export function ErrorSummary(props: { form: FormState; what: string }) {
+  const n = Object.values(props.form.errors).filter(Boolean).length;
+  if (n === 0) return null;
+  const words = ['', 'One thing needs', 'Two things need', 'Three things need', 'Four things need'];
+  const lead = words[n] ?? `${n} things need`;
+  return (
+    <div class="kx-banner kx-banner--error" role="alert" id="form-problems" tabindex={-1}>
+      <Icon name="warning" />
+      <p class="kx-banner__text">
+        {lead} a quick look before {props.what} can be saved.
+      </p>
+    </div>
+  );
+}
