@@ -1,5 +1,6 @@
 import { type RawBuilder, sql } from 'kysely';
 import type { Db } from '../../db/client.ts';
+import { PROCESS_LABELS } from '../../domain/labels.ts';
 
 export type CoffeeSummary = {
   id: number;
@@ -40,7 +41,8 @@ export async function listCoffees(db: Db, f: CoffeeFilters = {}): Promise<Coffee
     const like = `%${f.q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
     where.push(sql`(c.name like ${like} escape '\\' or c.roaster_name like ${like} escape '\\'
       or c.region like ${like} escape '\\' or c.producer like ${like} escape '\\'
-      or c.country in (select value from json_each(${JSON.stringify(countriesMatching(f.q))})))`);
+      or c.country in (select value from json_each(${JSON.stringify(countriesMatching(f.q))}))
+      or c.process in (select value from json_each(${JSON.stringify(processesMatching(f.q))})))`);
   }
   if (f.roasterId) where.push(sql`c.roaster_id = ${f.roasterId}`);
   if (f.country) where.push(sql`c.country = ${f.country}`);
@@ -64,6 +66,15 @@ export async function listCoffees(db: Db, f: CoffeeFilters = {}): Promise<Coffee
     where ${sql.join(where, sql` and `)}
     order by coalesce(c.last_drank_on, substr(c.created_at, 1, 10)) desc, c.name collate nocase`.execute(db);
   return r.rows;
+}
+
+/** Process codes whose label contains the search, so "natural" finds natural. */
+function processesMatching(q: string): string[] {
+  const needle = q.trim().toLowerCase();
+  if (needle.length < 3) return [];
+  return Object.entries(PROCESS_LABELS)
+    .filter(([, l]) => l.toLowerCase().includes(needle))
+    .map(([code]) => code);
 }
 
 /** Country codes whose English name contains the search, so "kenya" finds KE. */
