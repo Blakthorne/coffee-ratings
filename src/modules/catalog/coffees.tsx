@@ -178,7 +178,12 @@ async function coffeePage(c: Context<AppEnv>) {
   ];
   return renderPage(
     c,
-    { title: coffee.name, bar: 'tabs', tab: 'coffees', logHref: `/cups/new?coffee=${id}` },
+    {
+      title: coffee.name,
+      bar: 'tabs',
+      tab: 'coffees',
+      logHref: `/cups/new?coffee=${id}&back=/coffees/${id}`,
+    },
     <>
       <Header
         back={{ href: '/coffees', label: 'Back to Coffees' }}
