@@ -356,9 +356,12 @@ bagRoutes.post('/bags/:id/finish', async (c) => {
   return goTo(c, await afterFinish(c, found.coffee.id, bag.id));
 });
 
-/** Where finishing a bag leads. Milestone 4 sends it to the verdict. */
+/** Finishing a bag is the moment for a verdict on the coffee. */
 async function afterFinish(_c: Context<AppEnv>, coffeeId: number, _bagId: number): Promise<string> {
-  return withToast(`/coffees/${coffeeId}`, 'bag-finished');
+  return withToast(
+    `/coffees/${coffeeId}/verdict?back=${encodeURIComponent(`/coffees/${coffeeId}`)}`,
+    'bag-finished',
+  );
 }
 
 bagRoutes.post('/bags/:id/delete', async (c) => {

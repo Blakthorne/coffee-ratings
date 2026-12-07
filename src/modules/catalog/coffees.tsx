@@ -90,12 +90,21 @@ export function listFigure(c: { verdictRating: number | null; avgRating: number 
 }
 
 // ---------- the list ----------
+const FILTERS = [
+  { value: 'want', label: 'Want to try' },
+  { value: 'again', label: 'Buy again' },
+  { value: 'open', label: 'Open bags' },
+  { value: 'top', label: '8 and up' },
+] as const;
+
 coffeeRoutes.get('/coffees', async (c) => {
-  const coffees = await listCoffees(c.var.db);
+  const q = (c.req.query('q') ?? '').trim().slice(0, 80);
+  const chosen = new Set(c.req.queries('show') ?? []);
+  const any = await c.var.db.selectFrom('coffees').select('id').limit(1).executeTakeFirst();
   const header = (
     <Header title="Coffees" action={<HeaderLink href="/coffees/new" label="Add a coffee" icon="add" />} />
   );
-  if (coffees.length === 0) {
+  if (!any) {
     return renderPage(
       c,
       { title: 'Coffees', bar: 'tabs', tab: 'coffees' },
@@ -116,24 +125,79 @@ coffeeRoutes.get('/coffees', async (c) => {
       </>,
     );
   }
+  const coffees = await listCoffees(c.var.db, {
+    q: q || null,
+    wantToTry: chosen.has('want'),
+    buyAgain: chosen.has('again') ? 'yes' : null,
+    open: chosen.has('open'),
+    minRating: chosen.has('top') ? 16 : null,
+  });
   return renderPage(
     c,
     { title: 'Coffees', bar: 'tabs', tab: 'coffees' },
     <>
       {header}
       <main class="kx-page__body">
-        <Rows>
-          {coffees.map((k) => (
-            <Row
-              href={`/coffees/${k.id}`}
-              title={k.name}
-              sub={[k.roasterName, countryName(k.country), label(PROCESS_LABELS, k.process)]
-                .filter(Boolean)
-                .join(' · ')}
-              end={<Figure value={listFigure(k)} />}
-            />
-          ))}
-        </Rows>
+        <search>
+          <form
+            method="get"
+            action="/coffees"
+            class="kx-stack kx-stack--sm"
+            hx-get="/coffees"
+            hx-trigger="input delay:300ms, search"
+            hx-target="#coffee-results"
+            hx-select="#coffee-results"
+            hx-swap="outerHTML"
+            hx-push-url="true"
+          >
+            <div class="kx-field">
+              <label class="kx-vh" for="f-q">
+                Search coffees
+              </label>
+              <input
+                class="kx-input"
+                id="f-q"
+                name="q"
+                type="search"
+                value={q}
+                placeholder="Roaster, coffee, country or process"
+                autocomplete="off"
+                enterkeyhint="search"
+              />
+            </div>
+            {/* biome-ignore lint/a11y/useSemanticElements: the spec's chip group is a div with role group */}
+            <div class="kx-chips" role="group" aria-label="Show only">
+              {FILTERS.map((f) => (
+                <label class="kx-chip">
+                  <input type="checkbox" name="show" value={f.value} checked={chosen.has(f.value)} />
+                  <span>{f.label}</span>
+                </label>
+              ))}
+            </div>
+          </form>
+        </search>
+        <div id="coffee-results">
+          {coffees.length > 0 ? (
+            <Rows>
+              {coffees.map((k) => (
+                <Row
+                  href={`/coffees/${k.id}`}
+                  title={k.name}
+                  sub={[k.roasterName, countryName(k.country), label(PROCESS_LABELS, k.process)]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  end={<Figure value={listFigure(k)} />}
+                />
+              ))}
+            </Rows>
+          ) : (
+            <EmptyLine>
+              {q
+                ? `Nothing matches "${q}". Try a roaster or a country instead.`
+                : 'No coffees fit that yet. Try fewer filters.'}
+            </EmptyLine>
+          )}
+        </div>
       </main>
     </>,
   );

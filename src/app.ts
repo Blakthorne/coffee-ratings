@@ -7,6 +7,7 @@ import type { AppEnv, Deps, Settings } from './env.ts';
 import { bagRoutes } from './modules/catalog/bags.tsx';
 import { coffeeRoutes } from './modules/catalog/coffees.tsx';
 import { roasterRoutes } from './modules/catalog/roasters.tsx';
+import { verdictRoutes } from './modules/catalog/verdict.tsx';
 import { cupRoutes } from './modules/cups/routes.tsx';
 import { gearRoutes } from './modules/gear/routes.tsx';
 import { homeRoutes } from './modules/home/routes.tsx';
@@ -67,6 +68,7 @@ export function createApp(deps: Deps) {
   app.route('/', gearRoutes);
   app.route('/', settingsRoutes);
   app.route('/', accountRoutes);
+  app.route('/', verdictRoutes);
   app.route('/', coffeeRoutes);
   app.route('/', bagRoutes);
   app.route('/', roasterRoutes);
