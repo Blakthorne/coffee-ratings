@@ -25,6 +25,7 @@
 
   // ---------- first pass over a page ----------
   const init = (root) => {
+    applyShowIf(root);
     // The device's time zone, so the first sign-in can set it.
     root.querySelectorAll('[data-local-tz]').forEach((input) => {
       try {
@@ -34,6 +35,20 @@
       }
     });
   };
+
+  // ---------- rows that apply to one choice only ----------
+  // <div data-show-if="name=value"> shows only while that choice is made in its form.
+  const applyShowIf = (root) => {
+    root.querySelectorAll('[data-show-if]').forEach((el) => {
+      const [name, value] = el.dataset.showIf.split('=');
+      const form = el.closest('form');
+      const chosen = form?.querySelector(`[name="${name}"]:checked`);
+      if (chosen) el.hidden = chosen.value !== value;
+    });
+  };
+  document.addEventListener('change', (e) => {
+    if (e.target.name) applyShowIf(document);
+  });
 
   // A form that came back with problems: focus goes to the first field that needs a look.
   const focusFirstProblem = () => {
