@@ -1,3 +1,4 @@
+import type { LoginThrottle } from './auth/throttle.ts';
 import type { Config } from './config.ts';
 import type { Db, Sqlite } from './db/client.ts';
 import type { TempUnit } from './domain/units.ts';
@@ -24,5 +25,7 @@ export type AppEnv = {
     today: string;
     /** The signed-in session's token hash, once the auth middleware has checked it. */
     sessionHash: string | null;
+    /** Counts password guesses, at sign-in and when changing the password. */
+    throttle: LoginThrottle;
   };
 };

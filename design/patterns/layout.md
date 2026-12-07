@@ -14,9 +14,9 @@ One column, built for a phone and centered on anything wider.
 | Page | Top to bottom | Bar |
 |---|---|---|
 | Home | Wordmark and gear, Open bags, Not rated yet, Recent cups | Tabs |
-| Coffees | Title and Add, search, the list | Tabs |
+| Coffees | Title and Add, search, filter chips, the list | Tabs |
 | A coffee | Back and Edit, Coffee label, photos, About, Bags, one Cup history per brew family | Tabs |
-| Cup form | Back and title, the "next time" note, compact Coffee label, Recipe, How was it, Notes, Photos | Save |
+| Cup form | Back and title, the "next time" note, compact Coffee label, Recipe, How was it, Notes, Photos; When on an edit | Save |
 | Places | Title and Add, Favorites, Want to visit, Visited | Tabs |
 | A place | Back, title and Edit, About, photos, Cups here | Tabs |
 | Insights | Title, then one group of Bar rows per question | Tabs |
@@ -27,6 +27,7 @@ One column, built for a phone and centered on anything wider.
 - **Most used first.** On Home, open bags come before history, because the usual visit is to log the next cup of a bag already open.
 - **A section with nothing in it is left out**, unless it is the reason the page exists. Then it shows an Empty state.
 - **A coffee's figure in a list** is its verdict, or its average until it has one.
+- **A list narrows with chips.** Under the Coffees search, Flavor chips filter to want to try, buy again, open bags, and 8 and up. Roaster, country and process are found by the search.
 - **Nothing sits in a top corner that is used every day.** The header's one button is for the occasional thing: add, edit, settings.
 
 ### Home

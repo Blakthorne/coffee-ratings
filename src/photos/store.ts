@@ -11,6 +11,8 @@ import type { Db } from '../db/client.ts';
 import type { Clock } from '../time/time.ts';
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+/** Enough for a 48-megapixel phone camera; refuses images built to exhaust memory. */
+const MAX_PIXELS = 64_000_000;
 const READABLE = new Set(['jpeg', 'png', 'webp', 'heif', 'avif', 'gif', 'tiff']);
 export const isPhotoName = (name: string) => /^[0-9a-f]{64}(-thumb)?\.jpg$/.test(name);
 export const isSha = (s: string) => /^[0-9a-f]{64}$/.test(s);
@@ -22,7 +24,7 @@ export type StoredPhoto = { sha: string; width: number; height: number; bytes: n
 export async function storePhoto(dir: string, input: Buffer): Promise<StoredPhoto> {
   let format: string | undefined;
   try {
-    format = (await sharp(input).metadata()).format;
+    format = (await sharp(input, { limitInputPixels: MAX_PIXELS }).metadata()).format;
   } catch {
     format = undefined;
   }
@@ -31,7 +33,7 @@ export async function storePhoto(dir: string, input: Buffer): Promise<StoredPhot
   }
   let full: { data: Buffer; info: OutputInfo };
   try {
-    full = await sharp(input)
+    full = await sharp(input, { limitInputPixels: MAX_PIXELS })
       .rotate()
       .resize(2048, 2048, { fit: 'inside', withoutEnlargement: true })
       .jpeg({ quality: 82, mozjpeg: true })

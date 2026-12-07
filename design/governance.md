@@ -30,11 +30,12 @@ sh design/check.sh
 | `audit.mjs` | No raw colors, no primitive tokens, and every control declares its cursor |
 
 ## Versioning
-The spec has one version number, kept here. **Current: 1.0.0**
+The spec has one version number, kept here. **Current: 1.1.0**
 
 - **Major**: a principle, the palette or a typeface changes, or a component is removed.
 - **Minor**: a component, a token or a pattern is added.
 - **Patch**: a fix that changes nothing you would see.
 
 ## Changelog
+- 2026-12-06 — 1.1.0 — Approved by David after the build: filter chips on the Coffees list, the cup form's More flavors field, and the When group on a cup's edit page. The app icon is the Coffee label's rule and diamond in its frame.
 - 2026-12-06 — 1.0.0 — First complete spec: principles, tokens, foundations, 26 components, patterns, voice and accessibility.

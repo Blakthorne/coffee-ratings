@@ -468,18 +468,17 @@ export function ErrorSummary(props: { form: FormState; what: string }) {
 /**
  * Photo input (design/components/19-photo-input.md). Each photo is uploaded as soon as it
  * is chosen (public/app.js); the list sends the hashes of the photos to keep, in order.
+ * It sits under a group titled Photos, so, as in the spec's cup form, the list's name is
+ * not shown a second time.
  */
 export function PhotoInput(props: { form: FormState; label?: string; alt: string }) {
   const shas = many(props.form.values, 'photo');
   const error = props.form.errors.photo;
   return (
     <div class="kx-field">
-      <span class="kx-field__label" id="f-photo-label">
-        {props.label ?? 'Photos'}
-      </span>
       <ul
         class="kx-photos"
-        aria-labelledby="f-photo-label"
+        aria-label={props.label ?? 'Photos'}
         aria-describedby={error ? 'f-photo-error' : undefined}
         data-photo-alt={props.alt}
       >

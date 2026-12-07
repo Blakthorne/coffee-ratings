@@ -2,6 +2,7 @@
 # Lives in /srv/dialed on the server beside a .env file (see docs/runbooks/first-install.md):
 #   SITE_HOST=coffee.example.com    the address people type
 #   DIALED_TAG=sha-abc1234          the image to run (set by the deploy script)
+#   BIND_ADDRESS=100.x.y.z          the server's NetBird address (netbird status)
 name: dialed
 
 services:
@@ -29,9 +30,12 @@ services:
     depends_on: [app]
     environment:
       SITE_HOST: ${SITE_HOST}
+    # Bind to the server's NetBird address (BIND_ADDRESS in .env), so the site answers
+    # only over the VPN even if the machine has other networks. Docker's published ports
+    # skip the host firewall, so this is the line that matters.
     ports:
-      - "80:80"
-      - "443:443"
+      - "${BIND_ADDRESS:?set BIND_ADDRESS to the NetBird address}:80:80"
+      - "${BIND_ADDRESS}:443:443"
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./certs:/certs:ro

@@ -8,7 +8,7 @@ import { renderPage } from '../ui/layout.tsx';
 import { goTo, safeNext } from './middleware.ts';
 import { verifyPassword } from './password.ts';
 import { currentSession, endSession, startSession } from './session.ts';
-import type { LoginThrottle } from './throttle.ts';
+import { type LoginThrottle, tooManyTries } from './throttle.ts';
 
 export function authRoutes(throttle: LoginThrottle) {
   const app = new Hono<AppEnv>();
@@ -58,17 +58,15 @@ export function authRoutes(throttle: LoginThrottle) {
     const next = safeNext(typeof values.next === 'string' ? values.next : '');
     const back = (password: string) => page(c, { values: { next }, errors: { password } }, 422);
 
-    const wait = throttle.waitSeconds();
-    if (wait > 0) {
-      return back(
-        `Too many tries in a row. Give it ${wait === 1 ? 'a second' : `${wait} seconds`} and try again.`,
-      );
-    }
     const password = typeof values.password === 'string' ? values.password : '';
-    const cred = await c.var.db.selectFrom('credentials').select('passwordHash').executeTakeFirst();
     if (!password) return back('Type your password to sign in.');
+    // Checked and charged with no await between, so a burst of parallel tries cannot
+    // all slip past the check before the first one is counted.
+    const wait = throttle.waitSeconds();
+    if (wait > 0) return back(tooManyTries(wait));
+    throttle.fail();
+    const cred = await c.var.db.selectFrom('credentials').select('passwordHash').executeTakeFirst();
     if (!cred || !(await verifyPassword(password, cred.passwordHash))) {
-      throttle.fail();
       return back("That password didn't match. Give it another try.");
     }
     throttle.succeed();

@@ -6,11 +6,28 @@
 # The app snapshots its database before applying any migration, at start-up.
 set -eu
 tag="${1:-}"
-echo "$tag" | grep -Eq '^sha-[0-9a-f]{7,40}$' || { echo "That isn't a release tag." >&2; exit 2; }
+# Checked character by character (grep would test each line of a multi-line value on its
+# own): only "sha-" and 7 to 40 lowercase hex digits get through, never a newline.
+refuse() { echo "That isn't a release tag." >&2; exit 2; }
+case "$tag" in
+  sha-*) ;;
+  *) refuse ;;
+esac
+hex="${tag#sha-}"
+case "$hex" in
+  "" | *[!0-9a-f]*) refuse ;;
+esac
+[ "${#hex}" -ge 7 ] && [ "${#hex}" -le 40 ] || refuse
 
 cd /srv/dialed
 previous=$(sed -n 's/^DIALED_TAG=//p' .env)
-set_tag() { sed -i "s/^DIALED_TAG=.*/DIALED_TAG=$1/" .env; }
+# Rewrites .env with the new tag, without passing the tag through sed.
+set_tag() {
+  grep -v '^DIALED_TAG=' .env > .env.next || true
+  printf 'DIALED_TAG=%s\n' "$1" >> .env.next
+  chmod --reference=.env .env.next 2>/dev/null || chmod 600 .env.next
+  mv .env.next .env
+}
 
 DIALED_TAG="$tag" docker compose pull --quiet app backup
 set_tag "$tag"

@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { sql } from 'kysely';
 import { originCheck, requireSession } from './auth/middleware.ts';
 import { authRoutes } from './auth/routes.tsx';
@@ -16,8 +17,10 @@ import { insightRoutes } from './modules/insights/routes.tsx';
 import { photoRoutes } from './modules/photos/routes.tsx';
 import { placeRoutes } from './modules/places/routes.tsx';
 import { recipeRoutes } from './modules/recipes/routes.tsx';
+import { dataRoutes } from './modules/settings/data.tsx';
 import { accountRoutes } from './modules/settings/extras.tsx';
 import { settingsRoutes } from './modules/settings/routes.tsx';
+import { securityHeaders } from './security.ts';
 import { localDate } from './time/time.ts';
 import { serveAsset } from './ui/assets.ts';
 import { errorPage, notFoundPage } from './ui/pages.tsx';
@@ -26,6 +29,8 @@ export function createApp(deps: Deps) {
   const app = new Hono<AppEnv>();
   const throttle = new LoginThrottle(deps.clock);
 
+  app.use(securityHeaders({ https: deps.config.secureCookies }));
+
   // Everything a handler needs, on every request.
   app.use(async (c, next) => {
     c.set('db', deps.db);
@@ -33,6 +38,7 @@ export function createApp(deps: Deps) {
     c.set('config', deps.config);
     c.set('clock', deps.clock);
     c.set('sessionHash', null);
+    c.set('throttle', throttle);
     await next();
   });
 
@@ -45,6 +51,13 @@ export function createApp(deps: Deps) {
     await sql`select 1`.execute(c.var.db);
     return c.json({ status: 'ok' });
   });
+
+  // No request body over 1 MB, except a photo upload (which has its own, larger limit).
+  const limit = bodyLimit({
+    maxSize: 1024 * 1024,
+    onError: (c) => c.text('That is more than a form can send.', 413),
+  });
+  app.use((c, next) => (c.req.path === '/photos' ? next() : limit(c, next)));
 
   app.use(originCheck);
 
@@ -84,6 +97,7 @@ export function createApp(deps: Deps) {
   app.route('/', recipeRoutes);
   app.route('/', photoRoutes);
   app.route('/', insightRoutes);
+  app.route('/', dataRoutes);
 
   app.notFound((c) => notFoundPage(c));
   app.onError((err, c) => {

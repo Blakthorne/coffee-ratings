@@ -6,6 +6,7 @@ import { type Context, Hono } from 'hono';
 import { z } from 'zod';
 import { goTo } from '../../auth/middleware.ts';
 import { hashPassword, MIN_PASSWORD_LENGTH, verifyPassword } from '../../auth/password.ts';
+import { tooManyTries } from '../../auth/throttle.ts';
 import type { AppEnv } from '../../env.ts';
 import { formatDay, formatTime, hoursSince, instantToLocal, nowString } from '../../time/time.ts';
 import { ErrorSummary, emptyForm, type FormState, TextField } from '../../ui/fields.tsx';
@@ -71,6 +72,28 @@ export async function settingsExtras(c: Context<AppEnv>) {
           />
         </Group>
       )}
+      <Group title="Your data">
+        <Rows>
+          <li>
+            <a class="kx-row" href="/settings/export.json" download>
+              <span class="kx-row__main">
+                <span class="kx-row__title">Download everything</span>
+                <span class="kx-row__sub">Every coffee, cup and place, as JSON</span>
+              </span>
+              <RowEndIcon icon="down" />
+            </a>
+          </li>
+          <li>
+            <a class="kx-row" href="/settings/export.csv" download>
+              <span class="kx-row__main">
+                <span class="kx-row__title">Cups as a spreadsheet</span>
+                <span class="kx-row__sub">One row per cup, as CSV</span>
+              </span>
+              <RowEndIcon icon="down" />
+            </a>
+          </li>
+        </Rows>
+      </Group>
       <AccountGroup />
     </>
   );
@@ -81,6 +104,7 @@ function AccountGroup() {
     <Group title="Account">
       <Rows>
         <Row href="/settings/password" title="Change password" end={<RowEndIcon icon="next" />} />
+        <Row href="/settings/sessions" title="Signed-in devices" end={<RowEndIcon icon="next" />} />
         <li>
           <form method="post" action="/sign-out" class="kx-rows">
             <button class="kx-row" type="submit">
@@ -171,6 +195,9 @@ accountRoutes.post('/settings/password', async (c) => {
   const blank = { values: {}, errors: {} };
   const parsed = check(passwordSchema, values);
   if (!parsed.ok) return passwordPage(c, { ...blank, errors: parsed.errors }, 422);
+  const wait = c.var.throttle.waitSeconds();
+  if (wait > 0) return passwordPage(c, { ...blank, errors: { current: tooManyTries(wait) } }, 422);
+  c.var.throttle.fail();
   const cred = await c.var.db.selectFrom('credentials').select('passwordHash').executeTakeFirst();
   if (!cred || !(await verifyPassword(parsed.data.current, cred.passwordHash))) {
     return passwordPage(
@@ -179,6 +206,7 @@ accountRoutes.post('/settings/password', async (c) => {
       422,
     );
   }
+  c.var.throttle.succeed();
   const passwordHash = await hashPassword(parsed.data.password);
   await c.var.db
     .updateTable('credentials')

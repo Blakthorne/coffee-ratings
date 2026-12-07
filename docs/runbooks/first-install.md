@@ -55,7 +55,10 @@ Create `/srv/dialed/.env`:
 ```sh
 SITE_HOST=coffee.example.com
 DIALED_TAG=sha-abc1234        # the newest release; later set by the deploy script
+BIND_ADDRESS=100.x.y.z        # the VM's NetBird address, from `netbird status`
 ```
+
+`BIND_ADDRESS` keeps the site on the VPN only: Docker's published ports skip the host's firewall, so without it the site would also answer on the VM's LAN address. Docker must start after NetBird has its address; if Caddy ever fails with "cannot assign requested address" after a reboot, `docker compose up -d caddy` once NetBird is up.
 
 Create `/srv/dialed/backup.env` (mode 600) from `infra/backup/backup.env.example`, as described in [backup-restore.md](backup-restore.md).
 

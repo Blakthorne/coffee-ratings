@@ -68,3 +68,17 @@ The spec's Coffees page has a search; the plan adds filters. Filters are four ch
 ## 2026-12-06 — Photos are re-encoded and stripped
 
 Every upload is decoded and written again as JPEG (quality 82, at most 2048 px), so no metadata survives: a phone photo's location never reaches the server's disk or the backups. Files are named by the SHA-256 of what was written, so the same photo is stored once. Uploads happen as soon as a photo is chosen, before the form is saved; a file no photo row points at is removed by a sweep after a day.
+
+## 2026-12-06 — The content security policy
+
+`script-src 'self'` with htmx's eval turned off: no inline script anywhere. Images allow `data:` because the design system draws its icons as CSS masks of inline SVG (a first draft without it hid every icon; the browser tests now fail on any policy violation), and `blob:` for a photo's preview while it uploads. Style attributes are allowed (`'unsafe-inline'` for styles only) because the design system passes data such as a bar's length through them.
+
+## 2026-12-06 — Security review
+
+A separate review of the finished code found nothing critical or high. Fixed: a sign-in redirect that a tab character could send off the site (`isLocalPath` now refuses control characters and backslashes); parallel password guesses slipping past the throttle (each try is now counted before the slow check); the password-change form now shares the throttle; the deploy script's tag check could be fooled by a newline (now checked character by character, and `.env` is rewritten without sed); CSV cells that would run as spreadsheet formulas are quoted; form bodies are limited to 1 MB; image decoding is capped at 64 megapixels; Caddy's ports bind to the NetBird address only (`BIND_ADDRESS`).
+
+Kept on purpose: the sign-in throttle is one counter in memory. Someone who can reach the site could make the next sign-in wait up to five minutes, and a restart resets it. For one person behind a VPN that is the right trade; per-address counting would mean trusting proxy headers.
+
+## 2026-12-06 — David's answers on the open design questions
+
+Approved as built: the app icon (the label's rule and diamond), the When group on a cup's edit page, the More flavors field, and the filter chips on Coffees. The design spec records them as version 1.1.0. Commits keep the global git email; David doesn't mind it being public.
