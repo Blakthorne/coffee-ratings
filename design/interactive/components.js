@@ -394,13 +394,16 @@
     init(page);
   });
 
-  // A tab bar marked data-demo-tabs moves "current" to the tab you press instead of leaving the page.
+  // A tab bar marked data-demo-tabs moves "current", and its marker, to the tab you press
+  // instead of leaving the page.
   document.addEventListener('click', (e) => {
     const tab = e.target.closest('[data-demo-tabs] .kx-tabbar__tab');
     if (!tab) return;
     e.preventDefault();
+    const marker = tab.parentElement.querySelector('.kx-tabbar__marker');
     tab.parentElement.querySelectorAll('[aria-current]').forEach((t) => t.removeAttribute('aria-current'));
     tab.setAttribute('aria-current', 'page');
+    if (marker) tab.prepend(marker);
   });
 
   // A photo list marked data-demo-photos shows the chosen pictures without uploading them.

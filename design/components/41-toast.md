@@ -63,7 +63,7 @@ A raised pill near the bottom of the screen: a green check, a short line, and op
     </div>
   </div>
   <nav class="kx-tabbar" aria-label="Main">
-    <a class="kx-tabbar__tab" href="#c-41-toast" aria-current="page"><span class="kx-icon kx-icon--lg kx-icon--home" aria-hidden="true"></span>Home</a>
+    <a class="kx-tabbar__tab" href="#c-41-toast" aria-current="page"><span class="kx-tabbar__marker" aria-hidden="true"></span><span class="kx-icon kx-icon--lg kx-icon--home" aria-hidden="true"></span>Home</a>
     <a class="kx-tabbar__tab" href="#c-41-toast"><span class="kx-icon kx-icon--lg kx-icon--coffees" aria-hidden="true"></span>Coffees</a>
     <a class="kx-tabbar__log" href="#c-41-toast"><span class="kx-tabbar__disc"><span class="kx-icon kx-icon--lg kx-icon--add" aria-hidden="true"></span></span>Log</a>
     <a class="kx-tabbar__tab" href="#c-41-toast"><span class="kx-icon kx-icon--lg kx-icon--places" aria-hidden="true"></span>Places</a>

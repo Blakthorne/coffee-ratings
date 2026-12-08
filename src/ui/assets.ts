@@ -39,6 +39,7 @@ function build(): Map<string, Asset> {
   map.set('/assets/htmx.min.js', load(resolve(ROOT, 'node_modules/htmx.org/dist/htmx.min.js')));
   map.set('/assets/app.css', load(join(PUBLIC_DIR, 'app.css')));
   map.set('/assets/app.js', load(join(PUBLIC_DIR, 'app.js')));
+  map.set('/assets/transitions.js', load(join(PUBLIC_DIR, 'transitions.js')));
   for (const f of readdirSync(join(DESIGN_DIR, 'fonts'))) {
     if (/\.(css|woff2)$/.test(f)) map.set(`/assets/fonts/${f}`, load(join(DESIGN_DIR, 'fonts', f), false));
   }

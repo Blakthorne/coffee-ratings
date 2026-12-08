@@ -628,16 +628,18 @@ a.kx-thumb:hover, button.kx-thumb:hover { border-color: var(--color-border-stron
 .kx-tabbar__tab:hover { background: var(--color-action-hover-wash); }
 .kx-tabbar__tab:active { background: var(--color-action-pressed-wash); }
 .kx-tabbar__tab[aria-current="page"] { color: var(--color-text-accent); }
-/* The current tab also carries a short bar above its icon, so it never depends on color alone. */
-.kx-tabbar__tab::before { content: ""; position: absolute; top: 0; left: 50%;
+/* The current tab also carries a short bar above its icon, so it never depends on color
+   alone. It is an element of its own, printed inside the current tab only, so that moving
+   between pages can glide it from one tab to the next (see "moving between screens"). */
+.kx-tabbar__marker { position: absolute; top: 0; left: 50%;
   width: var(--space-lg); height: var(--border-width-marker); margin-left: calc(var(--space-lg) / -2);
-  border-radius: var(--radius-pill); background: var(--color-state-highlight); opacity: 0;
-  transition: opacity var(--duration-base) cubic-bezier(var(--easing-standard)); }
-.kx-tabbar__tab[aria-current="page"]::before { opacity: 1; }
-/* Log: a round primary button standing half above the bar, ringed in the bar's own color. */
-.kx-tabbar__log { color: var(--color-text-primary); }
+  border-radius: var(--radius-pill); background: var(--color-state-highlight); }
+/* Log: a round primary button standing half above the bar, ringed in the bar's own color.
+   Its word sits a step further below the disc than the tabs' words sit below their icons,
+   because the disc is so much bigger, and it takes the tabs' color. */
+.kx-tabbar__log { gap: var(--space-xs); color: var(--color-text-secondary); }
 .kx-tabbar__disc { display: grid; place-items: center; width: var(--size-control-lg); height: var(--size-control-lg);
-  margin-top: calc(var(--size-control-lg) / -2); border-radius: var(--radius-pill);
+  margin-top: calc(var(--size-control-lg) / -2 - var(--space-xs)); border-radius: var(--radius-pill);
   background: var(--color-action-primary); color: var(--color-action-primary-text);
   box-shadow: 0 0 0 var(--space-2xs) var(--color-surface-raised), var(--shadow-panel);
   transition: background-color var(--duration-fast) cubic-bezier(var(--easing-standard)),
@@ -783,10 +785,54 @@ a.kx-row--destructive:active, button.kx-row--destructive:active { background: va
 .kx-demo__note { margin: 0 0 var(--space-xs); font-size: var(--font-size-caption); font-weight: var(--font-weight-semibold);
   letter-spacing: var(--letter-spacing-caps); text-transform: uppercase; color: var(--color-text-subtle); }
 
+/* ---------- moving between screens ----------
+   A page load on this site does not blink: the browser keeps the old page up until the
+   new one is ready, then moves from one to the other (cross-document view transitions).
+   The tab bar and its marker are captured on their own, so the bar holds still and the
+   marker glides to the new tab while only the page changes.
+   How the two pages relate is set on <html data-kx-nav> before the new page is shown
+   (the app's transitions.js does it): rise (a form opens), drop (a form closes, saved
+   or not), deeper (a page under this one), back (up a level). Anything else, such as
+   switching tabs, fades through. A browser without view transitions simply loads the
+   page, as before. */
+@view-transition { navigation: auto; }
+.kx-tabbar { view-transition-name: kx-tabbar; }
+.kx-tabbar__marker { view-transition-name: kx-tab-marker; }
+::view-transition-group(*) { animation-duration: var(--duration-slow); animation-timing-function: cubic-bezier(var(--easing-standard)); }
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+/* fade through: the old page goes quickly, the new one settles in from just under full size */
+::view-transition-old(root) { animation: kx-page-out var(--duration-fast) cubic-bezier(var(--easing-exit)) both; }
+::view-transition-new(root) { animation: kx-page-in var(--duration-base) cubic-bezier(var(--easing-enter)) var(--duration-instant) both; }
+/* deeper slides the new page in from the right over the old; back slides it away again */
+html[data-kx-nav="deeper"]::view-transition-new(root) { animation: kx-from-right var(--duration-slow) cubic-bezier(var(--easing-standard)) both; }
+html[data-kx-nav="deeper"]::view-transition-old(root) { animation: kx-to-under var(--duration-slow) cubic-bezier(var(--easing-standard)) both; }
+html[data-kx-nav="back"]::view-transition-old(root) { z-index: 1; animation: kx-to-right var(--duration-slow) cubic-bezier(var(--easing-standard)) both; }
+html[data-kx-nav="back"]::view-transition-new(root) { animation: kx-from-under var(--duration-slow) cubic-bezier(var(--easing-standard)) both; }
+/* a form rises over the page you were on, like a sheet, and drops away when you leave it */
+html[data-kx-nav="rise"]::view-transition-new(root) { box-shadow: var(--shadow-sheet);
+  animation: kx-from-below var(--duration-slow) cubic-bezier(var(--easing-enter)) both; }
+html[data-kx-nav="rise"]::view-transition-old(root) { animation: none; }
+html[data-kx-nav="rise"]::view-transition-old(kx-tabbar), html[data-kx-nav="rise"]::view-transition-old(kx-tab-marker) {
+  animation: kx-page-out var(--duration-fast) cubic-bezier(var(--easing-exit)) both; }
+html[data-kx-nav="drop"]::view-transition-old(root) { z-index: 1; box-shadow: var(--shadow-sheet);
+  animation: kx-to-below var(--duration-slow) cubic-bezier(var(--easing-exit)) both; }
+html[data-kx-nav="drop"]::view-transition-new(root) { animation: none; }
+html[data-kx-nav="drop"]::view-transition-new(kx-tabbar), html[data-kx-nav="drop"]::view-transition-new(kx-tab-marker) {
+  animation: kx-fade-in var(--duration-base) cubic-bezier(var(--easing-enter)) var(--duration-instant) both; }
+@keyframes kx-page-out { to { opacity: 0; } }
+@keyframes kx-page-in { from { opacity: 0; transform: scale(var(--scale-pressed)); } }
+@keyframes kx-from-right { from { transform: translateX(100%); } }
+@keyframes kx-to-right { to { transform: translateX(100%); } }
+@keyframes kx-to-under { to { transform: translateX(calc(var(--space-2xl) * -2)); } }
+@keyframes kx-from-under { from { transform: translateX(calc(var(--space-2xl) * -2)); } }
+@keyframes kx-from-below { from { transform: translateY(100%); } }
+@keyframes kx-to-below { to { transform: translateY(100%); } }
+
 /* ---------- reduced motion ----------
    Transitions drop to an instant change. The two spinners keep turning: they are the
    only sign that something is in progress. */
 @media (prefers-reduced-motion: reduce) {
   [class*="kx-"], [class*="kx-"]::before, [class*="kx-"]::after { transition-duration: 1ms !important; }
   .kx-sheet[open], .kx-sheet[open]::backdrop, .kx-toast { animation-duration: 1ms !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

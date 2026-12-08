@@ -24,6 +24,7 @@ Four main screens and a Log button, always at the bottom.
 - **The top corners hold the occasional things**: Add on a list, Edit on a page, the gear on Home. Nothing used every day lives there.
 - **Destructive actions hide one level down**, in the More menu of the thing's own page, and always ask first.
 - **After a form is saved** you return to the screen you started from.
+- **Moving shows where you went.** The tab bar holds still between screens; a page under the one you were on slides in from the right, Back slides it away, and a form rises from the bottom and drops away when you leave it. See Motion, "Moving between screens".
 
 ### Starting a cup from Log
 ```html render
