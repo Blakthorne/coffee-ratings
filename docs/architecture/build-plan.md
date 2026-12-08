@@ -21,8 +21,7 @@ Outside the repo: the plan's Step 0 on the homelab (lengthening an existing serv
 
 ## Waiting on David
 
-- Approve the deploy that merging this pull request starts (no change to the app).
-- Milestone 7's camera upload on both real phones.
+Nothing. Every milestone's done-when has been checked, the real phones included (2026-12-07).
 
 ## Milestone 9 — Export and hardening
 
@@ -50,7 +49,7 @@ Done when: on both real phones, take a photo from the form and see its thumbnail
 - [x] The server re-encodes every photo as JPEG, turns it upright, strips all metadata (location included), names it by its SHA-256 and makes a 480 px thumbnail; it says plainly when a format can't be read
 - [x] Photo strips on a coffee's, a place's and a cup's page
 - [x] Uploads never attached are swept after a day
-- [x] Tests: the done-when in both browser profiles. On the real phones it waits for go-live.
+- [x] Tests: the done-when in both browser profiles, and by David on both real phones after go-live
 
 ## Milestone 6 — Named recipes
 
