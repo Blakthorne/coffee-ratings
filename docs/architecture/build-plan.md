@@ -4,18 +4,18 @@ The milestones from the approved plan, each one branch and one pull request merg
 
 ## Progress
 
-| #   | Milestone                                                    | Branch                | State                                      |
-| --- | ------------------------------------------------------------ | --------------------- | ------------------------------------------ |
-| 0   | Foundations                                                  | `m0-foundations`      | Merged                                     |
-| 1   | Gear and catalog                                             | `m1-gear-catalog`     | Merged                                     |
-| 2   | Home cups                                                    | `m2-home-cups`        | Merged                                     |
-| 3   | Go live (code: compose, Caddy, backups, workflows, runbooks) | `m3-go-live`          | Merged; live, last steps wait on David     |
-| 4   | Verdicts and finding things                                  | `m4-verdicts-search`  | Merged                                     |
-| 5   | Cafés                                                        | `m5-cafes`            | Merged                                     |
-| 6   | Named recipes                                                | `m6-recipes`          | Merged                                     |
-| 7   | Photos                                                       | `m7-photos`           | Merged                                     |
-| 8   | Insights                                                     | `m8-insights`         | Merged                                     |
-| 9   | Export and hardening                                         | `m9-export-hardening` | Merged                                     |
+| #   | Milestone                                                    | Branch                | State                                  |
+| --- | ------------------------------------------------------------ | --------------------- | -------------------------------------- |
+| 0   | Foundations                                                  | `m0-foundations`      | Merged                                 |
+| 1   | Gear and catalog                                             | `m1-gear-catalog`     | Merged                                 |
+| 2   | Home cups                                                    | `m2-home-cups`        | Merged                                 |
+| 3   | Go live (code: compose, Caddy, backups, workflows, runbooks) | `m3-go-live`          | Merged; live, last steps wait on David |
+| 4   | Verdicts and finding things                                  | `m4-verdicts-search`  | Merged                                 |
+| 5   | Cafés                                                        | `m5-cafes`            | Merged                                 |
+| 6   | Named recipes                                                | `m6-recipes`          | Merged                                 |
+| 7   | Photos                                                       | `m7-photos`           | Merged                                 |
+| 8   | Insights                                                     | `m8-insights`         | Merged                                 |
+| 9   | Export and hardening                                         | `m9-export-hardening` | Merged                                 |
 
 Outside the repo: the plan's Step 0 on the homelab (lengthening an existing service's certificate) was done on 2026-12-06.
 
