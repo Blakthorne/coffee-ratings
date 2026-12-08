@@ -76,4 +76,4 @@ bash -c 'x=$(ssh <server> "sudo grep ^RCLONE_CONFIG_R2_ /srv/dialed/backup.env" 
 
 Keep the `eval` form. The shorter `. <(ssh …)` reads nothing in macOS's bash, so the drill runs with no keys and fails as unauthorized.
 
-It downloads the newest archive, decrypts it, checks integrity and foreign keys, compares every table's row count with the count taken at backup time, decrypts 20 random photos and checks each against its name, then starts the app's image on the restored data and asks for `/health`. Run it monthly and after any release with a migration.
+It downloads the newest archive, decrypts it, checks integrity and foreign keys, compares every table's row count with the count taken at backup time, decrypts 20 random photos and checks each against its name, then starts the app's image on the restored data and asks for `/health`. Run it monthly and after any release with a migration. On David's Mac it runs itself at 10:00 on the 1st of each month (a launchd job kept outside the repo, because it names the server) and reports by notification, with the details in `~/Library/Logs/dialed-restore-drill.log`.

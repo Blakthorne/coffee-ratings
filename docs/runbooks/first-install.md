@@ -87,3 +87,5 @@ Open `https://coffee.example.com` on a device that trusts the root: a normal pad
 ## Other homelab services on the same root
 
 Any other service can use the same root: issue it its own intermediate with `make-intermediate.sh <its-host-name>` and put Caddy in front of it with the same `pki` block as `infra/caddy/Caddyfile`. Its certificate is then trusted wherever the root is, with no browser prompt. Keep the old proxy's configuration until the new one is verified, so going back is a stop and a start.
+
+A service that already has a working proxy can keep it instead: copy its intermediate and `root.crt` to the server, and have a small cron script issue the site certificate from the intermediate in place of a self-signed one (leaf and intermediate in the proxy's certificate file; 200 days, renewed twice a year; the previous certificate restored if the proxy refuses the new one). The result is the same: trusted wherever the root is.

@@ -21,10 +21,8 @@ Outside the repo: the plan's Step 0 on the homelab (lengthening an existing serv
 
 ## Waiting on David
 
-- Merge this pull request, then approve its deploy (no change to the app).
+- Approve the deploy that merging this pull request starts (no change to the app).
 - Milestone 7's camera upload on both real phones.
-- Optional: narrow NetBird's default all-to-all rule so only David's devices reach the server, and the deploy peers reach port 22.
-- Optional: move the other homelab service onto the same root (first-install.md, last section).
 
 ## Milestone 9 — Export and hardening
 
@@ -101,7 +99,8 @@ Go-live (2026-12-06):
 - [x] The app password; the root trusted on the Mac, the iPhone and the Android phone; Dialed signed in on both home screens
 - [x] The R2 bucket and a token for that bucket only; the first backup uploaded; the restore drill passed on the Mac
 - [x] An offline copy of the CA folder and the backup identity
-- [ ] The other homelab service on the same root (optional, David's call)
+- [x] The other homelab service on the same root: it keeps its own proxy, and its certificate now comes from its own intermediate (decisions, 2026-12-07)
+- [x] The monthly restore drill runs itself from David's Mac (backup-restore.md)
 
 ## Milestone 2 — Home cups
 
