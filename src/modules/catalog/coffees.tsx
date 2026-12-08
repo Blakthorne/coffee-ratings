@@ -10,6 +10,7 @@ import {
   FORM_LABELS,
   isCountry,
   label,
+  labelOrOther,
   PROCESS_LABELS,
   ROAST_FOR_LABELS,
   ROAST_LEVEL_LABELS,
@@ -24,6 +25,7 @@ import {
   emptyForm,
   type FormState,
   many,
+  OtherField,
   PhotoInput,
   SelectField,
   Switch,
@@ -36,11 +38,13 @@ import {
   localDate,
   money,
   oneOf,
+  otherName,
   readForm,
   requiredText,
   text,
   url,
   wholeNumber,
+  withoutStrayOthers,
 } from '../../ui/form.ts';
 import { isUniqueError, paramId } from '../../ui/http.ts';
 import {
@@ -186,7 +190,11 @@ coffeeRoutes.get('/coffees', async (c) => {
                 <Row
                   href={`/coffees/${k.id}`}
                   title={k.name}
-                  sub={[k.roasterName, countryName(k.country), label(PROCESS_LABELS, k.process)]
+                  sub={[
+                    k.roasterName,
+                    countryName(k.country),
+                    labelOrOther(PROCESS_LABELS, k.process, k.processOther),
+                  ]
                     .filter(Boolean)
                     .join(' · ')}
                   end={<Figure value={listFigure(k)} />}
@@ -299,6 +307,7 @@ const coffeeFields = {
   comes_as: oneOf(['beans', 'capsule', 'other'] as const),
   country: text({ max: 2 }).refine((v) => v === null || isCountry(v), 'Choose a country from the list.'),
   process: oneOf(PROCESS_CODES, 'Choose a process from the list.'),
+  process_other: otherName(),
   notes: text({ max: 300 }),
   want_to_try: checkbox(),
 };
@@ -362,7 +371,12 @@ async function addPage(c: Context<AppEnv>, form: FormState, then: string | null,
               label="Process"
               options={PROCESS_OPTIONS}
               blank="Not sure"
-              row
+            />
+            <OtherField
+              form={form}
+              list="process"
+              label="Which process?"
+              placeholder="Lactic, double fermented"
             />
             <TextField
               form={form}
@@ -431,7 +445,7 @@ coffeeRoutes.get('/coffees/new', (c) =>
 coffeeRoutes.post('/coffees', async (c) => {
   const values = await readForm(c);
   const then = c.req.query('then') === 'cup' ? 'cup' : null;
-  const parsed = check(addSchema, values);
+  const parsed = check(addSchema, withoutStrayOthers(values, ['process']));
   if (!parsed.ok) return addPage(c, { values, errors: parsed.errors }, then, 422);
   const d = parsed.data;
   const { db, today, settings } = c.var;
@@ -448,6 +462,7 @@ coffeeRoutes.post('/coffees', async (c) => {
           form: d.comes_as ?? 'beans',
           country: d.country,
           process: d.process,
+          processOther: d.process_other,
           wantToTry: d.want_to_try ? 1 : 0,
         })
         .returning('id')
@@ -625,7 +640,12 @@ async function editPage(
               label="Process"
               options={PROCESS_OPTIONS}
               blank="Not sure"
-              row
+            />
+            <OtherField
+              form={form}
+              list="process"
+              label="Which process?"
+              placeholder="Lactic, double fermented"
             />
             <TextField
               form={form}
@@ -676,7 +696,6 @@ async function editPage(
               label="Roast"
               options={options(ROAST_LEVEL_LABELS)}
               blank="Not sure"
-              row
             />
             <SelectField
               form={form}
@@ -684,7 +703,6 @@ async function editPage(
               label="Roasted for"
               options={options(ROAST_FOR_LABELS)}
               blank="Not sure"
-              row
             />
             <Tiles form={form} name="caffeine" label="Caffeine" options={options(CAFFEINE_LABELS)} />
             <Switch form={form} name="is_blend" label="Blend" />
@@ -748,6 +766,7 @@ coffeeRoutes.get('/coffees/:id/edit', async (c) => {
       comes_as: coffee.form,
       country: s(coffee.country),
       process: s(coffee.process),
+      process_other: s(coffee.processOther),
       notes: notes.join(', '),
       want_to_try: coffee.wantToTry ? '1' : '',
       roast_level: s(coffee.roastLevel),
@@ -777,7 +796,7 @@ coffeeRoutes.post('/coffees/:id', async (c) => {
   if (!existing || !id) return notFoundPage(c);
   const values = await readForm(c);
   const canDelete = !(await coffeeHasCups(c, id));
-  const parsed = check(editSchema, values);
+  const parsed = check(editSchema, withoutStrayOthers(values, ['process']));
   if (!parsed.ok)
     return editPage(c, { values, errors: parsed.errors }, id, canDelete, existing.roasterId, 422);
   const d = parsed.data;
@@ -793,6 +812,7 @@ coffeeRoutes.post('/coffees/:id', async (c) => {
           form: d.comes_as ?? 'beans',
           country: d.country,
           process: d.process,
+          processOther: d.process_other,
           wantToTry: d.want_to_try ? 1 : 0,
           roastLevel: d.roast_level,
           roastFor: d.roast_for,

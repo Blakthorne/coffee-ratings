@@ -163,6 +163,9 @@ const PAIRS = [
   ['Rating figure, pressed, on card',    'color.text.accent',    'color.action.pressed-wash', 'text', 'color.surface.card'],
   ['Text button, pressed, on card',      'color.text.action',    'color.action.pressed-wash', 'text', 'color.surface.card'],
   ['Destructive label, pressed, on card','color.action.destructive-text', 'color.action.destructive-pressed', 'text', 'color.surface.card'],
+  ['Lit row title, on card',             'color.text.primary',   'color.state.modified-bg',   'text', 'color.surface.card'],
+  ['Lit row second line, on card',       'color.text.secondary', 'color.state.modified-bg',   'text', 'color.surface.card'],
+  ['Lit row rating figure, on card',     'color.text.accent',    'color.state.modified-bg',   'text', 'color.surface.card'],
   ['Inactive tab, pressed',              'color.text.secondary', 'color.action.pressed-wash', 'text', 'color.surface.raised'],
   ['Current tab, pressed',               'color.text.accent',    'color.action.pressed-wash', 'text', 'color.surface.raised'],
 

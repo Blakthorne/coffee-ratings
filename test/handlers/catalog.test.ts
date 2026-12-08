@@ -186,6 +186,77 @@ describe('coffees', () => {
   });
 });
 
+describe('a process on Other', () => {
+  const otherField =
+    /<div class="kx-field" data-show-if="process=other"( hidden="")?><label[^>]*>Which process\?<\/label>/;
+
+  it('asks which process only once Other is chosen, and stacks the selects', async () => {
+    const { request } = await testApp();
+    const page = await html(await request('/coffees/new'));
+    expect(page.match(otherField)?.[1]).toBe(' hidden=""');
+    expect(page).toContain('placeholder="Lactic, double fermented"');
+    expect(page).toContain(
+      '<div class="kx-field"><label class="kx-field__label" for="f-process">Process</label>',
+    );
+  });
+
+  it('saves the name typed for Other and shows it wherever Other would be', async () => {
+    const { post, request, db } = await testApp();
+    const res = await post('/coffees', {
+      roaster: 'North Lantern',
+      name: 'Finca Lactica',
+      country: 'CO',
+      process: 'other',
+      process_other: '  Lactic ',
+    });
+    expect(res.status).toBe(303);
+    const coffee = await db.selectFrom('coffees').selectAll().executeTakeFirstOrThrow();
+    expect(coffee).toMatchObject({ process: 'other', processOther: 'Lactic' });
+    expect(await html(await request('/coffees/1'))).toContain('Colombia · Lactic');
+    expect(await html(await request('/coffees'))).toContain('North Lantern · Colombia · Lactic');
+    expect(await html(await request('/coffees?q=lactic'))).toContain('Finca Lactica');
+    const edit = await html(await request('/coffees/1/edit'));
+    expect(edit.match(otherField)?.[1]).toBeUndefined();
+    expect(edit).toContain('value="Lactic"');
+  });
+
+  it('stays Other when no name is typed', async () => {
+    const { post, request, db } = await testApp();
+    await post('/coffees', { roaster: 'R', name: 'C', country: 'CO', process: 'other', process_other: '' });
+    expect((await db.selectFrom('coffees').selectAll().executeTakeFirstOrThrow()).processOther).toBeNull();
+    expect(await html(await request('/coffees/1'))).toContain('Colombia · Other');
+  });
+
+  it('drops the name once the process is not Other, even one too long to keep', async () => {
+    const { post, request, db } = await testApp();
+    await post('/coffees', { roaster: 'R', name: 'C', process: 'other', process_other: 'Lactic' });
+    const res = await post('/coffees/1', {
+      roaster: 'R',
+      name: 'C',
+      country: 'CO',
+      process: 'washed',
+      process_other: 'x'.repeat(81),
+    });
+    expect(res.status).toBe(303);
+    expect((await db.selectFrom('coffees').selectAll().executeTakeFirstOrThrow()).processOther).toBeNull();
+    expect(await html(await request('/coffees/1'))).toContain('Colombia · Washed');
+  });
+
+  it('keeps the name short, kindly', async () => {
+    const { post } = await testApp();
+    const res = await post('/coffees', {
+      roaster: 'R',
+      name: 'C',
+      process: 'other',
+      process_other: 'x'.repeat(81),
+    });
+    expect(res.status).toBe(422);
+    const page = await html(res);
+    expect(page).toContain("That's a little long. Keep it under 80 characters.");
+    expect(page.match(otherField)?.[1]).toBeUndefined();
+  });
+});
+
 describe('bags', () => {
   it('adds, finishes and lists bags on the coffee page', async () => {
     const { post, request, db } = await testApp();

@@ -9,7 +9,9 @@ const block = (doseDg: number, waterDg: number): RecipeBlock => ({
   tempDc: 940,
   technique: null,
   drink: null,
+  drinkOther: null,
   milk: null,
+  milkOther: null,
   isIced: 0,
 });
 

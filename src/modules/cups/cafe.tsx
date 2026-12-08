@@ -16,6 +16,7 @@ import {
   emptyForm,
   type FormState,
   many,
+  OtherField,
   PhotoInput,
   PickerField,
   RatingInput,
@@ -33,10 +34,12 @@ import {
   localDate,
   money,
   oneOf,
+  otherName,
   readForm,
   text,
   localTime as timeRule,
   wholeNumber,
+  withoutStrayOthers,
 } from '../../ui/form.ts';
 import { queryId } from '../../ui/http.ts';
 import { Group, Header } from '../../ui/kit.tsx';
@@ -58,8 +61,15 @@ async function placeOptions(c: Context<AppEnv>): Promise<PlaceOption[]> {
 }
 
 async function lastCafeCup(c: Context<AppEnv>, placeId: number | null) {
-  const r = await sql<{ placeId: number; drink: string | null; milk: string | null; isIced: number }>`
-    select u.place_id, u.drink, u.milk, u.is_iced from cups u
+  const r = await sql<{
+    placeId: number;
+    drink: string | null;
+    drinkOther: string | null;
+    milk: string | null;
+    milkOther: string | null;
+    isIced: number;
+  }>`
+    select u.place_id, u.drink, u.drink_other, u.milk, u.milk_other, u.is_iced from cups u
     where u.kind = 'cafe' and (${placeId} is null or u.place_id = ${placeId})
     order by u.drank_on desc, u.drank_time desc nulls last, u.id desc limit 1`.execute(c.var.db);
   return r.rows[0] ?? null;
@@ -118,6 +128,7 @@ async function cafePage(c: Context<AppEnv>, ctx: CafeContext, form: FormState, s
               blank={form.values.drink ? undefined : 'Choose one'}
               row
             />
+            <OtherField form={form} list="drink" label="Which drink?" placeholder="Gibraltar, cortadito" />
             <SelectField
               form={form}
               name="milk"
@@ -126,6 +137,7 @@ async function cafePage(c: Context<AppEnv>, ctx: CafeContext, form: FormState, s
               blank="None"
               row
             />
+            <OtherField form={form} list="milk" label="Which milk?" placeholder="Coconut, macadamia" />
             <Switch form={form} name="iced" label="Iced" />
             <TextField
               form={form}
@@ -227,7 +239,9 @@ const schema = z.object({
   place: text({ max: 12 }),
   new_place: text({ max: 120 }),
   drink: oneOf(DRINKS, 'Pick what you ordered.'),
+  drink_other: otherName(),
   milk: oneOf(MILKS),
+  milk_other: otherName(),
   iced: checkbox(),
   coffee: text({ max: 160 }),
   price: money(),
@@ -257,7 +271,9 @@ async function newCafeCup(c: Context<AppEnv>) {
   const values: Values = {
     place: fallbackPlace ? String(fallbackPlace) : '',
     drink: last?.drink ?? '',
+    drink_other: last?.drinkOther ?? '',
     milk: last?.milk ?? '',
+    milk_other: last?.milkOther ?? '',
     iced: last?.isIced ? '1' : '',
     drank_on: c.var.today,
     drank_time: localTime(c.var.clock, c.var.settings.timeZone),
@@ -271,7 +287,9 @@ async function editCafeCup(c: Context<AppEnv>, cup: CupDetail) {
   const values: Values = {
     place: cup.placeId ? String(cup.placeId) : '',
     drink: cup.drink ?? '',
+    drink_other: cup.drinkOther ?? '',
     milk: cup.milk ?? '',
+    milk_other: cup.milkOther ?? '',
     iced: cup.isIced ? '1' : '',
     coffee: cup.coffeeName ?? cup.coffeeText ?? '',
     price: cup.priceCents === null ? '' : showMoneyInput(cup.priceCents),
@@ -293,7 +311,7 @@ async function saveCafeCup(c: Context<AppEnv>, cup: CupDetail | null) {
   const values = await readForm(c);
   const back = safeBack(String(values.back ?? (cup ? `/cups/${cup.id}` : '/')));
   const ctx = await context(c, cup, back);
-  const parsed = check(schema, values);
+  const parsed = check(schema, withoutStrayOthers(values, ['drink', 'milk']));
   const errors: Record<string, string> = parsed.ok ? {} : { ...(parsed.errors as Record<string, string>) };
   const d = parsed.ok ? parsed.data : null;
   const pickedId = d?.place && /^\d+$/.test(d.place) ? Number(d.place) : null;
@@ -337,7 +355,9 @@ async function saveCafeCup(c: Context<AppEnv>, cup: CupDetail | null) {
       drankTime: d.drank_time,
       placeId,
       drink: d.drink,
+      drinkOther: d.drink_other,
       milk: d.milk,
+      milkOther: d.milk_other,
       isIced: d.iced ? 1 : 0,
       coffeeId: known?.id ?? null,
       coffeeText: known ? null : d.coffee,
@@ -370,7 +390,7 @@ async function saveCafeCup(c: Context<AppEnv>, cup: CupDetail | null) {
       .execute();
   }
   await syncPhotos(db, c.var.config.photosDir, { cupId: id }, many(values, 'photo'));
-  return goTo(c, withToast(back, cup ? 'cup-updated' : 'cup-saved'));
+  return goTo(c, withToast(back, cup ? 'cup-updated' : 'cup-saved', `/cups/${id}`));
 }
 
 export const cafeCups = { newCafeCup, editCafeCup, saveCafeCup };

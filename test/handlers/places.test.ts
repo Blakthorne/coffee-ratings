@@ -55,7 +55,7 @@ describe('café cups', () => {
       drank_time: '09:30',
       back: '/',
     });
-    expect(res.headers.get('Location')).toBe('/?done=cup-saved');
+    expect(res.headers.get('Location')).toMatch(/^\/\?done=cup-saved&saved=%2Fcups%2F\d+$/);
     const cup = await db.selectFrom('cups').selectAll().executeTakeFirstOrThrow();
     expect(cup).toMatchObject({
       kind: 'cafe',

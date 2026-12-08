@@ -44,7 +44,7 @@ On day one Home shows a short list of first steps in place of its usual sections
     </div>
   </div>
   <nav class="kx-tabbar" aria-label="Main">
-    <a class="kx-tabbar__tab" href="#p-states" aria-current="page"><span class="kx-icon kx-icon--lg kx-icon--home" aria-hidden="true"></span>Home</a>
+    <a class="kx-tabbar__tab" href="#p-states" aria-current="page"><span class="kx-tabbar__marker" aria-hidden="true"></span><span class="kx-icon kx-icon--lg kx-icon--home" aria-hidden="true"></span>Home</a>
     <a class="kx-tabbar__tab" href="#p-states"><span class="kx-icon kx-icon--lg kx-icon--coffees" aria-hidden="true"></span>Coffees</a>
     <a class="kx-tabbar__log" href="#p-states"><span class="kx-tabbar__disc"><span class="kx-icon kx-icon--lg kx-icon--add" aria-hidden="true"></span></span>Log</a>
     <a class="kx-tabbar__tab" href="#p-states"><span class="kx-icon kx-icon--lg kx-icon--places" aria-hidden="true"></span>Places</a>

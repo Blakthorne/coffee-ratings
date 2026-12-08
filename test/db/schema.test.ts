@@ -163,6 +163,76 @@ describe('catalog', () => {
   });
 });
 
+describe('names typed for Other', () => {
+  const long = 'x'.repeat(81);
+
+  it("keeps a coffee's process name only while its process is Other, and never blank", () => {
+    const add = (process: string | null, processOther: string) =>
+      run(
+        "insert into coffees (roaster_id, name, process, process_other) values (1, 'Finca Lactica', ?, ?)",
+        process,
+        processOther,
+      );
+    expect(() => add('washed', 'Lactic')).toThrow(/CHECK/);
+    expect(() => add(null, 'Lactic')).toThrow(/CHECK/);
+    expect(() => add('other', '')).toThrow(/CHECK/);
+    expect(() => add('other', '   ')).toThrow(/CHECK/);
+    expect(() => add('other', long)).toThrow(/CHECK/);
+    expect(() => add('other', 'Lactic')).not.toThrow();
+    expect(() => run("update coffees set process = 'washed' where name = 'Finca Lactica'")).toThrow(/CHECK/);
+  });
+
+  it("keeps a cup's drink and milk names only while they are on Other, and never blank", () => {
+    const cafe = (
+      drink: string | null,
+      drinkOther: string | null,
+      milk: string | null,
+      milkOther: string | null,
+    ) =>
+      run(
+        `insert into cups (kind, drank_on, place_id, drink, drink_other, milk, milk_other)
+         values ('cafe', '2026-12-06', 1, ?, ?, ?, ?)`,
+        drink,
+        drinkOther,
+        milk,
+        milkOther,
+      );
+    expect(() => cafe('cortado', 'Cortadito', null, null)).toThrow(/CHECK/);
+    expect(() => cafe('other', '', null, null)).toThrow(/CHECK/);
+    expect(() => cafe('other', long, null, null)).toThrow(/CHECK/);
+    expect(() => cafe('latte', null, 'oat', 'Coconut')).toThrow(/CHECK/);
+    expect(() => cafe('latte', null, null, 'Coconut')).toThrow(/CHECK/);
+    expect(() => cafe('latte', null, 'other', '')).toThrow(/CHECK/);
+    expect(() => cafe('latte', null, 'other', long)).toThrow(/CHECK/);
+    expect(() => cafe('other', 'Cortadito', 'other', 'Coconut')).not.toThrow();
+    expect(() => homeCup(', drink, drink_other', ", 'other', 'Gibraltar'")).not.toThrow();
+  });
+
+  it("keeps a recipe's drink and milk names only while they are on Other, and never blank", () => {
+    const recipe = (
+      drink: string | null,
+      drinkOther: string | null,
+      milk: string | null,
+      milkOther: string | null,
+    ) =>
+      run(
+        `insert into recipes (name, family, drink, drink_other, milk, milk_other)
+         values ('Recipe ' || (select count(*) + 1 from recipes), 'espresso', ?, ?, ?, ?)`,
+        drink,
+        drinkOther,
+        milk,
+        milkOther,
+      );
+    expect(() => recipe('cortado', 'Cortadito', null, null)).toThrow(/CHECK/);
+    expect(() => recipe('other', '', null, null)).toThrow(/CHECK/);
+    expect(() => recipe('other', long, null, null)).toThrow(/CHECK/);
+    expect(() => recipe('latte', null, 'oat', 'Coconut')).toThrow(/CHECK/);
+    expect(() => recipe('latte', null, 'other', '')).toThrow(/CHECK/);
+    expect(() => recipe('latte', null, 'other', long)).toThrow(/CHECK/);
+    expect(() => recipe('other', 'Gibraltar', 'other', 'Macadamia')).not.toThrow();
+  });
+});
+
 describe('system', () => {
   it('stores only an argon2id hash and only hashed session tokens', () => {
     expect(() => run("insert into credentials (id, password_hash) values (1, 'plaintext')")).toThrow(/CHECK/);

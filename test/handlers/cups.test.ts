@@ -55,10 +55,27 @@ describe('the cup form', () => {
     expect(page).not.toContain('Picked up from');
   });
 
+  it("lights the saved cup's row on the page it lands on, and nothing from elsewhere", async () => {
+    const { post, request } = await setup();
+    await post('/cups', pourOver);
+    const home = await html(await request('/?done=cup-saved&saved=%2Fcups%2F1'));
+    expect(home).toContain('data-saved="/cups/1"');
+    expect(home).toContain('href="/cups/1"');
+    // only a row's own address is passed on: nothing off the site, nothing odd
+    for (const saved of [
+      'https%3A%2F%2Fevil.example%2Fcups%2F1',
+      '%2F%2Fevil.example%2F1',
+      '%2Fcups%2F1%22%3E',
+    ]) {
+      expect(await html(await request(`/?done=cup-saved&saved=${saved}`))).not.toContain('data-saved');
+    }
+  });
+
   it('saves a pour-over cup in whole numbers, then lands where it started', async () => {
     const { post, db } = await setup();
     const res = await post('/cups', pourOver);
-    expect(res.headers.get('Location')).toBe('/?done=cup-saved');
+    // the saved cup's address rides along, so its row on Home is lit while the toast shows
+    expect(res.headers.get('Location')).toBe('/?done=cup-saved&saved=%2Fcups%2F1');
     const cup = await db.selectFrom('cups').selectAll().executeTakeFirstOrThrow();
     expect(cup).toMatchObject({
       kind: 'home',
@@ -220,11 +237,114 @@ describe('a coffee and its cups', () => {
     expect(again).toContain('Picked up from your cup on Dec 6.');
 
     const edited = await post('/cups/1', { ...pourOver, rating: '8', rating_half: '1', back: '/cups/1' });
-    expect(edited.headers.get('Location')).toBe('/cups/1?done=cup-updated');
+    expect(edited.headers.get('Location')).toBe('/cups/1?done=cup-updated&saved=%2Fcups%2F1');
     expect((await db.selectFrom('cups').select('rating').executeTakeFirstOrThrow()).rating).toBe(17);
 
     const del = await post('/cups/1/delete', {});
     expect(del.headers.get('Location')).toBe('/coffees/1?done=cup-deleted');
     expect(await db.selectFrom('cups').selectAll().execute()).toHaveLength(0);
+  });
+});
+
+describe('a drink or milk on Other', () => {
+  const field = (list: string, label: string) =>
+    new RegExp(
+      `<div class="kx-field" data-show-if="${list}=other"( hidden="")?><label[^>]*>${label}</label>`,
+    );
+  const espresso = {
+    ...pourOver,
+    brewer: '3',
+    dose: '18',
+    yield: '36',
+    time: '28',
+    drink: 'other',
+    drink_other: 'Gibraltar',
+    milk: 'other',
+    milk_other: 'Coconut',
+  };
+
+  it('asks which drink and which milk only once Other is chosen', async () => {
+    const { request } = await setup();
+    const page = await html(await request('/cups/new?bag=1&brewer=3'));
+    expect(page.match(field('drink', 'Which drink\\?'))?.[1]).toBe(' hidden=""');
+    expect(page.match(field('milk', 'Which milk\\?'))?.[1]).toBe(' hidden=""');
+    expect(page).toContain('placeholder="Gibraltar, cortadito"');
+    expect(page).toContain('placeholder="Coconut, macadamia"');
+  });
+
+  it('saves the names typed for Other, shows them, and picks them up for the next cup', async () => {
+    const { post, request, db } = await setup();
+    expect((await post('/cups', espresso)).status).toBe(303);
+    const cup = await db.selectFrom('cups').selectAll().executeTakeFirstOrThrow();
+    expect(cup).toMatchObject({
+      drink: 'other',
+      drinkOther: 'Gibraltar',
+      milk: 'other',
+      milkOther: 'Coconut',
+    });
+    const page = await html(await request('/cups/1'));
+    expect(page).toContain('<h1 class="kx-header__title">Gibraltar</h1>');
+    expect(page).toMatch(/<dt>Drink<\/dt>\s*<dd>Gibraltar<\/dd>/);
+    expect(page).toMatch(/<dt>Milk<\/dt>\s*<dd>Coconut<\/dd>/);
+    expect(await html(await request('/'))).toContain('Gibraltar');
+    const next = await html(await request('/cups/new?bag=1&brewer=3'));
+    expect(next.match(field('drink', 'Which drink\\?'))?.[1]).toBeUndefined();
+    expect(next).toContain('value="Gibraltar"');
+    expect(next).toContain('value="Coconut"');
+  });
+
+  it('drops a name typed while the list is not on Other', async () => {
+    const { post, db } = await setup();
+    const res = await post('/cups', {
+      ...espresso,
+      drink: 'cortado',
+      milk: 'oat',
+      milk_other: 'x'.repeat(81),
+    });
+    expect(res.status).toBe(303);
+    const cup = await db.selectFrom('cups').selectAll().executeTakeFirstOrThrow();
+    expect(cup).toMatchObject({ drink: 'cortado', drinkOther: null, milk: 'oat', milkOther: null });
+  });
+
+  it('keeps a name short, kindly', async () => {
+    const { post } = await setup();
+    const res = await post('/cups', { ...espresso, drink_other: 'x'.repeat(81) });
+    expect(res.status).toBe(422);
+    expect(await html(res)).toContain("That's a little long. Keep it under 80 characters.");
+  });
+
+  it("shows a capsule cup's drink by its name in the dial-in history", async () => {
+    const { post, request } = await setup();
+    await post('/cups', { ...pourOver, brewer: '2', water: '150', drink: 'other', drink_other: 'Cortadito' });
+    const page = await html(await request('/coffees/1'));
+    expect(page).toContain('Cometeer cups');
+    expect(page).toContain('<span class="kx-vh">Drink </span>Cortadito');
+  });
+
+  it('names a café drink and milk, and orders them again', async () => {
+    const { post, request, db } = await setup();
+    const form = await html(await request('/cups/new?at=cafe'));
+    expect(form.match(field('drink', 'Which drink\\?'))?.[1]).toBe(' hidden=""');
+    expect(form.match(field('milk', 'Which milk\\?'))?.[1]).toBe(' hidden=""');
+    await post('/cups/cafe', {
+      new_place: 'Corner Counter',
+      drink: 'other',
+      drink_other: 'Cortadito',
+      milk: 'other',
+      milk_other: 'Macadamia',
+      drank_on: '2026-12-06',
+    });
+    const cup = await db.selectFrom('cups').selectAll().executeTakeFirstOrThrow();
+    expect(cup).toMatchObject({ drinkOther: 'Cortadito', milkOther: 'Macadamia' });
+    expect(await html(await request('/cups/1'))).toContain('<h1 class="kx-header__title">Cortadito</h1>');
+    expect(await html(await request('/places/1'))).toContain('Cortadito');
+    const again = await html(await request('/cups/new?at=cafe&place=1&from=1'));
+    expect(again).toContain('value="Cortadito"');
+    expect(again).toContain('value="Macadamia"');
+    await post('/cups/1', { place: '1', drink: 'latte', drink_other: 'Cortadito', drank_on: '2026-12-06' });
+    expect(await db.selectFrom('cups').select(['drink', 'drinkOther']).executeTakeFirstOrThrow()).toEqual({
+      drink: 'latte',
+      drinkOther: null,
+    });
   });
 });

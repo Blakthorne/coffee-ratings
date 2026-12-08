@@ -4,13 +4,15 @@ Every form is one column of grouped rows that ends in the Save bar.
 
 ### Rules
 - **Groups.** Related rows share a card under a small title: Recipe, How was it, Notes, Photos.
-- **Rows or full width.** A short value sits in a row, label on the left and control on the right. Text gets the full width with its label above.
+- **Rows or full width.** A short value sits in a row, label on the left and control on the right. Text gets the full width with its label above. A list follows its neighbors: stacked among text fields (a coffee's Process, under Country), in a row among steppers (the cup form's Grinder, Drink and Milk).
+- **Other, with a name.** Picking Other on a list opens a field under it to type what it is. See Picker.
 - **Only what applies.** The brew family decides the rows. A capsule cup has no grind row; it is not shown disabled.
 - **Filled in for you.** Recipe numbers start from your last cup of this bag on this brewer. Rating, flavors and notes always start empty.
 - **Nothing is marked required or optional.** Almost everything is optional, and the two things a cup needs (a bag and a brewer) arrive already chosen.
 - **Save is always there.** It is never disabled. Checking happens when you press it.
 - **Leaving.** Back with nothing changed just leaves. Back with changes asks first, in a Sheet.
-- **After saving** you land back where you came from, and a Toast confirms it.
+- **After saving** you land back where you came from, and a Toast confirms it. A saved cup's row is lit there while the toast shows.
+- **Coming and going.** A form rises from the bottom over the page you were on and drops away when you save or go Back. See Motion, "Moving between screens".
 
 ### When something needs fixing
 - The form comes back with everything you entered still in it.

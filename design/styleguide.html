@@ -660,6 +660,10 @@
   font-family: var(--font-body); font-size: var(--font-size-row); line-height: var(--line-height-snug); }
 a.kx-row, button.kx-row { width: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-instant) cubic-bezier(var(--easing-standard)); }
+/* Just saved: while the toast that confirms it shows, the saved thing's row is softly lit,
+   so you see where it went. components.js lights it and lets it go with the toast. */
+.kx-row[data-lit] { background: var(--color-state-modified-bg);
+  transition-duration: var(--duration-base); }
 a.kx-row:hover, button.kx-row:hover { background: var(--color-action-hover-wash); }
 a.kx-row:active, button.kx-row:active { background: var(--color-action-pressed-wash); }
 .kx-row__main { display: grid; gap: var(--space-3xs); min-width: 0; }
@@ -744,6 +748,8 @@ a.kx-row:active, button.kx-row:active { background: var(--color-action-pressed-w
   font-variant-numeric: lining-nums tabular-nums; }
 a.kx-history__row { cursor: pointer; -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-instant) cubic-bezier(var(--easing-standard)); }
+/* lit like a list row while the toast for a cup just saved shows */
+.kx-history__row[data-lit] { background: var(--color-state-modified-bg); transition-duration: var(--duration-base); }
 a.kx-history__row:hover { background: var(--color-action-hover-wash); }
 a.kx-history__row:active { background: var(--color-action-pressed-wash); }
 a.kx-history__row:focus-visible { outline-offset: calc(var(--border-width-focus) * -1); }
@@ -838,16 +844,18 @@ a.kx-thumb:hover, button.kx-thumb:hover { border-color: var(--color-border-stron
 .kx-tabbar__tab:hover { background: var(--color-action-hover-wash); }
 .kx-tabbar__tab:active { background: var(--color-action-pressed-wash); }
 .kx-tabbar__tab[aria-current="page"] { color: var(--color-text-accent); }
-/* The current tab also carries a short bar above its icon, so it never depends on color alone. */
-.kx-tabbar__tab::before { content: ""; position: absolute; top: 0; left: 50%;
+/* The current tab also carries a short bar above its icon, so it never depends on color
+   alone. It is an element of its own, printed inside the current tab only, so that moving
+   between pages can glide it from one tab to the next (see "moving between screens"). */
+.kx-tabbar__marker { position: absolute; top: 0; left: 50%;
   width: var(--space-lg); height: var(--border-width-marker); margin-left: calc(var(--space-lg) / -2);
-  border-radius: var(--radius-pill); background: var(--color-state-highlight); opacity: 0;
-  transition: opacity var(--duration-base) cubic-bezier(var(--easing-standard)); }
-.kx-tabbar__tab[aria-current="page"]::before { opacity: 1; }
-/* Log: a round primary button standing half above the bar, ringed in the bar's own color. */
-.kx-tabbar__log { color: var(--color-text-primary); }
+  border-radius: var(--radius-pill); background: var(--color-state-highlight); }
+/* Log: a round primary button standing half above the bar, ringed in the bar's own color.
+   Its word sits a step further below the disc than the tabs' words sit below their icons,
+   because the disc is so much bigger, and it takes the tabs' color. */
+.kx-tabbar__log { gap: var(--space-xs); color: var(--color-text-secondary); }
 .kx-tabbar__disc { display: grid; place-items: center; width: var(--size-control-lg); height: var(--size-control-lg);
-  margin-top: calc(var(--size-control-lg) / -2); border-radius: var(--radius-pill);
+  margin-top: calc(var(--size-control-lg) / -2 - var(--space-xs)); border-radius: var(--radius-pill);
   background: var(--color-action-primary); color: var(--color-action-primary-text);
   box-shadow: 0 0 0 var(--space-2xs) var(--color-surface-raised), var(--shadow-panel);
   transition: background-color var(--duration-fast) cubic-bezier(var(--easing-standard)),
@@ -993,12 +1001,56 @@ a.kx-row--destructive:active, button.kx-row--destructive:active { background: va
 .kx-demo__note { margin: 0 0 var(--space-xs); font-size: var(--font-size-caption); font-weight: var(--font-weight-semibold);
   letter-spacing: var(--letter-spacing-caps); text-transform: uppercase; color: var(--color-text-subtle); }
 
+/* ---------- moving between screens ----------
+   A page load on this site does not blink: the browser keeps the old page up until the
+   new one is ready, then moves from one to the other (cross-document view transitions).
+   The tab bar and its marker are captured on their own, so the bar holds still and the
+   marker glides to the new tab while only the page changes.
+   How the two pages relate is set on <html data-kx-nav> before the new page is shown
+   (the app's transitions.js does it): rise (a form opens), drop (a form closes, saved
+   or not), deeper (a page under this one), back (up a level). Anything else, such as
+   switching tabs, fades through. A browser without view transitions simply loads the
+   page, as before. */
+@view-transition { navigation: auto; }
+.kx-tabbar { view-transition-name: kx-tabbar; }
+.kx-tabbar__marker { view-transition-name: kx-tab-marker; }
+::view-transition-group(*) { animation-duration: var(--duration-slow); animation-timing-function: cubic-bezier(var(--easing-standard)); }
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+/* fade through: the old page goes quickly, the new one settles in from just under full size */
+::view-transition-old(root) { animation: kx-page-out var(--duration-fast) cubic-bezier(var(--easing-exit)) both; }
+::view-transition-new(root) { animation: kx-page-in var(--duration-base) cubic-bezier(var(--easing-enter)) var(--duration-instant) both; }
+/* deeper slides the new page in from the right over the old; back slides it away again */
+html[data-kx-nav="deeper"]::view-transition-new(root) { animation: kx-from-right var(--duration-slow) cubic-bezier(var(--easing-standard)) both; }
+html[data-kx-nav="deeper"]::view-transition-old(root) { animation: kx-to-under var(--duration-slow) cubic-bezier(var(--easing-standard)) both; }
+html[data-kx-nav="back"]::view-transition-old(root) { z-index: 1; animation: kx-to-right var(--duration-slow) cubic-bezier(var(--easing-standard)) both; }
+html[data-kx-nav="back"]::view-transition-new(root) { animation: kx-from-under var(--duration-slow) cubic-bezier(var(--easing-standard)) both; }
+/* a form rises over the page you were on, like a sheet, and drops away when you leave it */
+html[data-kx-nav="rise"]::view-transition-new(root) { box-shadow: var(--shadow-sheet);
+  animation: kx-from-below var(--duration-slow) cubic-bezier(var(--easing-enter)) both; }
+html[data-kx-nav="rise"]::view-transition-old(root) { animation: none; }
+html[data-kx-nav="rise"]::view-transition-old(kx-tabbar), html[data-kx-nav="rise"]::view-transition-old(kx-tab-marker) {
+  animation: kx-page-out var(--duration-fast) cubic-bezier(var(--easing-exit)) both; }
+html[data-kx-nav="drop"]::view-transition-old(root) { z-index: 1; box-shadow: var(--shadow-sheet);
+  animation: kx-to-below var(--duration-slow) cubic-bezier(var(--easing-exit)) both; }
+html[data-kx-nav="drop"]::view-transition-new(root) { animation: none; }
+html[data-kx-nav="drop"]::view-transition-new(kx-tabbar), html[data-kx-nav="drop"]::view-transition-new(kx-tab-marker) {
+  animation: kx-fade-in var(--duration-base) cubic-bezier(var(--easing-enter)) var(--duration-instant) both; }
+@keyframes kx-page-out { to { opacity: 0; } }
+@keyframes kx-page-in { from { opacity: 0; transform: scale(var(--scale-pressed)); } }
+@keyframes kx-from-right { from { transform: translateX(100%); } }
+@keyframes kx-to-right { to { transform: translateX(100%); } }
+@keyframes kx-to-under { to { transform: translateX(calc(var(--space-2xl) * -2)); } }
+@keyframes kx-from-under { from { transform: translateX(calc(var(--space-2xl) * -2)); } }
+@keyframes kx-from-below { from { transform: translateY(100%); } }
+@keyframes kx-to-below { to { transform: translateY(100%); } }
+
 /* ---------- reduced motion ----------
    Transitions drop to an instant change. The two spinners keep turning: they are the
    only sign that something is in progress. */
 @media (prefers-reduced-motion: reduce) {
   [class*="kx-"], [class*="kx-"]::before, [class*="kx-"]::after { transition-duration: 1ms !important; }
   .kx-sheet[open], .kx-sheet[open]::backdrop, .kx-toast { animation-duration: 1ms !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
 
@@ -1206,7 +1258,7 @@ img, table, pre { max-width: 100%; }
 <header class="sg-top">
   <span class="sg-mark">D</span>
   <span class="sg-title"><b>Dialed</b><small>Design specification &amp; style guide</small></span>
-  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>8f211e47847c</code></span>
+  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>1f6a247e1ac3</code></span>
 
   <details class="sg-menu"><summary>Contents</summary><nav class="sg-menu-list" aria-label="Contents">
     <a class="top" href="#sg-principles">Principles</a>
@@ -1842,10 +1894,21 @@ img, table, pre { max-width: 100%; }
 <h3>Rules</h3>
 <ul>
 <li>Motion confirms an action or shows where something came from. It never decorates.</li>
+<li>Moving to another screen never blinks: the old page stays up until the new one is ready, then the two move as below.</li>
 <li>Animate opacity, transform and color only; never a property that moves layout.</li>
 <li>Nothing runs longer than <code>duration.slow</code>. The one exception is a spinner, which turns for as long as the wait lasts.</li>
 <li>Under <code>prefers-reduced-motion: reduce</code>, transitions drop to an instant change. Spinners keep turning, because they are the only sign of a wait. Nothing depends on motion to be understood.</li>
-</ul></section>
+</ul>
+<h3>Moving between screens</h3>
+<p>The tab bar holds still through every move between screens that both have it; only the page changes. Its crema marker glides from the old tab to the new one.</p>
+<table><thead><tr><th>Move</th><th>What you see</th><th>Timing</th></tr></thead><tbody>
+<tr><td>Switching tabs, and any move not below</td><td>The old page fades out; the new one fades in, settling from <code>scale.pressed</code> to full size</td><td>out <code>duration.fast</code> with <code>easing.exit</code>; in <code>duration.base</code> with <code>easing.enter</code>, after <code>duration.instant</code></td></tr>
+<tr><td>Deeper: a page whose Back leads to the one you were on</td><td>It slides in from the right over the old page, which drifts a little left</td><td><code>duration.slow</code>, <code>easing.standard</code></td></tr>
+<tr><td>Back: up to the page Back leads to</td><td>The page you leave slides away to the right, uncovering the one under it</td><td><code>duration.slow</code>, <code>easing.standard</code></td></tr>
+<tr><td>A form opens (Log, Add, Edit)</td><td>It rises from the bottom over the page you were on, like a Sheet; the tab bar fades as it comes</td><td><code>duration.slow</code>, <code>easing.enter</code></td></tr>
+<tr><td>A form closes, saved or not</td><td>It drops away, and the page under it is already there; the tab bar fades back in</td><td><code>duration.slow</code>, <code>easing.exit</code></td></tr>
+</tbody></table>
+<p>These are cross-document view transitions: <code>components.css</code> holds the motion, and the app marks the kind of move on <code>&lt;html data-kx-nav&gt;</code> before the new page is shown. A browser without them simply loads the next page.</p></section>
 <section class="sg-sub" id="f-spacing"><h2>Spacing</h2>
 <p>Layout uses these steps only; no raw pixel values.</p>
 <table><thead><tr><th>Token</th><th>Value</th><th>Token</th><th>Value</th></tr></thead><tbody>
@@ -2368,6 +2431,8 @@ img, table, pre { max-width: 100%; }
 <h2>Behavior</h2>
 <ul>
 <li>A select is as wide as its field. In a row field it is as wide as its longest option.</li>
+<li>A select stacks, label above, when the fields around it are stacked text fields. It sits in a row only among other rows, such as steppers and switches.</li>
+<li><strong>Other, with a name.</strong> When a list has an Other (or "Something else") choice and nothing on the list fits, picking it opens a stacked text field right under the select to type what it is: "Which process?", "Which drink?", "Which milk?". The name is kept and shown wherever "Other" would have been. Leaving it empty is fine.</li>
 <li>A long value in a row is cut with an ellipsis; the label never is.</li>
 <li>The row is <code>size.row-min</code> tall and takes the hover and pressed washes across its whole width.</li>
 </ul>
@@ -2433,6 +2498,23 @@ img, table, pre { max-width: 100%; }
     <span class="kx-picker__label">Recipe</span>
     <span class="kx-picker__value"><span>None saved yet</span><span class="kx-icon kx-icon--next" aria-hidden="true"></span></span>
   </button>
+</div></div>
+<div class="example"><div class="kx-demo kx-demo--phone">
+  <p class="kx-demo__note">Other, with a name</p>
+  <div class="kx-card kx-rows">
+    <div class="kx-field">
+      <label class="kx-field__label" for="ex-pick-country">Country</label>
+      <span class="kx-select"><select class="kx-select__control" id="ex-pick-country" name="ex-pick-country"><option>Not sure</option><option selected>Colombia</option><option>Ethiopia</option><option>Kenya</option></select><span class="kx-icon kx-icon--down" aria-hidden="true"></span></span>
+    </div>
+    <div class="kx-field">
+      <label class="kx-field__label" for="ex-pick-process">Process</label>
+      <span class="kx-select"><select class="kx-select__control" id="ex-pick-process" name="ex-pick-process"><option>Not sure</option><option>Washed</option><option>Natural</option><option>Honey</option><option selected>Other</option></select><span class="kx-icon kx-icon--down" aria-hidden="true"></span></span>
+    </div>
+    <div class="kx-field">
+      <label class="kx-field__label" for="ex-pick-process-other">Which process?</label>
+      <input class="kx-input" id="ex-pick-process-other" name="ex-pick-process-other" value="Lactic" placeholder="Lactic, double fermented" autocapitalize="words" autocorrect="off" spellcheck="false" autocomplete="off">
+    </div>
+  </div>
 </div></div></div>
   <details class="ctokens"><summary>Tokens used (12)</summary>
   <table><thead><tr><th>part</th><th>token</th></tr></thead><tbody>
@@ -3068,6 +3150,7 @@ img, table, pre { max-width: 100%; }
 <li>A row is at least <code>size.row-min</code> tall and grows when its title wraps.</li>
 <li>The whole row is one link. Hover and press wash it from edge to edge.</li>
 <li>The second line stays on one line and ends in an ellipsis when it is too long.</li>
+<li><strong>Lit</strong>: the row of a cup you just saved is washed with <code>color.state.modified-bg</code> while the Toast that confirms it shows, then fades back. It marks where the cup went; the toast says that it was saved.</li>
 </ul>
 <h2>Accessibility</h2>
 <ul>
@@ -3077,7 +3160,7 @@ img, table, pre { max-width: 100%; }
 </ul>
   <h2>Don&rsquo;t</h2><ul><li>Never cut the title short. It wraps; only the second line is cut.</li><li>Never put two actions in one row. The whole row is one link.</li><li>Never add a chevron to a row that already ends in a figure or an icon.</li><li>Never add a picture to a list row. Photos belong on the page the row opens.</li></ul>
   <h2>Works with</h2><ul><li>Lives inside Card and grouped rows.</li><li>Ends in a Rating figure, an Icon or nothing.</li><li>A coffee's own page shows it as a Coffee label instead.</li></ul>
-  <p class="meta"><strong>Variants:</strong> link, static &middot; <strong>States:</strong> default, hover, focus, pressed &middot; <strong>Sizes:</strong> md</p>
+  <p class="meta"><strong>Variants:</strong> link, static &middot; <strong>States:</strong> default, hover, focus, pressed, lit &middot; <strong>Sizes:</strong> md</p>
   <div class="examples"><div class="example"><div class="kx-demo kx-demo--phone">
   <p class="kx-demo__note">Coffees: rated, not rated, want to try</p>
   <ul class="kx-card kx-rows">
@@ -3088,10 +3171,10 @@ img, table, pre { max-width: 100%; }
   </ul>
 </div></div>
 <div class="example"><div class="kx-demo kx-demo--phone">
-  <p class="kx-demo__note">Recent cups, and a static row</p>
+  <p class="kx-demo__note">Recent cups, the first just saved, and a static row</p>
   <div class="kx-stack">
     <ul class="kx-card kx-rows">
-      <li><a class="kx-row" href="#c-23-list-row"><span class="kx-row__main"><span class="kx-row__title">V60 &middot; 18 g to 290 g</span><span class="kx-row__sub">Yesterday &middot; Hambela Natural</span></span><span class="kx-figure"><span class="kx-vh">Rating </span>9.0</span></a></li>
+      <li><a class="kx-row" href="#c-23-list-row" data-lit><span class="kx-row__main"><span class="kx-row__title">V60 &middot; 18 g to 290 g</span><span class="kx-row__sub">Yesterday &middot; Hambela Natural</span></span><span class="kx-figure"><span class="kx-vh">Rating </span>9.0</span></a></li>
       <li><a class="kx-row" href="#c-23-list-row"><span class="kx-row__main"><span class="kx-row__title">Cortado</span><span class="kx-row__sub">Friday &middot; Corner Counter</span></span><span class="kx-figure"><span class="kx-vh">Rating </span>7.0</span></a></li>
     </ul>
     <div class="kx-card kx-rows">
@@ -3099,7 +3182,7 @@ img, table, pre { max-width: 100%; }
     </div>
   </div>
 </div></div></div>
-  <details class="ctokens"><summary>Tokens used (9)</summary>
+  <details class="ctokens"><summary>Tokens used (10)</summary>
   <table><thead><tr><th>part</th><th>token</th></tr></thead><tbody>
   <tr><td>title</td><td><code>color.text.primary</code></td></tr>
 <tr><td>title-weight</td><td><code>font-weight.medium</code></td></tr>
@@ -3108,6 +3191,7 @@ img, table, pre { max-width: 100%; }
 <tr><td>end</td><td><code>color.text.secondary</code></td></tr>
 <tr><td>hover-wash</td><td><code>color.action.hover-wash</code></td></tr>
 <tr><td>pressed-wash</td><td><code>color.action.pressed-wash</code></td></tr>
+<tr><td>lit-wash</td><td><code>color.state.modified-bg</code></td></tr>
 <tr><td>height</td><td><code>size.row-min</code></td></tr>
 <tr><td>gutter</td><td><code>space.md</code></td></tr>
   </tbody></table></details>
@@ -3133,6 +3217,7 @@ img, table, pre { max-width: 100%; }
 <li><code>--kx-history-cols</code> sets the number of recipe columns. Pour-over and immersion use grind, dose, water, time. Espresso uses grind, dose, yield, time.</li>
 <li>Numbers are tabular, so a column reads straight down.</li>
 <li>Each row is a link to its cup, washed edge to edge on hover and press.</li>
+<li><strong>Lit</strong>: the row of a cup you just saved is washed with <code>color.state.modified-bg</code> while its Toast shows, as a List row is.</li>
 </ul>
 <h2>Accessibility</h2>
 <ul>
@@ -3142,7 +3227,7 @@ img, table, pre { max-width: 100%; }
 </ul>
   <h2>Don&rsquo;t</h2><ul><li>Never mix brew families in one history. The columns differ, so each family gets its own.</li><li>Never show more than four recipe columns. Temperature and the rest live on the cup's own page.</li><li>Never let the table scroll sideways. If it does not fit, it has too many columns.</li><li>Never mark more than one cup as best. On a tie, the most recent wins.</li><li>Never include a café cup. It has no recipe to compare.</li></ul>
   <h2>Works with</h2><ul><li>Sits on a coffee's page under the Coffee label.</li><li>Each row ends in a Rating figure. The best cup carries a strong Tag.</li><li>A row opens that cup. Brew again starts a new cup from it.</li></ul>
-  <p class="meta"><strong>Variants:</strong> four columns, three columns &middot; <strong>States:</strong> default, hover, focus, pressed, best cup, not rated &middot; <strong>Sizes:</strong> md</p>
+  <p class="meta"><strong>Variants:</strong> four columns, three columns &middot; <strong>States:</strong> default, hover, focus, pressed, best cup, not rated, lit &middot; <strong>Sizes:</strong> md</p>
   <div class="examples"><div class="example"><div class="kx-demo kx-demo--phone">
   <p class="kx-demo__note">Pour-over, with the best cup and a note</p>
   <section class="kx-group">
@@ -3201,7 +3286,7 @@ img, table, pre { max-width: 100%; }
     </div>
   </section>
 </div></div></div>
-  <details class="ctokens"><summary>Tokens used (14)</summary>
+  <details class="ctokens"><summary>Tokens used (15)</summary>
   <table><thead><tr><th>part</th><th>token</th></tr></thead><tbody>
   <tr><td>surface</td><td><code>color.surface.card</code></td></tr>
 <tr><td>heading</td><td><code>color.text.subtle</code></td></tr>
@@ -3216,6 +3301,7 @@ img, table, pre { max-width: 100%; }
 <tr><td>marker-width</td><td><code>border-width.marker</code></td></tr>
 <tr><td>divider</td><td><code>color.border.subtle</code></td></tr>
 <tr><td>hover-wash</td><td><code>color.action.hover-wash</code></td></tr>
+<tr><td>lit-wash</td><td><code>color.state.modified-bg</code></td></tr>
 <tr><td>pressed-wash</td><td><code>color.action.pressed-wash</code></td></tr>
   </tbody></table></details>
 </section>
@@ -3411,12 +3497,13 @@ img, table, pre { max-width: 100%; }
 <h2>Anatomy</h2>
 <p>A raised bar fixed to the bottom of the screen, with five equal places:</p>
 <ul>
-<li><strong>Four tabs</strong>: an icon above a one-word label. The current one is crema and has a short crema bar above its icon.</li>
-<li><strong>Log</strong>, in the middle: a round primary button standing half above the bar, with the word "Log" under it. It opens the cup form.</li>
+<li><strong>Four tabs</strong>: an icon above a one-word label. The current one is crema and has a short crema bar above its icon: a <code>kx-tabbar__marker</code> inside the current tab only.</li>
+<li><strong>Log</strong>, in the middle: a round primary button standing half above the bar, with the word "Log" under it in the tabs' color. The disc is much bigger than an icon, so the word sits <code>space.xs</code> below it, not the tabs' <code>space.3xs</code>. It opens the cup form.</li>
 </ul>
 <h2>Behavior</h2>
 <ul>
 <li>The bar stays put while the page scrolls under it, and pads its bottom by the phone's home-indicator area.</li>
+<li>It holds still when you move to another screen that has it, and its marker glides to the new tab. See Motion, "Moving between screens".</li>
 <li>A tab takes the hover and pressed washes. Log brightens on hover and gives slightly when pressed.</li>
 <li>On a wide screen the bar is as wide as the column, not the window.</li>
 <li>On a page under a tab, that tab stays current. A coffee's page keeps Coffees lit, and tapping it goes back to the list.</li>
@@ -3462,14 +3549,14 @@ img, table, pre { max-width: 100%; }
     </div>
   </div>
   <nav class="kx-tabbar" aria-label="Main">
-    <a class="kx-tabbar__tab" href="#c-30-tab-bar" aria-current="page"><span class="kx-icon kx-icon--lg kx-icon--home" aria-hidden="true"></span>Home</a>
+    <a class="kx-tabbar__tab" href="#c-30-tab-bar" aria-current="page"><span class="kx-tabbar__marker" aria-hidden="true"></span><span class="kx-icon kx-icon--lg kx-icon--home" aria-hidden="true"></span>Home</a>
     <a class="kx-tabbar__tab" href="#c-30-tab-bar"><span class="kx-icon kx-icon--lg kx-icon--coffees" aria-hidden="true"></span>Coffees</a>
     <a class="kx-tabbar__log" href="#c-30-tab-bar"><span class="kx-tabbar__disc"><span class="kx-icon kx-icon--lg kx-icon--add" aria-hidden="true"></span></span>Log</a>
     <a class="kx-tabbar__tab" href="#c-30-tab-bar"><span class="kx-icon kx-icon--lg kx-icon--places" aria-hidden="true"></span>Places</a>
     <a class="kx-tabbar__tab" href="#c-30-tab-bar"><span class="kx-icon kx-icon--lg kx-icon--insights" aria-hidden="true"></span>Insights</a>
   </nav>
 </div></div></div>
-  <details class="ctokens"><summary>Tokens used (16)</summary>
+  <details class="ctokens"><summary>Tokens used (17)</summary>
   <table><thead><tr><th>part</th><th>token</th></tr></thead><tbody>
   <tr><td>surface</td><td><code>color.surface.raised</code></td></tr>
 <tr><td>edge</td><td><code>color.border.subtle</code></td></tr>
@@ -3481,7 +3568,8 @@ img, table, pre { max-width: 100%; }
 <tr><td>pressed-wash</td><td><code>color.action.pressed-wash</code></td></tr>
 <tr><td>log-fill</td><td><code>color.action.primary</code></td></tr>
 <tr><td>log-icon</td><td><code>color.action.primary-text</code></td></tr>
-<tr><td>log-label</td><td><code>color.text.primary</code></td></tr>
+<tr><td>log-label</td><td><code>color.text.secondary</code></td></tr>
+<tr><td>log-label-gap</td><td><code>space.xs</code></td></tr>
 <tr><td>log-size</td><td><code>size.control-lg</code></td></tr>
 <tr><td>tab-height</td><td><code>size.control-md</code></td></tr>
 <tr><td>icon</td><td><code>size.icon-lg</code></td></tr>
@@ -3797,6 +3885,7 @@ img, table, pre { max-width: 100%; }
 <li>It waits while the pointer is over it or the keyboard focus is inside it.</li>
 <li>It sits above whichever bar the page ends in, so it never covers the Log button or Save.</li>
 <li>A new toast replaces one that is still showing.</li>
+<li>After a cup is saved, its row on the page you land on (Recent cups, a Cup history) is lit with <code>color.state.modified-bg</code> for as long as the toast shows, so you see where it went. The server passes the cup's address as the toast's <code>data-saved</code>.</li>
 </ul>
 <h2>Accessibility</h2>
 <ul>
@@ -3825,7 +3914,7 @@ img, table, pre { max-width: 100%; }
     </div>
   </div>
   <nav class="kx-tabbar" aria-label="Main">
-    <a class="kx-tabbar__tab" href="#c-41-toast" aria-current="page"><span class="kx-icon kx-icon--lg kx-icon--home" aria-hidden="true"></span>Home</a>
+    <a class="kx-tabbar__tab" href="#c-41-toast" aria-current="page"><span class="kx-tabbar__marker" aria-hidden="true"></span><span class="kx-icon kx-icon--lg kx-icon--home" aria-hidden="true"></span>Home</a>
     <a class="kx-tabbar__tab" href="#c-41-toast"><span class="kx-icon kx-icon--lg kx-icon--coffees" aria-hidden="true"></span>Coffees</a>
     <a class="kx-tabbar__log" href="#c-41-toast"><span class="kx-tabbar__disc"><span class="kx-icon kx-icon--lg kx-icon--add" aria-hidden="true"></span></span>Log</a>
     <a class="kx-tabbar__tab" href="#c-41-toast"><span class="kx-icon kx-icon--lg kx-icon--places" aria-hidden="true"></span>Places</a>
@@ -4029,13 +4118,15 @@ img, table, pre { max-width: 100%; }
 <h3>Rules</h3>
 <ul>
 <li><strong>Groups.</strong> Related rows share a card under a small title: Recipe, How was it, Notes, Photos.</li>
-<li><strong>Rows or full width.</strong> A short value sits in a row, label on the left and control on the right. Text gets the full width with its label above.</li>
+<li><strong>Rows or full width.</strong> A short value sits in a row, label on the left and control on the right. Text gets the full width with its label above. A list follows its neighbors: stacked among text fields (a coffee's Process, under Country), in a row among steppers (the cup form's Grinder, Drink and Milk).</li>
+<li><strong>Other, with a name.</strong> Picking Other on a list opens a field under it to type what it is. See Picker.</li>
 <li><strong>Only what applies.</strong> The brew family decides the rows. A capsule cup has no grind row; it is not shown disabled.</li>
 <li><strong>Filled in for you.</strong> Recipe numbers start from your last cup of this bag on this brewer. Rating, flavors and notes always start empty.</li>
 <li><strong>Nothing is marked required or optional.</strong> Almost everything is optional, and the two things a cup needs (a bag and a brewer) arrive already chosen.</li>
 <li><strong>Save is always there.</strong> It is never disabled. Checking happens when you press it.</li>
 <li><strong>Leaving.</strong> Back with nothing changed just leaves. Back with changes asks first, in a Sheet.</li>
-<li><strong>After saving</strong> you land back where you came from, and a Toast confirms it.</li>
+<li><strong>After saving</strong> you land back where you came from, and a Toast confirms it. A saved cup's row is lit there while the toast shows.</li>
+<li><strong>Coming and going.</strong> A form rises from the bottom over the page you were on and drops away when you save or go Back. See Motion, "Moving between screens".</li>
 </ul>
 <h3>When something needs fixing</h3>
 <ul>
@@ -4330,7 +4421,7 @@ img, table, pre { max-width: 100%; }
     </div>
   </div>
   <nav class="kx-tabbar" aria-label="Main">
-    <a class="kx-tabbar__tab" href="#p-layout" aria-current="page"><span class="kx-icon kx-icon--lg kx-icon--home" aria-hidden="true"></span>Home</a>
+    <a class="kx-tabbar__tab" href="#p-layout" aria-current="page"><span class="kx-tabbar__marker" aria-hidden="true"></span><span class="kx-icon kx-icon--lg kx-icon--home" aria-hidden="true"></span>Home</a>
     <a class="kx-tabbar__tab" href="#p-layout"><span class="kx-icon kx-icon--lg kx-icon--coffees" aria-hidden="true"></span>Coffees</a>
     <a class="kx-tabbar__log" href="#p-layout"><span class="kx-tabbar__disc"><span class="kx-icon kx-icon--lg kx-icon--add" aria-hidden="true"></span></span>Log</a>
     <a class="kx-tabbar__tab" href="#p-layout"><span class="kx-icon kx-icon--lg kx-icon--places" aria-hidden="true"></span>Places</a>
@@ -4411,7 +4502,7 @@ img, table, pre { max-width: 100%; }
   </div>
   <nav class="kx-tabbar" aria-label="Main">
     <a class="kx-tabbar__tab" href="#p-layout"><span class="kx-icon kx-icon--lg kx-icon--home" aria-hidden="true"></span>Home</a>
-    <a class="kx-tabbar__tab" href="#p-layout" aria-current="page"><span class="kx-icon kx-icon--lg kx-icon--coffees" aria-hidden="true"></span>Coffees</a>
+    <a class="kx-tabbar__tab" href="#p-layout" aria-current="page"><span class="kx-tabbar__marker" aria-hidden="true"></span><span class="kx-icon kx-icon--lg kx-icon--coffees" aria-hidden="true"></span>Coffees</a>
     <a class="kx-tabbar__log" href="#p-layout"><span class="kx-tabbar__disc"><span class="kx-icon kx-icon--lg kx-icon--add" aria-hidden="true"></span></span>Log</a>
     <a class="kx-tabbar__tab" href="#p-layout"><span class="kx-icon kx-icon--lg kx-icon--places" aria-hidden="true"></span>Places</a>
     <a class="kx-tabbar__tab" href="#p-layout"><span class="kx-icon kx-icon--lg kx-icon--insights" aria-hidden="true"></span>Insights</a>
@@ -4456,7 +4547,7 @@ img, table, pre { max-width: 100%; }
     <a class="kx-tabbar__tab" href="#p-layout"><span class="kx-icon kx-icon--lg kx-icon--coffees" aria-hidden="true"></span>Coffees</a>
     <a class="kx-tabbar__log" href="#p-layout"><span class="kx-tabbar__disc"><span class="kx-icon kx-icon--lg kx-icon--add" aria-hidden="true"></span></span>Log</a>
     <a class="kx-tabbar__tab" href="#p-layout"><span class="kx-icon kx-icon--lg kx-icon--places" aria-hidden="true"></span>Places</a>
-    <a class="kx-tabbar__tab" href="#p-layout" aria-current="page"><span class="kx-icon kx-icon--lg kx-icon--insights" aria-hidden="true"></span>Insights</a>
+    <a class="kx-tabbar__tab" href="#p-layout" aria-current="page"><span class="kx-tabbar__marker" aria-hidden="true"></span><span class="kx-icon kx-icon--lg kx-icon--insights" aria-hidden="true"></span>Insights</a>
   </nav>
 </div></div></section>
 <section class="sg-sub" id="p-navigation"><h2>Navigation</h2>
@@ -4482,6 +4573,7 @@ img, table, pre { max-width: 100%; }
 <li><strong>The top corners hold the occasional things</strong>: Add on a list, Edit on a page, the gear on Home. Nothing used every day lives there.</li>
 <li><strong>Destructive actions hide one level down</strong>, in the More menu of the thing's own page, and always ask first.</li>
 <li><strong>After a form is saved</strong> you return to the screen you started from.</li>
+<li><strong>Moving shows where you went.</strong> The tab bar holds still between screens; a page under the one you were on slides in from the right, Back slides it away, and a form rises from the bottom and drops away when you leave it. See Motion, "Moving between screens".</li>
 </ul>
 <h3>Starting a cup from Log</h3>
 <div class="example"><div class="kx-demo kx-demo--card kx-demo--phone">
@@ -4540,7 +4632,7 @@ img, table, pre { max-width: 100%; }
     </div>
   </div>
   <nav class="kx-tabbar" aria-label="Main">
-    <a class="kx-tabbar__tab" href="#p-states" aria-current="page"><span class="kx-icon kx-icon--lg kx-icon--home" aria-hidden="true"></span>Home</a>
+    <a class="kx-tabbar__tab" href="#p-states" aria-current="page"><span class="kx-tabbar__marker" aria-hidden="true"></span><span class="kx-icon kx-icon--lg kx-icon--home" aria-hidden="true"></span>Home</a>
     <a class="kx-tabbar__tab" href="#p-states"><span class="kx-icon kx-icon--lg kx-icon--coffees" aria-hidden="true"></span>Coffees</a>
     <a class="kx-tabbar__log" href="#p-states"><span class="kx-tabbar__disc"><span class="kx-icon kx-icon--lg kx-icon--add" aria-hidden="true"></span></span>Log</a>
     <a class="kx-tabbar__tab" href="#p-states"><span class="kx-icon kx-icon--lg kx-icon--places" aria-hidden="true"></span>Places</a>
@@ -4620,7 +4712,7 @@ img, table, pre { max-width: 100%; }
 <tr><td><code>audit.mjs</code></td><td>No raw colors, no primitive tokens, and every control declares its cursor</td></tr>
 </tbody></table>
 <h2 id="gov-versioning">Versioning</h2>
-<p>The spec has one version number, kept here. <strong>Current: 1.1.0</strong></p>
+<p>The spec has one version number, kept here. <strong>Current: 1.2.0</strong></p>
 <ul>
 <li><strong>Major</strong>: a principle, the palette or a typeface changes, or a component is removed.</li>
 <li><strong>Minor</strong>: a component, a token or a pattern is added.</li>
@@ -4628,6 +4720,7 @@ img, table, pre { max-width: 100%; }
 </ul>
 <h2 id="gov-changelog">Changelog</h2>
 <ul>
+<li>2026-12-07 — 1.2.0 — Approved by David from rendered options: moving between screens (the tab bar holds still and its marker glides, tabs fade through, deeper pages slide in from the right, forms rise and drop away); a saved cup's row is lit while its toast shows; the Log word sits <code>space.xs</code> below the disc in the tabs' color; a list stacks among text fields and stays in a row among steppers; Other on a list takes a name. The tab marker is now an element (<code>kx-tabbar__marker</code>) so it can glide.</li>
 <li>2026-12-06 — 1.1.0 — Approved by David after the build: filter chips on the Coffees list, the cup form's More flavors field, and the When group on a cup's edit page. The app icon is the Coffee label's rule and diamond in its frame.</li>
 <li>2026-12-06 — 1.0.0 — First complete spec: principles, tokens, foundations, 26 components, patterns, voice and accessibility.</li>
 </ul></section>
@@ -4974,13 +5067,23 @@ img, table, pre { max-width: 100%; }
   // ---------- toast ----------
   // The server renders a toast into the page. It stays for duration.notice, waits while
   // it is hovered or focused, then leaves and is removed. One toast shows at a time.
+  // A toast with data-saved="/cups/42" also lights that thing's row on the page while it
+  // shows, so you see where what you saved went.
   const noticeMs = () => {
     const raw = getComputedStyle(document.documentElement).getPropertyValue('--duration-notice').trim();
     const n = parseFloat(raw);
     if (!Number.isFinite(n)) return 4000;
     return /ms$/.test(raw) ? n : n * 1000;
   };
+  const savedRows = (toast) => {
+    const path = toast.dataset.saved;
+    if (!path) return [];
+    return Array.from(document.querySelectorAll('a.kx-row, a.kx-history__row')).filter(
+      (row) => row.getAttribute('href') === path,
+    );
+  };
   const leaveToast = (toast) => {
+    savedRows(toast).forEach((row) => row.removeAttribute('data-lit'));
     toast.setAttribute('data-leaving', '');
     toast.addEventListener('animationend', () => toast.remove(), { once: true });
     setTimeout(() => toast.remove(), 1000);   // in case no animation runs
@@ -4990,6 +5093,7 @@ img, table, pre { max-width: 100%; }
     toast.dataset.armed = 'true';
     const page = toast.parentElement;
     if (page) page.querySelectorAll('.kx-toast').forEach((other) => { if (other !== toast) other.remove(); });
+    savedRows(toast).forEach((row) => row.setAttribute('data-lit', ''));
     let timer = setTimeout(() => leaveToast(toast), noticeMs());
     const hold = () => clearTimeout(timer);
     const release = () => { clearTimeout(timer); timer = setTimeout(() => leaveToast(toast), noticeMs()); };
@@ -5041,13 +5145,16 @@ img, table, pre { max-width: 100%; }
     init(page);
   });
 
-  // A tab bar marked data-demo-tabs moves "current" to the tab you press instead of leaving the page.
+  // A tab bar marked data-demo-tabs moves "current", and its marker, to the tab you press
+  // instead of leaving the page.
   document.addEventListener('click', (e) => {
     const tab = e.target.closest('[data-demo-tabs] .kx-tabbar__tab');
     if (!tab) return;
     e.preventDefault();
+    const marker = tab.parentElement.querySelector('.kx-tabbar__marker');
     tab.parentElement.querySelectorAll('[aria-current]').forEach((t) => t.removeAttribute('aria-current'));
     tab.setAttribute('aria-current', 'page');
+    if (marker) tab.prepend(marker);
   });
 
   // A photo list marked data-demo-photos shows the chosen pictures without uploading them.

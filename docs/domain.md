@@ -49,7 +49,7 @@ Stored as whole half-points, 2 (1.0) to 20 (10.0).
 
 ## Insights
 
-Coffee traits (origin, process, variety, roast, roaster) count each coffee once, using its verdict or else its home-cup average, so the coffees brewed most do not dominate. Brew family and flavor are counted per cup. Groups with fewer than three cups are left out.
+Coffee traits (origin, process, variety, roast, roaster) count each coffee once, using its verdict or else its home-cup average, so the coffees brewed most do not dominate. A coffee whose process is Other counts under the name typed for it, when it has one. Brew family and flavor are counted per cup. Groups with fewer than three cups are left out.
 
 ## Units
 

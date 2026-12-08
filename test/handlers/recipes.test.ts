@@ -107,3 +107,54 @@ describe('recipes', () => {
     expect(del.headers.get('Location')).toBe('/recipes?done=recipe-deleted');
   });
 });
+
+describe('a recipe with its drink or milk on Other', () => {
+  const field = (list: string) =>
+    new RegExp(
+      `<div class="kx-field" data-show-if="${list}=other"( hidden="")?><label[^>]*>Which ${list}\\?</label>`,
+    );
+  const gibraltar = {
+    name: 'Morning rock',
+    brewer: '2',
+    dose: '18.0',
+    yield: '36',
+    drink: 'other',
+    drink_other: 'Gibraltar',
+    milk: 'other',
+    milk_other: 'Coconut',
+  };
+
+  it('saves the names typed for Other and lists the recipe by its drink', async () => {
+    const { post, request, db } = await setup();
+    const form = await html(await request('/recipes/new?from=1'));
+    expect(form).not.toContain('Which drink?');
+    expect((await post('/recipes?family=espresso', gibraltar)).status).toBe(303);
+    const r = await db.selectFrom('recipes').selectAll().executeTakeFirstOrThrow();
+    expect(r).toMatchObject({ drink: 'other', drinkOther: 'Gibraltar', milk: 'other', milkOther: 'Coconut' });
+    expect(await html(await request('/recipes'))).toContain('Gibraltar');
+    const edit = await html(await request('/recipes/1/edit'));
+    expect(edit.match(field('drink'))?.[1]).toBeUndefined();
+    expect(edit).toContain('value="Coconut"');
+  });
+
+  it('carries the names into a cup started from it', async () => {
+    const { post, request } = await setup();
+    await post('/recipes?family=espresso', gibraltar);
+    const page = await html(await request('/cups/new?bag=2&recipe=1'));
+    expect(page).toContain('Picked up from Morning rock.');
+    expect(page.match(field('drink'))?.[1]).toBeUndefined();
+    expect(page.match(field('milk'))?.[1]).toBeUndefined();
+    expect(page).toContain('value="Gibraltar"');
+    expect(page).toContain('value="Coconut"');
+  });
+
+  it('drops a name typed while the list is not on Other', async () => {
+    const { post, request, db } = await setup();
+    await post('/recipes?family=espresso', { ...gibraltar, drink: 'cortado', milk: '' });
+    const r = await db.selectFrom('recipes').selectAll().executeTakeFirstOrThrow();
+    expect(r).toMatchObject({ drink: 'cortado', drinkOther: null, milk: null, milkOther: null });
+    const edit = await html(await request('/recipes/1/edit'));
+    expect(edit.match(field('drink'))?.[1]).toBe(' hidden=""');
+    expect(edit.match(field('milk'))?.[1]).toBe(' hidden=""');
+  });
+});

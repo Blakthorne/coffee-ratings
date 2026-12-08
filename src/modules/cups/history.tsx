@@ -1,7 +1,7 @@
 // The Cup history (design/components/24-cup-history.md): on a coffee's page, one table
 // per brew family answering "what did I use last time, and what worked best?"
 import { type Family, isFamily } from '../../domain/families.ts';
-import { DRINK_LABELS, EXTRACTION_LABELS, FAMILY_LABELS } from '../../domain/labels.ts';
+import { DRINK_LABELS, EXTRACTION_LABELS, FAMILY_LABELS, labelOrOther } from '../../domain/labels.ts';
 import { showRating } from '../../domain/rating.ts';
 import { showDose, showDuration, showWater } from '../../domain/units.ts';
 import { formatDate } from '../../time/time.ts';
@@ -15,7 +15,10 @@ const dose: Column = { head: 'Dose', value: (c) => (c.doseDg === null ? '–' : 
 const water: Column = { head: 'Water', value: (c) => (c.waterDg === null ? '–' : showWater(c.waterDg)) };
 const yieldCol: Column = { head: 'Yield', value: (c) => (c.yieldDg === null ? '–' : showDose(c.yieldDg)) };
 const time: Column = { head: 'Time', value: (c) => (c.timeS === null ? '–' : showDuration(c.timeS)) };
-const drink: Column = { head: 'Drink', value: (c) => (c.drink ? (DRINK_LABELS[c.drink] ?? c.drink) : '–') };
+const drink: Column = {
+  head: 'Drink',
+  value: (c) => labelOrOther(DRINK_LABELS, c.drink, c.drinkOther) ?? '–',
+};
 
 const COLUMNS: Record<Family, Column[]> = {
   pour_over: [grind, dose, water, time],

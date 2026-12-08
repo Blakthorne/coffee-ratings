@@ -28,6 +28,7 @@ import {
   Chips,
   ErrorSummary,
   type FormState,
+  OtherField,
   PhotoInput,
   PickerField,
   RatingInput,
@@ -47,11 +48,13 @@ import {
   list,
   localDate,
   oneOf,
+  otherName,
   temperature,
   text,
   localTime as timeRule,
   waterGrams,
   wholeNumber,
+  withoutStrayOthers,
 } from '../../ui/form.ts';
 import { Banner, Group, Header } from '../../ui/kit.tsx';
 import { renderPage } from '../../ui/layout.tsx';
@@ -125,7 +128,9 @@ export const recipeValues = (b: RecipeBlock, unit: TempUnit): Values => ({
   temp: b.tempDc === null ? '' : showTemperature(b.tempDc, unit),
   technique: b.technique ?? '',
   drink: b.drink ?? '',
+  drink_other: b.drinkOther ?? '',
   milk: b.milk ?? '',
+  milk_other: b.milkOther ?? '',
   iced: b.isIced ? '1' : '',
 });
 
@@ -480,6 +485,9 @@ export function cupFormPage(c: Context<AppEnv>, ctx: CupContext, form: FormState
                 row
               />
             )}
+            {has('drink') && (
+              <OtherField form={form} list="drink" label="Which drink?" placeholder="Gibraltar, cortadito" />
+            )}
             {has('milk') && (
               <SelectField
                 form={form}
@@ -489,6 +497,9 @@ export function cupFormPage(c: Context<AppEnv>, ctx: CupContext, form: FormState
                 blank="None"
                 row
               />
+            )}
+            {has('milk') && (
+              <OtherField form={form} list="milk" label="Which milk?" placeholder="Coconut, macadamia" />
             )}
             {has('iced') && <Switch form={form} name="iced" label="Iced" />}
             {has('technique') && (
@@ -600,7 +611,9 @@ function cupSchema(family: Family, unit: TempUnit) {
     temp: temperature(unit),
     technique: text({ max: 200 }),
     drink: oneOf(DRINK_CODES, 'Choose a drink from the list.'),
+    drink_other: otherName(),
     milk: oneOf(MILK_CODES, 'Choose a milk from the list.'),
+    milk_other: otherName(),
     iced: checkbox(),
     rating: wholeNumber({ min: 1, max: 10, message: 'Pick a number from 1 to 10.' }),
     rating_half: checkbox(),
@@ -626,7 +639,9 @@ export type CupData = {
   tempDc: number | null;
   technique: string | null;
   drink: string | null;
+  drinkOther: string | null;
   milk: string | null;
+  milkOther: string | null;
   isIced: number;
   rating: number | null;
   extraction: string | null;
@@ -642,7 +657,7 @@ export function parseCup(
   ctx: Pick<CupContext, 'family' | 'grinder' | 'notation'>,
   unit: TempUnit,
 ): { ok: true; data: CupData } | { ok: false; errors: Record<string, string> } {
-  const parsed = check(cupSchema(ctx.family, unit), values);
+  const parsed = check(cupSchema(ctx.family, unit), withoutStrayOthers(values, ['drink', 'milk']));
   const errors: Record<string, string> = parsed.ok ? {} : (parsed.errors as Record<string, string>);
   const has = (f: Parameters<typeof hasField>[1]) => hasField(ctx.family, f);
   // Only the rows this family shows can hold a problem.
@@ -659,6 +674,8 @@ export function parseCup(
   ] as const) {
     if (!has(key) && key !== 'grind') delete errors[key];
   }
+  if (!has('drink')) delete errors.drink_other;
+  if (!has('milk')) delete errors.milk_other;
   const raw = (k: string) => {
     const v = values[k];
     return (Array.isArray(v) ? v[0] : v)?.trim() ?? '';
@@ -696,7 +713,9 @@ export function parseCup(
       tempDc: has('temp') ? d.temp : null,
       technique: has('technique') ? d.technique : null,
       drink: has('drink') ? d.drink : null,
+      drinkOther: has('drink') ? d.drink_other : null,
       milk: has('milk') ? d.milk : null,
+      milkOther: has('milk') ? d.milk_other : null,
       isIced: has('iced') && d.iced ? 1 : 0,
       rating,
       extraction: d.extraction,

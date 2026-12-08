@@ -33,7 +33,14 @@ test('a coffee and its first bag in one form', async ({ page }) => {
   await page.getByLabel('Roaster', { exact: true }).fill('North Lantern Roasters');
   await page.getByLabel('Coffee', { exact: true }).fill(`Hambela ${test.info().project.name}`);
   await page.getByLabel('Country').selectOption('ET');
-  await page.getByLabel('Process').selectOption('natural');
+  // Other asks which process, in a field that appears right under the list.
+  const process = page.getByLabel('Process', { exact: true });
+  const which = page.getByLabel('Which process?');
+  await expect(which).toBeHidden();
+  await process.selectOption('other');
+  await expect(which).toBeVisible();
+  await process.selectOption('natural');
+  await expect(which).toBeHidden();
   await page.getByLabel("Roaster's notes").fill('blueberry, jasmine, cocoa');
   await page.getByLabel('Size').fill('250');
   await page.getByLabel('Price').fill('21.50');

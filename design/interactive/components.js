@@ -327,13 +327,23 @@
   // ---------- toast ----------
   // The server renders a toast into the page. It stays for duration.notice, waits while
   // it is hovered or focused, then leaves and is removed. One toast shows at a time.
+  // A toast with data-saved="/cups/42" also lights that thing's row on the page while it
+  // shows, so you see where what you saved went.
   const noticeMs = () => {
     const raw = getComputedStyle(document.documentElement).getPropertyValue('--duration-notice').trim();
     const n = parseFloat(raw);
     if (!Number.isFinite(n)) return 4000;
     return /ms$/.test(raw) ? n : n * 1000;
   };
+  const savedRows = (toast) => {
+    const path = toast.dataset.saved;
+    if (!path) return [];
+    return Array.from(document.querySelectorAll('a.kx-row, a.kx-history__row')).filter(
+      (row) => row.getAttribute('href') === path,
+    );
+  };
   const leaveToast = (toast) => {
+    savedRows(toast).forEach((row) => row.removeAttribute('data-lit'));
     toast.setAttribute('data-leaving', '');
     toast.addEventListener('animationend', () => toast.remove(), { once: true });
     setTimeout(() => toast.remove(), 1000);   // in case no animation runs
@@ -343,6 +353,7 @@
     toast.dataset.armed = 'true';
     const page = toast.parentElement;
     if (page) page.querySelectorAll('.kx-toast').forEach((other) => { if (other !== toast) other.remove(); });
+    savedRows(toast).forEach((row) => row.setAttribute('data-lit', ''));
     let timer = setTimeout(() => leaveToast(toast), noticeMs());
     const hold = () => clearTimeout(timer);
     const release = () => { clearTimeout(timer); timer = setTimeout(() => leaveToast(toast), noticeMs()); };
@@ -394,13 +405,16 @@
     init(page);
   });
 
-  // A tab bar marked data-demo-tabs moves "current" to the tab you press instead of leaving the page.
+  // A tab bar marked data-demo-tabs moves "current", and its marker, to the tab you press
+  // instead of leaving the page.
   document.addEventListener('click', (e) => {
     const tab = e.target.closest('[data-demo-tabs] .kx-tabbar__tab');
     if (!tab) return;
     e.preventDefault();
+    const marker = tab.parentElement.querySelector('.kx-tabbar__marker');
     tab.parentElement.querySelectorAll('[aria-current]').forEach((t) => t.removeAttribute('aria-current'));
     tab.setAttribute('aria-current', 'page');
+    if (marker) tab.prepend(marker);
   });
 
   // A photo list marked data-demo-photos shows the chosen pictures without uploading them.

@@ -38,6 +38,7 @@ A raised pill near the bottom of the screen: a green check, a short line, and op
 - It waits while the pointer is over it or the keyboard focus is inside it.
 - It sits above whichever bar the page ends in, so it never covers the Log button or Save.
 - A new toast replaces one that is still showing.
+- After a cup is saved, its row on the page you land on (Recent cups, a Cup history) is lit with `color.state.modified-bg` for as long as the toast shows, so you see where it went. The server passes the cup's address as the toast's `data-saved`.
 
 ## Accessibility
 - `role="status"`, so the line is read out without moving focus.
@@ -63,7 +64,7 @@ A raised pill near the bottom of the screen: a green check, a short line, and op
     </div>
   </div>
   <nav class="kx-tabbar" aria-label="Main">
-    <a class="kx-tabbar__tab" href="#c-41-toast" aria-current="page"><span class="kx-icon kx-icon--lg kx-icon--home" aria-hidden="true"></span>Home</a>
+    <a class="kx-tabbar__tab" href="#c-41-toast" aria-current="page"><span class="kx-tabbar__marker" aria-hidden="true"></span><span class="kx-icon kx-icon--lg kx-icon--home" aria-hidden="true"></span>Home</a>
     <a class="kx-tabbar__tab" href="#c-41-toast"><span class="kx-icon kx-icon--lg kx-icon--coffees" aria-hidden="true"></span>Coffees</a>
     <a class="kx-tabbar__log" href="#c-41-toast"><span class="kx-tabbar__disc"><span class="kx-icon kx-icon--lg kx-icon--add" aria-hidden="true"></span></span>Log</a>
     <a class="kx-tabbar__tab" href="#c-41-toast"><span class="kx-icon kx-icon--lg kx-icon--places" aria-hidden="true"></span>Places</a>

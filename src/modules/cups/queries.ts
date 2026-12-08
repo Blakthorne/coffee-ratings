@@ -8,6 +8,7 @@ export type CupListItem = {
   drankTime: string | null;
   rating: number | null;
   drink: string | null;
+  drinkOther: string | null;
   doseDg: number | null;
   waterDg: number | null;
   yieldDg: number | null;
@@ -19,7 +20,7 @@ export type CupListItem = {
 };
 
 const LIST_COLUMNS = sql`
-  u.id, u.kind, u.drank_on, u.drank_time, u.rating, u.drink, u.dose_dg, u.water_dg, u.yield_dg, u.family,
+  u.id, u.kind, u.drank_on, u.drank_time, u.rating, u.drink, u.drink_other, u.dose_dg, u.water_dg, u.yield_dg, u.family,
   br.name as brewer_name, c.name as coffee_name, u.coffee_text, p.name as place_name`;
 
 const LIST_JOINS = sql`
@@ -62,7 +63,8 @@ export async function counts(db: Db): Promise<{ brewers: number; coffees: number
 }
 
 // ---------- the cup form ----------
-const RECIPE_COLUMNS = sql`u.dose_dg, u.water_dg, u.yield_dg, u.time_s, u.temp_dc, u.technique, u.drink, u.milk, u.is_iced, u.drank_on`;
+const RECIPE_COLUMNS = sql`u.dose_dg, u.water_dg, u.yield_dg, u.time_s, u.temp_dc, u.technique, u.drink, u.drink_other,
+  u.milk, u.milk_other, u.is_iced, u.drank_on`;
 
 export type RecipeRow = {
   doseDg: number | null;
@@ -72,7 +74,9 @@ export type RecipeRow = {
   tempDc: number | null;
   technique: string | null;
   drink: string | null;
+  drinkOther: string | null;
   milk: string | null;
+  milkOther: string | null;
   isIced: number;
   drankOn: string;
 };
@@ -194,7 +198,9 @@ export type CupDetail = {
   recipeId: number | null;
   recipeName: string | null;
   drink: string | null;
+  drinkOther: string | null;
   milk: string | null;
+  milkOther: string | null;
   isIced: number;
   doseDg: number | null;
   waterDg: number | null;
@@ -241,6 +247,7 @@ export type HistoryCup = {
   yieldDg: number | null;
   timeS: number | null;
   drink: string | null;
+  drinkOther: string | null;
   rating: number | null;
   extraction: string | null;
   nextTime: string | null;
@@ -250,7 +257,7 @@ export type HistoryCup = {
 export async function homeCupsOfCoffee(db: Db, coffeeId: number): Promise<HistoryCup[]> {
   const r = await sql<HistoryCup>`
     select u.id, u.drank_on, u.drank_time, u.brewer_id, br.name as brewer_name, u.family, u.grind_text,
-      u.dose_dg, u.water_dg, u.yield_dg, u.time_s, u.drink, u.rating, u.extraction, u.next_time
+      u.dose_dg, u.water_dg, u.yield_dg, u.time_s, u.drink, u.drink_other, u.rating, u.extraction, u.next_time
     from cups u join brewers br on br.id = u.brewer_id
     where u.coffee_id = ${coffeeId} and u.kind = 'home'
     order by u.drank_on desc, u.drank_time desc nulls last, u.id desc`.execute(db);

@@ -9,6 +9,7 @@ export type CoffeeSummary = {
   roasterName: string;
   country: string | null;
   process: string | null;
+  processOther: string | null;
   form: string;
   verdictRating: number | null;
   buyAgain: string | null;
@@ -43,6 +44,7 @@ export async function listCoffees(db: Db, f: CoffeeFilters = {}): Promise<Coffee
       or c.region like ${like} escape '\\' or c.producer like ${like} escape '\\'
       or c.country in (select value from json_each(${JSON.stringify(countriesMatching(f.q))}))
       or c.process in (select value from json_each(${JSON.stringify(processesMatching(f.q))}))
+      or c.process_other like ${like} escape '\\'
       or exists (select 1 from coffee_varieties cv join varieties v on v.id = cv.variety_id
         where cv.coffee_id = c.id and v.name like ${like} escape '\\'))`);
   }
@@ -56,7 +58,7 @@ export async function listCoffees(db: Db, f: CoffeeFilters = {}): Promise<Coffee
   if (f.minRating) where.push(sql`coalesce(c.verdict_rating, avg_rating) >= ${f.minRating}`);
   const r = await sql<CoffeeSummary>`
     select * from (
-      select c.id, c.name, c.roaster_id, r.name as roaster_name, c.country, c.process, c.form,
+      select c.id, c.name, c.roaster_id, r.name as roaster_name, c.country, c.process, c.process_other, c.form,
         c.verdict_rating, c.buy_again, c.want_to_try, c.region, c.producer, c.created_at,
         (select avg(u.rating) from cups u where u.coffee_id = c.id and u.kind = 'home' and u.rating is not null) as avg_rating,
         (select max(u.rating) from cups u where u.coffee_id = c.id and u.rating is not null) as best_rating,

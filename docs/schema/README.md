@@ -40,6 +40,7 @@ No floating-point value is ever stored.
 - Every table is `STRICT`; columns are `integer`, `text` or `blob` only. `pnpm schema:lint` enforces it.
 - The database enforces the rules of a cup: a home cup has a bag and a brewer; a café cup has a place and a drink and no recipe numbers; a capsule cup has no dose or grind; a cup's coffee matches its bag; its family is its brewer's. `test/db/schema.test.ts` shows each one refusing a bad row.
 - A grinder's notation cannot change once cups have stored step counts in it (trigger `grinders_format_frozen`).
+- A name typed for Other (`coffees.process_other`; `drink_other` and `milk_other` on `cups` and `recipes`) is there only while its list is on `'other'`, and is 1 to 80 characters. Without one, the choice reads as Other.
 - Foreign keys, WAL and the busy timeout are set per connection in `src/db/client.ts`, never in a migration. After every migration, `pragma foreign_key_check` must be empty.
 - Migrations are add-only. A statement that loses data needs `-- destructive-ok: <reason>` and David's approval.
 - `date()` in SQLite normalizes instead of rejecting (`2026-02-30` becomes `2026-03-02`), hence the `x is date(x)` checks.
@@ -48,6 +49,7 @@ No floating-point value is ever stored.
 
 ## Migrations
 
-| Version                  | What it does                                                                          |
-| ------------------------ | ------------------------------------------------------------------------------------- |
-| `20261206000000_initial` | The whole schema from the plan, the lookups, and the starter flavor and variety lists |
+| Version                      | What it does                                                                           |
+| ---------------------------- | -------------------------------------------------------------------------------------- |
+| `20261206000000_initial`     | The whole schema from the plan, the lookups, and the starter flavor and variety lists  |
+| `20261208014636_other_names` | The name typed when a coffee's process, or a cup's or recipe's drink or milk, is Other |

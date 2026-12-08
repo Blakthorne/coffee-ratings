@@ -15,7 +15,8 @@ tokens:
   pressed-wash: color.action.pressed-wash
   log-fill: color.action.primary
   log-icon: color.action.primary-text
-  log-label: color.text.primary
+  log-label: color.text.secondary
+  log-label-gap: space.xs
   log-size: size.control-lg
   tab-height: size.control-md
   icon: size.icon-lg
@@ -38,11 +39,12 @@ At the bottom of every screen that is not a form: Home, Coffees, Places, Insight
 ## Anatomy
 A raised bar fixed to the bottom of the screen, with five equal places:
 
-- **Four tabs**: an icon above a one-word label. The current one is crema and has a short crema bar above its icon.
-- **Log**, in the middle: a round primary button standing half above the bar, with the word "Log" under it. It opens the cup form.
+- **Four tabs**: an icon above a one-word label. The current one is crema and has a short crema bar above its icon: a `kx-tabbar__marker` inside the current tab only.
+- **Log**, in the middle: a round primary button standing half above the bar, with the word "Log" under it in the tabs' color. The disc is much bigger than an icon, so the word sits `space.xs` below it, not the tabs' `space.3xs`. It opens the cup form.
 
 ## Behavior
 - The bar stays put while the page scrolls under it, and pads its bottom by the phone's home-indicator area.
+- It holds still when you move to another screen that has it, and its marker glides to the new tab. See Motion, "Moving between screens".
 - A tab takes the hover and pressed washes. Log brightens on hover and gives slightly when pressed.
 - On a wide screen the bar is as wide as the column, not the window.
 - On a page under a tab, that tab stays current. A coffee's page keeps Coffees lit, and tapping it goes back to the list.
@@ -85,7 +87,7 @@ A raised bar fixed to the bottom of the screen, with five equal places:
     </div>
   </div>
   <nav class="kx-tabbar" aria-label="Main">
-    <a class="kx-tabbar__tab" href="#c-30-tab-bar" aria-current="page"><span class="kx-icon kx-icon--lg kx-icon--home" aria-hidden="true"></span>Home</a>
+    <a class="kx-tabbar__tab" href="#c-30-tab-bar" aria-current="page"><span class="kx-tabbar__marker" aria-hidden="true"></span><span class="kx-icon kx-icon--lg kx-icon--home" aria-hidden="true"></span>Home</a>
     <a class="kx-tabbar__tab" href="#c-30-tab-bar"><span class="kx-icon kx-icon--lg kx-icon--coffees" aria-hidden="true"></span>Coffees</a>
     <a class="kx-tabbar__log" href="#c-30-tab-bar"><span class="kx-tabbar__disc"><span class="kx-icon kx-icon--lg kx-icon--add" aria-hidden="true"></span></span>Log</a>
     <a class="kx-tabbar__tab" href="#c-30-tab-bar"><span class="kx-icon kx-icon--lg kx-icon--places" aria-hidden="true"></span>Places</a>

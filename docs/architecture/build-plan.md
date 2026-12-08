@@ -17,6 +17,12 @@ The milestones from the approved plan, each one branch and one pull request merg
 | 8   | Insights                                                     | `m8-insights`         | Merged       |
 | 9   | Export and hardening                                         | `m9-export-hardening` | Merged       |
 
+After the milestones, changes David asks for go up one branch and pull request each:
+
+| Change                                                                          | Branch           | State  |
+| ------------------------------------------------------------------------------- | ---------------- | ------ |
+| Moving between screens, the lit cup, the Log word, names for Other (spec 1.2.0) | `smoother-moves` | Merged |
+
 Outside the repo: the plan's Step 0 on the homelab (lengthening an existing service's certificate) was done on 2026-12-06.
 
 ## Waiting on David

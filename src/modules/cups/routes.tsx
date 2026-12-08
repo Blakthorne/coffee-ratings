@@ -2,7 +2,14 @@
 import { type Context, Hono } from 'hono';
 import { goTo } from '../../auth/middleware.ts';
 import type { Family } from '../../domain/families.ts';
-import { DRINK_LABELS, EXTRACTION_LABELS, label, MILK_LABELS, STRENGTH_LABELS } from '../../domain/labels.ts';
+import {
+  DRINK_LABELS,
+  EXTRACTION_LABELS,
+  label,
+  labelOrOther,
+  MILK_LABELS,
+  STRENGTH_LABELS,
+} from '../../domain/labels.ts';
 import { showRating } from '../../domain/rating.ts';
 import {
   showDose,
@@ -185,7 +192,7 @@ async function saveCup(c: Context<AppEnv>, cup: CupDetail | null) {
     await c.var.db.updateTable('bags').set({ openedOn: d.drankOn }).where('id', '=', ctx.bag.id).execute();
   }
   const back = cup ? safeBack(String(values.back ?? `/cups/${id}`)) : ctx.back;
-  return goTo(c, withToast(back, cup ? 'cup-updated' : 'cup-saved'));
+  return goTo(c, withToast(back, cup ? 'cup-updated' : 'cup-saved', `/cups/${id}`));
 }
 
 cupRoutes.post('/cups', (c) => saveCup(c, null));
@@ -199,6 +206,7 @@ export async function cupPage(c: Context<AppEnv>, cup: CupDetail) {
   const title = cupTitle({
     kind: cup.kind,
     drink: cup.drink,
+    drinkOther: cup.drinkOther,
     brewerName: cup.brewerName,
     doseDg: cup.doseDg,
     waterDg: cup.waterDg,
@@ -305,8 +313,13 @@ export async function cupPage(c: Context<AppEnv>, cup: CupDetail) {
                 cup.tempDc === null ? null : `${showTemperature(cup.tempDc, unit)} ${tempSymbol(unit)}`,
               ],
               ['Technique', cup.technique],
-              ['Drink', cup.drink && cup.drink !== 'filter' ? label(DRINK_LABELS, cup.drink) : null],
-              ['Milk', label(MILK_LABELS, cup.milk)],
+              [
+                'Drink',
+                cup.drink && cup.drink !== 'filter'
+                  ? labelOrOther(DRINK_LABELS, cup.drink, cup.drinkOther)
+                  : null,
+              ],
+              ['Milk', labelOrOther(MILK_LABELS, cup.milk, cup.milkOther)],
               ['Iced', cup.isIced ? 'Yes' : null],
               [
                 'Price',

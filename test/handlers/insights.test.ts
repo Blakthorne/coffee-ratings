@@ -67,4 +67,26 @@ describe('insights', () => {
     expect(origin).toContain('Colombia');
     expect(origin).toMatch(/Average <\/span>9\.0/);
   });
+
+  it('groups a process on Other by the name typed for it', async () => {
+    const { request, sqlite } = await testApp();
+    sqlite.exec(`
+      insert into roasters (id, name) values (1, 'R');
+      insert into coffees (id, roaster_id, name, process, process_other, verdict_rating) values
+        (1, 1, 'Lactic one', 'other', 'Lactic', 18), (2, 1, 'Lactic two', 'other', 'Lactic', 16),
+        (3, 1, 'Mystery', 'other', null, 12);
+      insert into bags (id, coffee_id) values (1, 1), (2, 2), (3, 3);
+      insert into brewers (id, name, family) values (1, 'V60', 'pour_over');
+      insert into cups (kind, drank_on, coffee_id, bag_id, brewer_id, family, rating) values
+        ('home', '2026-12-01', 1, 1, 1, 'pour_over', 18), ('home', '2026-12-02', 1, 1, 1, 'pour_over', 18),
+        ('home', '2026-12-03', 2, 2, 1, 'pour_over', 16), ('home', '2026-12-04', 3, 3, 1, 'pour_over', 12),
+        ('home', '2026-12-05', 3, 3, 1, 'pour_over', 12), ('home', '2026-12-06', 3, 3, 1, 'pour_over', 12);`);
+    const page = await html(await request('/insights'));
+    const process = section(page, 'By process');
+    expect(process).toContain('href="/coffees?q=Lactic"');
+    expect(process).toContain('3 cups');
+    expect(process).toMatch(/Average <\/span>8\.5/);
+    expect(process).toContain('>Other<');
+    expect(section(page, 'Your favorites')).toContain('R · Lactic');
+  });
 });

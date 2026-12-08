@@ -14,12 +14,13 @@
   );
 
   // ---------- the toast's key leaves the address ----------
-  // After a save the page arrives as ?done=cup-saved so it can show its toast; a reload
-  // must not show it again.
+  // After a save the page arrives as ?done=cup-saved (and &saved=/cups/42, the row to
+  // light) so it can show its toast; a reload must not show it again.
   const dropToastKey = () => {
     const url = new URL(window.location.href);
-    if (!url.searchParams.has('done')) return;
+    if (!url.searchParams.has('done') && !url.searchParams.has('saved')) return;
     url.searchParams.delete('done');
+    url.searchParams.delete('saved');
     window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
   };
 
@@ -37,12 +38,13 @@
   };
 
   // ---------- rows that apply to one choice only ----------
-  // <div data-show-if="name=value"> shows only while that choice is made in its form.
+  // <div data-show-if="name=value"> shows only while that choice is made in its form: the
+  // checked radio of that name, or the select of that name, has that value.
   const applyShowIf = (root) => {
     root.querySelectorAll('[data-show-if]').forEach((el) => {
       const [name, value] = el.dataset.showIf.split('=');
       const form = el.closest('form');
-      const chosen = form?.querySelector(`[name="${name}"]:checked`);
+      const chosen = form?.querySelector(`select[name="${name}"], [name="${name}"]:checked`);
       if (chosen) el.hidden = chosen.value !== value;
     });
   };

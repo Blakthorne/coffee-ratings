@@ -11,7 +11,7 @@ import { formatDay } from '../time/time.ts';
 import { assetUrl, tokenValue } from './assets.ts';
 import { PostForm, SaveBar } from './fields.tsx';
 import { Icon, Sheet, SheetCancel, SheetRow, Toast } from './kit.tsx';
-import { toastFor } from './toasts.ts';
+import { savedPath, toastFor } from './toasts.ts';
 
 export type Tab = 'home' | 'coffees' | 'places' | 'insights';
 
@@ -67,11 +67,20 @@ export function Document(props: { title: string; children?: Child }) {
           <link rel="stylesheet" href={assetUrl('/assets/tokens.css')} />
           <link rel="stylesheet" href={assetUrl('/assets/components.css')} />
           <link rel="stylesheet" href={assetUrl('/assets/app.css')} />
+          {/* Not deferred: it must be listening before the page's first render to say how
+              this page and the last one relate (see design/foundations/motion.md). */}
+          <script src={assetUrl('/assets/transitions.js')} />
+          {/* Holds the first render until the whole page is read, so the tab bar at its end
+              is there when the browser moves from the last page to this one. */}
+          <link rel="expect" href="#kx-page-end" blocking="render" />
           <script src={assetUrl('/assets/htmx.min.js')} defer />
           <script src={assetUrl('/assets/components.js')} defer />
           <script src={assetUrl('/assets/app.js')} defer />
         </head>
-        <body>{props.children}</body>
+        <body>
+          {props.children}
+          <span id="kx-page-end" hidden />
+        </body>
       </html>
     </>
   );
@@ -80,6 +89,7 @@ export function Document(props: { title: string; children?: Child }) {
 function TabBar(props: { tab?: Tab | undefined; logHref?: string | undefined }) {
   const tab = (id: Tab, href: string, label: string, icon: 'home' | 'coffees' | 'places' | 'insights') => (
     <a class="kx-tabbar__tab" href={href} aria-current={props.tab === id ? 'page' : undefined}>
+      {props.tab === id && <span class="kx-tabbar__marker" aria-hidden="true" />}
       <Icon name={icon} size="lg" />
       {label}
     </a>
@@ -141,7 +151,7 @@ export function bagLine(
 /** Renders a whole page. `content` is the header and the body of the page column. */
 export async function renderPage(c: Context<AppEnv>, opts: PageOptions, content: Child, status = 200) {
   const message = toastFor(c.req.query('done'));
-  const toast = message ? <Toast>{message}</Toast> : null;
+  const toast = message ? <Toast saved={savedPath(c.req.query('saved'))}>{message}</Toast> : null;
   let column: Child;
   if (opts.bar === 'save' && opts.form) {
     column = (

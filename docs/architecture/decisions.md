@@ -86,3 +86,13 @@ Approved as built: the app icon (the label's rule and diamond), the When group o
 ## 2026-12-07 — The other homelab service keeps its proxy
 
 The plan put Caddy in front of the other homelab service. It already had a working proxy with a plain configuration, so it keeps it, and only the certificate changes: a cron script issues it from the service's own name-constrained intermediate instead of self-signing it (200-day certificates renewed twice a year; the previous one is put back if the proxy refuses the new one). It is trusted wherever the root is, with nothing new to run and no handover of ports. The old self-signing script stays on the server for going back.
+
+## 2026-12-07 — Moving between screens, a lit cup, and names for Other
+
+David asked for smoother moves between screens and saves, a better-sitting Log button, free text when a list's Other is chosen, and Process stacked like Country. He chose from rendered options; the design spec records the result as version 1.2.0.
+
+- **Moves are cross-document view transitions**, not a single-page app. Every page is still its own address and its own load; the browser keeps the old page up until the new one is ready, so nothing blinks. `components.css` holds the motion, and `public/transitions.js` (loaded in the head, not deferred, so it is listening before the first render) marks how the two pages relate: a form rising or dropping away, a page deeper or back up, otherwise a fade through. It tells deeper from back by each page's Back link, so it needs no list of routes. A `rel="expect"` link holds the first render until the page is read to its end, so the tab bar is in the new picture. Both phones' browsers (Safari 18.2+ and Chrome 126+) run them; any other browser loads pages as before.
+- **The tab marker is an element** (`kx-tabbar__marker`, in the current tab only), so the transition can glide it to the new tab.
+- **A saved cup's row is lit** while its toast shows. The redirect carries `&saved=/cups/42` beside `done`; the toast passes it on and `components.js` lights the matching row. Only cups do this, as approved; `app.js` drops the key from the address with `done`.
+- **Other takes a name.** New nullable columns `coffees.process_other`, `cups.drink_other`, `cups.milk_other`, `recipes.drink_other` and `recipes.milk_other`, each refused by a CHECK unless its list is on `other`, so the typed name can never outlive the choice. A separate column, not `process_detail`, because details ("72-hour") belong to any process.
+- **Lists follow their neighbors**: stacked among text fields, in a row among steppers. Process, Roast and Roasted for on the coffee forms now stack; Grinder, Drink and Milk on the cup and recipe forms stay in rows.

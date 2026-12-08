@@ -30,12 +30,13 @@ sh design/check.sh
 | `audit.mjs` | No raw colors, no primitive tokens, and every control declares its cursor |
 
 ## Versioning
-The spec has one version number, kept here. **Current: 1.1.0**
+The spec has one version number, kept here. **Current: 1.2.0**
 
 - **Major**: a principle, the palette or a typeface changes, or a component is removed.
 - **Minor**: a component, a token or a pattern is added.
 - **Patch**: a fix that changes nothing you would see.
 
 ## Changelog
+- 2026-12-07 — 1.2.0 — Approved by David from rendered options: moving between screens (the tab bar holds still and its marker glides, tabs fade through, deeper pages slide in from the right, forms rise and drop away); a saved cup's row is lit while its toast shows; the Log word sits `space.xs` below the disc in the tabs' color; a list stacks among text fields and stays in a row among steppers; Other on a list takes a name. The tab marker is now an element (`kx-tabbar__marker`) so it can glide.
 - 2026-12-06 — 1.1.0 — Approved by David after the build: filter chips on the Coffees list, the cup form's More flavors field, and the When group on a cup's edit page. The app icon is the Coffee label's rule and diamond in its frame.
 - 2026-12-06 — 1.0.0 — First complete spec: principles, tokens, foundations, 26 components, patterns, voice and accessibility.

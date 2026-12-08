@@ -2,7 +2,7 @@
 name: List row
 purpose: One item in a list, such as a coffee, a cup or a place.
 variants: [link, static]
-states: [default, hover, focus, pressed]
+states: [default, hover, focus, pressed, lit]
 sizes: [md]
 tokens:
   title: color.text.primary
@@ -12,6 +12,7 @@ tokens:
   end: color.text.secondary
   hover-wash: color.action.hover-wash
   pressed-wash: color.action.pressed-wash
+  lit-wash: color.state.modified-bg
   height: size.row-min
   gutter: space.md
 relationships:
@@ -36,6 +37,7 @@ For every list in the app: coffees, recent cups, bags, places, recipes.
 - A row is at least `size.row-min` tall and grows when its title wraps.
 - The whole row is one link. Hover and press wash it from edge to edge.
 - The second line stays on one line and ends in an ellipsis when it is too long.
+- **Lit**: the row of a cup you just saved is washed with `color.state.modified-bg` while the Toast that confirms it shows, then fades back. It marks where the cup went; the toast says that it was saved.
 
 ## Accessibility
 - The row is a single `a` element, so its name is the title, the second line and the rating read together.
@@ -56,10 +58,10 @@ For every list in the app: coffees, recent cups, bags, places, recipes.
 
 ```html render
 <div class="kx-demo kx-demo--phone">
-  <p class="kx-demo__note">Recent cups, and a static row</p>
+  <p class="kx-demo__note">Recent cups, the first just saved, and a static row</p>
   <div class="kx-stack">
     <ul class="kx-card kx-rows">
-      <li><a class="kx-row" href="#c-23-list-row"><span class="kx-row__main"><span class="kx-row__title">V60 &middot; 18 g to 290 g</span><span class="kx-row__sub">Yesterday &middot; Hambela Natural</span></span><span class="kx-figure"><span class="kx-vh">Rating </span>9.0</span></a></li>
+      <li><a class="kx-row" href="#c-23-list-row" data-lit><span class="kx-row__main"><span class="kx-row__title">V60 &middot; 18 g to 290 g</span><span class="kx-row__sub">Yesterday &middot; Hambela Natural</span></span><span class="kx-figure"><span class="kx-vh">Rating </span>9.0</span></a></li>
       <li><a class="kx-row" href="#c-23-list-row"><span class="kx-row__main"><span class="kx-row__title">Cortado</span><span class="kx-row__sub">Friday &middot; Corner Counter</span></span><span class="kx-figure"><span class="kx-vh">Rating </span>7.0</span></a></li>
     </ul>
     <div class="kx-card kx-rows">

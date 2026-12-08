@@ -13,6 +13,7 @@ import {
   ErrorSummary,
   emptyForm,
   type FormState,
+  OtherField,
   SelectField,
   StepperField,
   Switch,
@@ -26,11 +27,13 @@ import {
   duration,
   grams,
   oneOf,
+  otherName,
   readForm,
   requiredText,
   temperature,
   text,
   waterGrams,
+  withoutStrayOthers,
 } from '../../ui/form.ts';
 import { isUniqueError, paramId, queryId } from '../../ui/http.ts';
 import { BlankLabel, DeleteSheet, Group, Header, Row, RowEndIcon, Rows } from '../../ui/kit.tsx';
@@ -74,6 +77,7 @@ recipeRoutes.get('/recipes', async (c) => {
                   sub={cupTitle({
                     kind: 'home',
                     drink: r.drink,
+                    drinkOther: r.drinkOther,
                     brewerName: r.brewerName ?? FAMILY_LABELS[r.family as Family] ?? null,
                     doseDg: r.doseDg,
                     waterDg: r.waterDg,
@@ -289,6 +293,9 @@ function page(c: Context<AppEnv>, ctx: RecipeCtx, form: FormState, status = 200)
                 row
               />
             )}
+            {has('drink') && (
+              <OtherField form={form} list="drink" label="Which drink?" placeholder="Gibraltar, cortadito" />
+            )}
             {has('milk') && (
               <SelectField
                 form={form}
@@ -298,6 +305,9 @@ function page(c: Context<AppEnv>, ctx: RecipeCtx, form: FormState, status = 200)
                 blank="None"
                 row
               />
+            )}
+            {has('milk') && (
+              <OtherField form={form} list="milk" label="Which milk?" placeholder="Coconut, macadamia" />
             )}
             {has('iced') && <Switch form={form} name="iced" label="Iced" />}
             {has('technique') && <TextField form={form} name="technique" label="Technique" maxlength={200} />}
@@ -335,7 +345,9 @@ function schema(family: Family, unit: 'C' | 'F') {
     temp: temperature(unit),
     technique: text({ max: 200 }),
     drink: oneOf(Object.keys(DRINK_LABELS)),
+    drink_other: otherName(),
     milk: oneOf(Object.keys(MILK_LABELS)),
+    milk_other: otherName(),
     iced: checkbox(),
     notes: text({ max: 2000 }),
   });
@@ -343,7 +355,10 @@ function schema(family: Family, unit: 'C' | 'F') {
 
 async function save(c: Context<AppEnv>, ctx: RecipeCtx) {
   const values = await readForm(c);
-  const parsed = check(schema(ctx.family, c.var.settings.temperatureUnit), values);
+  const parsed = check(
+    schema(ctx.family, c.var.settings.temperatureUnit),
+    withoutStrayOthers(values, ['drink', 'milk']),
+  );
   const errors: Record<string, string> = parsed.ok ? {} : { ...(parsed.errors as Record<string, string>) };
   const d = parsed.ok ? parsed.data : null;
   const has = (f: Parameters<typeof hasField>[1]) => hasField(ctx.family, f);
@@ -368,7 +383,9 @@ async function save(c: Context<AppEnv>, ctx: RecipeCtx) {
     tempDc: has('temp') ? d.temp : null,
     technique: has('technique') ? d.technique : null,
     drink: has('drink') ? d.drink : null,
+    drinkOther: has('drink') ? d.drink_other : null,
     milk: has('milk') ? d.milk : null,
+    milkOther: has('milk') ? d.milk_other : null,
     isIced: has('iced') && d.iced ? 1 : 0,
     notes: d.notes,
   };

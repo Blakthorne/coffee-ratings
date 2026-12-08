@@ -16,8 +16,8 @@ test('the first cup at a new café', async ({ page }) => {
     .click();
   await expect(page.getByRole('heading', { name: 'Log a café cup' })).toBeVisible();
   await page.getByRole('textbox', { name: /new place|^Place/ }).fill(place());
-  await page.getByLabel('Drink').selectOption('cortado');
-  await page.getByLabel('Milk').selectOption('oat');
+  await page.getByLabel('Drink', { exact: true }).selectOption('cortado');
+  await page.getByLabel('Milk', { exact: true }).selectOption('oat');
   await checkPage(page);
   await page.getByRole('button', { name: 'Save cup' }).click();
   await expect(page.getByText('Saved. Enjoy the cup!')).toBeVisible();
@@ -38,7 +38,7 @@ test('a café cup in four taps from recent places', async ({ page }) => {
       .click(),
   );
   await expect(page.getByRole('button', { name: new RegExp(`Place.*${place()}`) })).toBeVisible();
-  await expect(page.getByLabel('Drink')).toHaveValue('cortado');
+  await expect(page.getByLabel('Drink', { exact: true })).toHaveValue('cortado');
   await tap(() => page.getByRole('radio', { name: '8', exact: true }).check());
   await tap(() => page.getByRole('button', { name: 'Save cup' }).click());
   await expect(page.getByText('Saved. Enjoy the cup!')).toBeVisible();

@@ -146,3 +146,15 @@ export function isCountry(code: string): boolean {
 export function label(map: Record<string, string>, code: string | null | undefined): string | null {
   return code ? (map[code] ?? code) : null;
 }
+
+/**
+ * The words for a choice from a list that has Other (a process, a drink, a milk): the
+ * name typed for Other when there is one, so a cup reads "Cortadito", not "Something else".
+ */
+export function labelOrOther(
+  map: Record<string, string>,
+  code: string | null | undefined,
+  other: string | null | undefined,
+): string | null {
+  return code === 'other' && other ? other : label(map, code);
+}
