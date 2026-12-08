@@ -50,8 +50,9 @@ pass "$checked photos decrypt to their own hash"
 
 rm -f "$work/data/counts.tsv" "$work/data/photos.tsv"
 chmod -R a+rwX "$work/data"
-docker run -d --name dialed-restore-check -p 127.0.0.1:3999:3000 -v "$work/data:/data" "$image" >/dev/null
-for _ in $(seq 1 30); do
+# Releases are built for the server's platform only; an Apple Silicon Mac runs them emulated.
+docker run -d --platform linux/amd64 --name dialed-restore-check -p 127.0.0.1:3999:3000 -v "$work/data:/data" "$image" >/dev/null
+for _ in $(seq 1 60); do
   if curl -fs http://127.0.0.1:3999/health >/dev/null; then pass "the app starts on the restored data"; echo "Restore drill passed."; exit 0; fi
   sleep 1
 done
