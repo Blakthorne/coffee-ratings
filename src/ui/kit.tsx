@@ -179,9 +179,10 @@ export function Banner(props: {
   );
 }
 
-export function Toast(props: { children?: Child }) {
+/** `saved` is the address of what was just saved; its row on the page is lit while the toast shows. */
+export function Toast(props: { children?: Child; saved?: string | undefined }) {
   return (
-    <div class="kx-toast" role="status">
+    <div class="kx-toast" role="status" data-saved={props.saved}>
       <Icon name="check" />
       {props.children}
     </div>

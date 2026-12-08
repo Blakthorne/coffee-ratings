@@ -185,7 +185,7 @@ async function saveCup(c: Context<AppEnv>, cup: CupDetail | null) {
     await c.var.db.updateTable('bags').set({ openedOn: d.drankOn }).where('id', '=', ctx.bag.id).execute();
   }
   const back = cup ? safeBack(String(values.back ?? `/cups/${id}`)) : ctx.back;
-  return goTo(c, withToast(back, cup ? 'cup-updated' : 'cup-saved'));
+  return goTo(c, withToast(back, cup ? 'cup-updated' : 'cup-saved', `/cups/${id}`));
 }
 
 cupRoutes.post('/cups', (c) => saveCup(c, null));

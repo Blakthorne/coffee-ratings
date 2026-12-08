@@ -450,6 +450,10 @@
   font-family: var(--font-body); font-size: var(--font-size-row); line-height: var(--line-height-snug); }
 a.kx-row, button.kx-row { width: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-instant) cubic-bezier(var(--easing-standard)); }
+/* Just saved: while the toast that confirms it shows, the saved thing's row is softly lit,
+   so you see where it went. components.js lights it and lets it go with the toast. */
+.kx-row[data-lit] { background: var(--color-state-modified-bg);
+  transition-duration: var(--duration-base); }
 a.kx-row:hover, button.kx-row:hover { background: var(--color-action-hover-wash); }
 a.kx-row:active, button.kx-row:active { background: var(--color-action-pressed-wash); }
 .kx-row__main { display: grid; gap: var(--space-3xs); min-width: 0; }
@@ -534,6 +538,8 @@ a.kx-row:active, button.kx-row:active { background: var(--color-action-pressed-w
   font-variant-numeric: lining-nums tabular-nums; }
 a.kx-history__row { cursor: pointer; -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-instant) cubic-bezier(var(--easing-standard)); }
+/* lit like a list row while the toast for a cup just saved shows */
+.kx-history__row[data-lit] { background: var(--color-state-modified-bg); transition-duration: var(--duration-base); }
 a.kx-history__row:hover { background: var(--color-action-hover-wash); }
 a.kx-history__row:active { background: var(--color-action-pressed-wash); }
 a.kx-history__row:focus-visible { outline-offset: calc(var(--border-width-focus) * -1); }

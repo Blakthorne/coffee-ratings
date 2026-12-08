@@ -11,7 +11,7 @@ import { formatDay } from '../time/time.ts';
 import { assetUrl, tokenValue } from './assets.ts';
 import { PostForm, SaveBar } from './fields.tsx';
 import { Icon, Sheet, SheetCancel, SheetRow, Toast } from './kit.tsx';
-import { toastFor } from './toasts.ts';
+import { savedPath, toastFor } from './toasts.ts';
 
 export type Tab = 'home' | 'coffees' | 'places' | 'insights';
 
@@ -151,7 +151,7 @@ export function bagLine(
 /** Renders a whole page. `content` is the header and the body of the page column. */
 export async function renderPage(c: Context<AppEnv>, opts: PageOptions, content: Child, status = 200) {
   const message = toastFor(c.req.query('done'));
-  const toast = message ? <Toast>{message}</Toast> : null;
+  const toast = message ? <Toast saved={savedPath(c.req.query('saved'))}>{message}</Toast> : null;
   let column: Child;
   if (opts.bar === 'save' && opts.form) {
     column = (

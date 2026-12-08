@@ -1,6 +1,8 @@
 // What the toast says after a form is saved. The redirect carries a short key
 // (?done=cup-saved) and the page it lands on shows the toast; app.js then drops the key
-// from the address so a reload does not repeat it.
+// from the address so a reload does not repeat it. It may also carry the address of what
+// was saved (&saved=/cups/42): if that thing has a row on the page, the row is lit while
+// the toast shows.
 const TOASTS: Record<string, string> = {
   'cup-saved': 'Saved. Enjoy the cup!',
   'cup-updated': 'Cup updated.',
@@ -30,6 +32,12 @@ export function toastFor(key: string | undefined): string | null {
   return key ? (TOASTS[key] ?? null) : null;
 }
 
-export function withToast(url: string, key: keyof typeof TOASTS | string): string {
-  return `${url}${url.includes('?') ? '&' : '?'}done=${encodeURIComponent(key)}`;
+export function withToast(url: string, key: keyof typeof TOASTS | string, saved?: string): string {
+  const done = `${url}${url.includes('?') ? '&' : '?'}done=${encodeURIComponent(key)}`;
+  return saved ? `${done}&saved=${encodeURIComponent(saved)}` : done;
+}
+
+/** The saved thing's address from ?saved=, only in the one shape a row links to: /cups/42. */
+export function savedPath(raw: string | undefined): string | undefined {
+  return raw && /^\/[a-z]+\/\d{1,12}$/.test(raw) ? raw : undefined;
 }

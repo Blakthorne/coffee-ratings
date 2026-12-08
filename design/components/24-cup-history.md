@@ -2,7 +2,7 @@
 name: Cup history
 purpose: Every cup of one coffee in aligned columns, so the grind that worked is easy to find.
 variants: [four columns, three columns]
-states: [default, hover, focus, pressed, best cup, not rated]
+states: [default, hover, focus, pressed, best cup, not rated, lit]
 sizes: [md]
 tokens:
   surface: color.surface.card
@@ -18,6 +18,7 @@ tokens:
   marker-width: border-width.marker
   divider: color.border.subtle
   hover-wash: color.action.hover-wash
+  lit-wash: color.state.modified-bg
   pressed-wash: color.action.pressed-wash
 relationships:
   - "Sits on a coffee's page under the Coffee label."
@@ -47,6 +48,7 @@ On a coffee's page, to answer "what did I use last time, and what worked best?"
 - `--kx-history-cols` sets the number of recipe columns. Pour-over and immersion use grind, dose, water, time. Espresso uses grind, dose, yield, time.
 - Numbers are tabular, so a column reads straight down.
 - Each row is a link to its cup, washed edge to edge on hover and press.
+- **Lit**: the row of a cup you just saved is washed with `color.state.modified-bg` while its Toast shows, as a List row is.
 
 ## Accessibility
 - It is a list of links, not a table: each row is read as one sentence, with a hidden label before every number ("Grind 0.8.1, Dose 18.0").

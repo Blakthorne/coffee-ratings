@@ -55,10 +55,27 @@ describe('the cup form', () => {
     expect(page).not.toContain('Picked up from');
   });
 
+  it("lights the saved cup's row on the page it lands on, and nothing from elsewhere", async () => {
+    const { post, request } = await setup();
+    await post('/cups', pourOver);
+    const home = await html(await request('/?done=cup-saved&saved=%2Fcups%2F1'));
+    expect(home).toContain('data-saved="/cups/1"');
+    expect(home).toContain('href="/cups/1"');
+    // only a row's own address is passed on: nothing off the site, nothing odd
+    for (const saved of [
+      'https%3A%2F%2Fevil.example%2Fcups%2F1',
+      '%2F%2Fevil.example%2F1',
+      '%2Fcups%2F1%22%3E',
+    ]) {
+      expect(await html(await request(`/?done=cup-saved&saved=${saved}`))).not.toContain('data-saved');
+    }
+  });
+
   it('saves a pour-over cup in whole numbers, then lands where it started', async () => {
     const { post, db } = await setup();
     const res = await post('/cups', pourOver);
-    expect(res.headers.get('Location')).toBe('/?done=cup-saved');
+    // the saved cup's address rides along, so its row on Home is lit while the toast shows
+    expect(res.headers.get('Location')).toBe('/?done=cup-saved&saved=%2Fcups%2F1');
     const cup = await db.selectFrom('cups').selectAll().executeTakeFirstOrThrow();
     expect(cup).toMatchObject({
       kind: 'home',
@@ -220,7 +237,7 @@ describe('a coffee and its cups', () => {
     expect(again).toContain('Picked up from your cup on Dec 6.');
 
     const edited = await post('/cups/1', { ...pourOver, rating: '8', rating_half: '1', back: '/cups/1' });
-    expect(edited.headers.get('Location')).toBe('/cups/1?done=cup-updated');
+    expect(edited.headers.get('Location')).toBe('/cups/1?done=cup-updated&saved=%2Fcups%2F1');
     expect((await db.selectFrom('cups').select('rating').executeTakeFirstOrThrow()).rating).toBe(17);
 
     const del = await post('/cups/1/delete', {});

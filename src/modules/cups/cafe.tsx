@@ -370,7 +370,7 @@ async function saveCafeCup(c: Context<AppEnv>, cup: CupDetail | null) {
       .execute();
   }
   await syncPhotos(db, c.var.config.photosDir, { cupId: id }, many(values, 'photo'));
-  return goTo(c, withToast(back, cup ? 'cup-updated' : 'cup-saved'));
+  return goTo(c, withToast(back, cup ? 'cup-updated' : 'cup-saved', `/cups/${id}`));
 }
 
 export const cafeCups = { newCafeCup, editCafeCup, saveCafeCup };

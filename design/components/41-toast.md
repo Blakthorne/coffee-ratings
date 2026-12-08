@@ -38,6 +38,7 @@ A raised pill near the bottom of the screen: a green check, a short line, and op
 - It waits while the pointer is over it or the keyboard focus is inside it.
 - It sits above whichever bar the page ends in, so it never covers the Log button or Save.
 - A new toast replaces one that is still showing.
+- After a cup is saved, its row on the page you land on (Recent cups, a Cup history) is lit with `color.state.modified-bg` for as long as the toast shows, so you see where it went. The server passes the cup's address as the toast's `data-saved`.
 
 ## Accessibility
 - `role="status"`, so the line is read out without moving focus.

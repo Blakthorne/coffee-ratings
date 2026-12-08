@@ -14,12 +14,13 @@
   );
 
   // ---------- the toast's key leaves the address ----------
-  // After a save the page arrives as ?done=cup-saved so it can show its toast; a reload
-  // must not show it again.
+  // After a save the page arrives as ?done=cup-saved (and &saved=/cups/42, the row to
+  // light) so it can show its toast; a reload must not show it again.
   const dropToastKey = () => {
     const url = new URL(window.location.href);
-    if (!url.searchParams.has('done')) return;
+    if (!url.searchParams.has('done') && !url.searchParams.has('saved')) return;
     url.searchParams.delete('done');
+    url.searchParams.delete('saved');
     window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
   };
 
