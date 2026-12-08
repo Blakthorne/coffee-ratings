@@ -19,7 +19,7 @@ test('finishing a bag asks for a verdict', async ({ page }) => {
   await page.getByLabel('Roaster', { exact: true }).fill('North Lantern Roasters');
   await page.getByLabel('Coffee', { exact: true }).fill(name());
   await page.getByLabel('Country').selectOption('KE');
-  await page.getByLabel('Process').selectOption('washed');
+  await page.getByLabel('Process', { exact: true }).selectOption('washed');
   await page.getByRole('button', { name: 'Save coffee' }).click();
   await expect(page.getByText('Coffee added.')).toBeVisible();
 

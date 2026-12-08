@@ -1,7 +1,8 @@
 // Insights: what you like, from the cups. Coffee traits (origin, process, variety, roast,
 // roaster) count each coffee once, by its verdict or else its home-cup average, so the
 // coffees brewed most do not drown out the rest. Brew family and flavor count per cup.
-// A group covering fewer than three cups is left out (docs/domain.md).
+// A group covering fewer than three cups is left out (docs/domain.md). A coffee whose
+// process is Other counts under the name typed for it, when it has one.
 import { Hono } from 'hono';
 import { sql } from 'kysely';
 import type { Db } from '../../db/client.ts';
@@ -10,6 +11,7 @@ import {
   countryName,
   FAMILY_LABELS,
   label,
+  labelOrOther,
   PROCESS_LABELS,
   ROAST_LEVEL_LABELS,
 } from '../../domain/labels.ts';
@@ -25,7 +27,7 @@ type Bar = { key: string; avg: number; cups: number };
 
 const COFFEE_FIGURES = sql`
   with fig as (
-    select c.id, c.country, c.process, c.roast_level, c.roaster_id,
+    select c.id, c.country, coalesce(c.process_other, c.process) as process, c.roast_level, c.roaster_id,
       coalesce(c.verdict_rating,
         (select avg(u.rating) from cups u where u.coffee_id = c.id and u.kind = 'home' and u.rating is not null)) as fig,
       (select count(*) from cups u where u.coffee_id = c.id and u.rating is not null) as cups
@@ -84,13 +86,14 @@ type Favorite = {
   roasterName: string;
   country: string | null;
   process: string | null;
+  processOther: string | null;
   fig: number;
 };
 
 async function favorites(db: Db): Promise<Favorite[]> {
   const r = await sql<Favorite>`
     ${COFFEE_FIGURES}
-    select c.id, c.name, r.name as roaster_name, c.country, c.process, fig.fig
+    select c.id, c.name, r.name as roaster_name, c.country, c.process, c.process_other, fig.fig
     from fig join coffees c on c.id = fig.id join roasters r on r.id = c.roaster_id
     where fig.fig is not null and fig.cups >= 1
     order by fig.fig desc, fig.cups desc limit 5`.execute(db);
@@ -196,7 +199,11 @@ insightRoutes.get('/insights', async (c) => {
                     <Row
                       href={`/coffees/${f.id}`}
                       title={f.name}
-                      sub={[f.roasterName, countryName(f.country), label(PROCESS_LABELS, f.process)]
+                      sub={[
+                        f.roasterName,
+                        countryName(f.country),
+                        labelOrOther(PROCESS_LABELS, f.process, f.processOther),
+                      ]
                         .filter(Boolean)
                         .join(' · ')}
                       end={<Figure value={showAverage(f.fig)} />}

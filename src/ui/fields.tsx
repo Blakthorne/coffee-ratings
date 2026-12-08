@@ -83,11 +83,18 @@ export function TextField(
     size?: number;
     maxlength?: number;
     autofocus?: boolean;
+    /** "name=value": the field shows only while that choice is made (public/app.js). */
+    showIf?: string;
   },
 ) {
   const error = props.form.errors[props.name];
+  const [showName = '', showValue] = props.showIf?.split('=') ?? [];
   return (
-    <div class={props.row ? 'kx-field kx-field--row' : 'kx-field'}>
+    <div
+      class={props.row ? 'kx-field kx-field--row' : 'kx-field'}
+      data-show-if={props.showIf}
+      hidden={props.showIf ? one(props.form.values, showName) !== showValue : undefined}
+    >
       <Label name={props.name} label={props.label} small={props.small} srSuffix={props.srSuffix} />
       <input
         class="kx-input"
@@ -111,6 +118,24 @@ export function TextField(
       <Hint name={props.name} hint={props.hint} />
       <FieldError name={props.name} error={error} />
     </div>
+  );
+}
+
+/**
+ * The name typed for Other, directly under a list that has it (a process, a drink, a
+ * milk). Stacked, and shown only while the list is on Other. Sends `<list>_other`.
+ */
+export function OtherField(props: { form: FormState; list: string; label: string; placeholder: string }) {
+  return (
+    <TextField
+      form={props.form}
+      name={`${props.list}_other`}
+      label={props.label}
+      placeholder={props.placeholder}
+      words
+      maxlength={80}
+      showIf={`${props.list}=other`}
+    />
   );
 }
 

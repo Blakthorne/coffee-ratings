@@ -38,12 +38,13 @@
   };
 
   // ---------- rows that apply to one choice only ----------
-  // <div data-show-if="name=value"> shows only while that choice is made in its form.
+  // <div data-show-if="name=value"> shows only while that choice is made in its form: the
+  // checked radio of that name, or the select of that name, has that value.
   const applyShowIf = (root) => {
     root.querySelectorAll('[data-show-if]').forEach((el) => {
       const [name, value] = el.dataset.showIf.split('=');
       const form = el.closest('form');
-      const chosen = form?.querySelector(`[name="${name}"]:checked`);
+      const chosen = form?.querySelector(`select[name="${name}"], [name="${name}"]:checked`);
       if (chosen) el.hidden = chosen.value !== value;
     });
   };

@@ -62,6 +62,7 @@ export interface Coffees {
   name: string;
   process: string | null;
   processDetail: string | null;
+  processOther: string | null;
   producer: string | null;
   region: string | null;
   roasterId: number;
@@ -100,6 +101,7 @@ export interface Cups {
   drankOn: string;
   drankTime: string | null;
   drink: string | null;
+  drinkOther: string | null;
   extraction: string | null;
   family: string | null;
   grinderId: number | null;
@@ -109,6 +111,7 @@ export interface Cups {
   isIced: Generated<number>;
   kind: string;
   milk: string | null;
+  milkOther: string | null;
   nextTime: string | null;
   notes: string | null;
   placeId: number | null;
@@ -194,6 +197,7 @@ export interface Recipes {
   createdAt: Generated<string>;
   doseDg: number | null;
   drink: string | null;
+  drinkOther: string | null;
   family: string;
   grinderId: number | null;
   grindText: string | null;
@@ -201,6 +205,7 @@ export interface Recipes {
   isArchived: Generated<number>;
   isIced: Generated<number>;
   milk: string | null;
+  milkOther: string | null;
   name: string;
   notes: string | null;
   technique: string | null;

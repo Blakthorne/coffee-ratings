@@ -36,6 +36,8 @@ donts:
 
 ## Behavior
 - A select is as wide as its field. In a row field it is as wide as its longest option.
+- A select stacks, label above, when the fields around it are stacked text fields. It sits in a row only among other rows, such as steppers and switches.
+- **Other, with a name.** When a list has an Other (or "Something else") choice and nothing on the list fits, picking it opens a stacked text field right under the select to type what it is: "Which process?", "Which drink?", "Which milk?". The name is kept and shown wherever "Other" would have been. Leaving it empty is fine.
 - A long value in a row is cut with an ellipsis; the label never is.
 - The row is `size.row-min` tall and takes the hover and pressed washes across its whole width.
 
@@ -101,5 +103,26 @@ donts:
     <span class="kx-picker__label">Recipe</span>
     <span class="kx-picker__value"><span>None saved yet</span><span class="kx-icon kx-icon--next" aria-hidden="true"></span></span>
   </button>
+</div>
+```
+
+
+```html render
+<div class="kx-demo kx-demo--phone">
+  <p class="kx-demo__note">Other, with a name</p>
+  <div class="kx-card kx-rows">
+    <div class="kx-field">
+      <label class="kx-field__label" for="ex-pick-country">Country</label>
+      <span class="kx-select"><select class="kx-select__control" id="ex-pick-country" name="ex-pick-country"><option>Not sure</option><option selected>Colombia</option><option>Ethiopia</option><option>Kenya</option></select><span class="kx-icon kx-icon--down" aria-hidden="true"></span></span>
+    </div>
+    <div class="kx-field">
+      <label class="kx-field__label" for="ex-pick-process">Process</label>
+      <span class="kx-select"><select class="kx-select__control" id="ex-pick-process" name="ex-pick-process"><option>Not sure</option><option>Washed</option><option>Natural</option><option>Honey</option><option selected>Other</option></select><span class="kx-icon kx-icon--down" aria-hidden="true"></span></span>
+    </div>
+    <div class="kx-field">
+      <label class="kx-field__label" for="ex-pick-process-other">Which process?</label>
+      <input class="kx-input" id="ex-pick-process-other" name="ex-pick-process-other" value="Lactic" placeholder="Lactic, double fermented" autocapitalize="words" autocorrect="off" spellcheck="false" autocomplete="off">
+    </div>
+  </div>
 </div>
 ```

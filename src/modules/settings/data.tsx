@@ -83,7 +83,9 @@ type CsvCup = {
   timeS: number | null;
   tempDc: number | null;
   drink: string | null;
+  drinkOther: string | null;
   milk: string | null;
+  milkOther: string | null;
   isIced: number;
   rating: number | null;
   extraction: string | null;
@@ -101,7 +103,8 @@ dataRoutes.get('/settings/export.csv', async (c) => {
   const r = await sql<CsvCup>`
     select u.drank_on, u.drank_time, u.kind, coalesce(k.name, u.coffee_text) as coffee, ro.name as roaster,
       p.name as place, br.name as brewer, u.family, g.name as grinder, u.grind_text, u.dose_dg, u.water_dg,
-      u.yield_dg, u.time_s, u.temp_dc, u.drink, u.milk, u.is_iced, u.rating, u.extraction, u.strength,
+      u.yield_dg, u.time_s, u.temp_dc, u.drink, u.drink_other, u.milk, u.milk_other, u.is_iced, u.rating,
+      u.extraction, u.strength,
       (select group_concat(f.name, '; ') from cup_flavors cf join flavors f on f.id = cf.flavor_id where cf.cup_id = u.id) as flavors,
       u.notes, u.next_time, u.price_cents, u.price_currency
     from cups u
@@ -128,7 +131,9 @@ dataRoutes.get('/settings/export.csv', async (c) => {
     'time',
     `temperature (°${unit})`,
     'drink',
+    'drink (other)',
     'milk',
+    'milk (other)',
     'iced',
     'rating',
     'extraction',
@@ -159,7 +164,9 @@ dataRoutes.get('/settings/export.csv', async (c) => {
         u.timeS === null ? null : showDuration(u.timeS),
         u.tempDc === null ? null : showTemperature(u.tempDc, unit),
         u.drink,
+        u.drinkOther,
         u.milk,
+        u.milkOther,
         u.isIced ? 'yes' : '',
         u.rating === null ? null : showRating(u.rating),
         u.extraction,

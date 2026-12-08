@@ -14,7 +14,11 @@ export type RecipeBlock = {
   tempDc: number | null;
   technique: string | null;
   drink: string | null;
+  /** The name typed when the drink is Other. */
+  drinkOther: string | null;
   milk: string | null;
+  /** The name typed when the milk is Other. */
+  milkOther: string | null;
   isIced: number;
 };
 
@@ -41,7 +45,7 @@ export function pickRecipe(opts: {
   }
   const d = FAMILY_DEFAULTS[opts.family];
   return {
-    block: { ...d, technique: null, milk: null, isIced: 0 },
+    block: { ...d, technique: null, drinkOther: null, milk: null, milkOther: null, isIced: 0 },
     source: { kind: 'defaults' },
   };
 }

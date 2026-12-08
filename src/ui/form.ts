@@ -73,6 +73,22 @@ export function requiredText(opts: { max: number; needed: string; tooLong?: stri
   });
 }
 
+/** The name typed when a list (a process, a drink, a milk) is on Other. */
+export function otherName() {
+  return text({ max: 80 });
+}
+
+/**
+ * The values to check, with each `<list>_other` emptied while its list is not on Other.
+ * The field only hides when the list moves off Other, so what was typed there is neither
+ * checked nor saved.
+ */
+export function withoutStrayOthers(values: Values, lists: readonly string[]): Values {
+  const out: Values = { ...values };
+  for (const list of lists) if (first(values[list]) !== 'other') out[`${list}_other`] = '';
+  return out;
+}
+
 export function url() {
   return raw.transform((v, ctx): string | null => {
     const s = first(v);

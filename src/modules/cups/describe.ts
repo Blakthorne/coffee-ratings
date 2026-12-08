@@ -1,17 +1,25 @@
 // How a cup is named in a list: what was in the cup, then when and which coffee.
-import { DRINK_LABELS } from '../../domain/labels.ts';
+import { DRINK_LABELS, labelOrOther } from '../../domain/labels.ts';
 import { showRating } from '../../domain/rating.ts';
 import { showDose, showWater } from '../../domain/units.ts';
 import { formatDay } from '../../time/time.ts';
 import type { CupListItem } from './queries.ts';
 
-/** "V60 · 18 g to 290 g", "Cortado", or "Espresso · 18 g to 36 g". */
+/**
+ * "V60 · 18 g to 290 g", "Cortado", or "Espresso · 18 g to 36 g". A drink on Other reads
+ * as the name typed for it: "Cortadito".
+ */
 export function cupTitle(
-  cup: Pick<CupListItem, 'kind' | 'drink' | 'brewerName' | 'doseDg' | 'waterDg' | 'yieldDg' | 'family'>,
+  cup: Pick<
+    CupListItem,
+    'kind' | 'drink' | 'drinkOther' | 'brewerName' | 'doseDg' | 'waterDg' | 'yieldDg' | 'family'
+  >,
 ): string {
   const drink =
-    cup.drink && cup.drink !== 'filter' && cup.drink !== 'espresso' ? DRINK_LABELS[cup.drink] : null;
-  if (cup.kind === 'cafe') return DRINK_LABELS[cup.drink ?? 'other'] ?? 'A cup';
+    cup.drink && cup.drink !== 'filter' && cup.drink !== 'espresso'
+      ? labelOrOther(DRINK_LABELS, cup.drink, cup.drinkOther)
+      : null;
+  if (cup.kind === 'cafe') return labelOrOther(DRINK_LABELS, cup.drink ?? 'other', cup.drinkOther) ?? 'A cup';
   if (drink) return drink;
   const out = cup.yieldDg ?? cup.waterDg;
   const ratio =

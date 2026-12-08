@@ -1,6 +1,6 @@
 // The Coffee label (design/components/20-coffee-label.md): the coffee's name card on its
 // own page, and its compact form at the top of the cup form.
-import { countryName, label, PROCESS_LABELS } from '../../domain/labels.ts';
+import { countryName, labelOrOther, PROCESS_LABELS } from '../../domain/labels.ts';
 import { showAverage, showRating } from '../../domain/rating.ts';
 import { Icon } from '../../ui/kit.tsx';
 
@@ -10,13 +10,16 @@ export type LabelCoffee = {
   country: string | null;
   region: string | null;
   process: string | null;
+  processOther: string | null;
   verdictRating: number | null;
   buyAgain: string | null;
   wantToTry: number;
 };
 
-export function originLine(c: Pick<LabelCoffee, 'country' | 'region' | 'process'>): string {
-  return [countryName(c.country), c.region, label(PROCESS_LABELS, c.process)].filter(Boolean).join(' · ');
+export function originLine(c: Pick<LabelCoffee, 'country' | 'region' | 'process' | 'processOther'>): string {
+  return [countryName(c.country), c.region, labelOrOther(PROCESS_LABELS, c.process, c.processOther)]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 function FigureDd(props: { value: string | null }) {
