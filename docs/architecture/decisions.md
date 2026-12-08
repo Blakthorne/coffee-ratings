@@ -82,3 +82,7 @@ Kept on purpose: the sign-in throttle is one counter in memory. Someone who can 
 ## 2026-12-06 — David's answers on the open design questions
 
 Approved as built: the app icon (the label's rule and diamond), the When group on a cup's edit page, the More flavors field, and the filter chips on Coffees. The design spec records them as version 1.1.0. Commits keep the global git email; David doesn't mind it being public.
+
+## 2026-12-07 — The other homelab service keeps its proxy
+
+The plan put Caddy in front of the other homelab service. It already had a working proxy with a plain configuration, so it keeps it, and only the certificate changes: a cron script issues it from the service's own name-constrained intermediate instead of self-signing it (200-day certificates renewed twice a year; the previous one is put back if the proxy refuses the new one). It is trusted wherever the root is, with nothing new to run and no handover of ports. The old self-signing script stays on the server for going back.

@@ -4,29 +4,25 @@ The milestones from the approved plan, each one branch and one pull request merg
 
 ## Progress
 
-| #   | Milestone                                                    | Branch                | State                                      |
-| --- | ------------------------------------------------------------ | --------------------- | ------------------------------------------ |
-| 0   | Foundations                                                  | `m0-foundations`      | Done, PR open                              |
-| 1   | Gear and catalog                                             | `m1-gear-catalog`     | Done, PR open                              |
-| 2   | Home cups                                                    | `m2-home-cups`        | Done, PR open                              |
-| 3   | Go live (code: compose, Caddy, backups, workflows, runbooks) | `m3-go-live`          | Code done, PR open; go-live waits on David |
-| 4   | Verdicts and finding things                                  | `m4-verdicts-search`  | Done, PR open                              |
-| 5   | Cafés                                                        | `m5-cafes`            | Done, PR open                              |
-| 6   | Named recipes                                                | `m6-recipes`          | Done, PR open                              |
-| 7   | Photos                                                       | `m7-photos`           | Done, PR open                              |
-| 8   | Insights                                                     | `m8-insights`         | Done, PR open                              |
-| 9   | Export and hardening                                         | `m9-export-hardening` | Done, PR open                              |
+| #   | Milestone                                                    | Branch                | State        |
+| --- | ------------------------------------------------------------ | --------------------- | ------------ |
+| 0   | Foundations                                                  | `m0-foundations`      | Merged       |
+| 1   | Gear and catalog                                             | `m1-gear-catalog`     | Merged       |
+| 2   | Home cups                                                    | `m2-home-cups`        | Merged       |
+| 3   | Go live (code: compose, Caddy, backups, workflows, runbooks) | `m3-go-live`          | Merged; live |
+| 4   | Verdicts and finding things                                  | `m4-verdicts-search`  | Merged       |
+| 5   | Cafés                                                        | `m5-cafes`            | Merged       |
+| 6   | Named recipes                                                | `m6-recipes`          | Merged       |
+| 7   | Photos                                                       | `m7-photos`           | Merged       |
+| 8   | Insights                                                     | `m8-insights`         | Merged       |
+| 9   | Export and hardening                                         | `m9-export-hardening` | Merged       |
 
 Outside the repo: the plan's Step 0 on the homelab (lengthening an existing service's certificate) was done on 2026-12-06.
 
 ## Waiting on David
 
-Things only David can do. Code for them is written; nothing here is blocked on the code.
-
-- Merge the pull requests in order: #1 (design spec), then #3, #5, #7, #9, #11, #13, #15, #17, #19, #21.
-- Go-live by hand (milestone 3): create the VM, join it to NetBird, add the DNS record, set `BIND_ADDRESS` to the VM's NetBird address, run the CA script on the Mac and trust the root on each device, create the R2 bucket and the age key pair (`-pq=false`), add the deploy secrets and the protected `production` environment in GitHub. The runbooks in `docs/runbooks/` walk through each.
-- Then the checks that need the live site and real phones: milestone 3's no-trust-prompt test on every device, and milestone 7's camera upload on both phones.
-- After go-live: move the other homelab service onto the same root (first-install.md, last section).
+- Approve the deploy that merging this pull request starts (no change to the app).
+- Milestone 7's camera upload on both real phones.
 
 ## Milestone 9 — Export and hardening
 
@@ -95,7 +91,16 @@ Code (done):
 - [x] `release.yml` (images to GHCR after the gate passes on main) and `deploy.yml` (approval, temporary NetBird peer, pinned SSH host key, one root-owned script, automatic rollback)
 - [x] Runbooks: first install, deploy, backup and restore, phone setup
 
-By hand (David): every step in `docs/runbooks/first-install.md`, `deploy.md` (GitHub environment and secrets) and `backup-restore.md` (R2 bucket and token, age key pair); then the done-when checks on each device.
+Go-live (2026-12-06):
+- [x] The VM made from the Debian cloud image, provisioned per `first-install.md`, joined to NetBird, with the stack started once NetBird is up (`infra/systemd/dialed.service`)
+- [x] The DNS record, the CA (root on the Mac, intermediate on the server) and HTTPS answering with the private root
+- [x] The `production` environment's host and pinned host key; the deploy key's one script checked with a good and a bad tag
+- [x] The deploy key and an ephemeral, reusable NetBird setup key as secrets; a deploy approved and run end to end
+- [x] The app password; the root trusted on the Mac, the iPhone and the Android phone; Dialed signed in on both home screens
+- [x] The R2 bucket and a token for that bucket only; the first backup uploaded; the restore drill passed on the Mac
+- [x] An offline copy of the CA folder and the backup identity
+- [x] The other homelab service on the same root: it keeps its own proxy, and its certificate now comes from its own intermediate (decisions, 2026-12-07)
+- [x] The monthly restore drill runs itself from David's Mac (backup-restore.md)
 
 ## Milestone 2 — Home cups
 

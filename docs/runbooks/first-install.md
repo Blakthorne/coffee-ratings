@@ -15,9 +15,12 @@ The intermediate lasts five years. Put a reminder in your calendar a month befor
 
 ## 2. The VM (on Proxmox)
 
-- Debian 13, 1 vCPU, 1 GB RAM, 16 GB disk **on local storage** (SQLite's WAL mode must not sit on network storage). Turn on the QEMU guest agent.
+- Debian 13, 1–2 vCPU, 1 GB RAM, 16 GB disk **on local storage** (SQLite's WAL mode must not sit on network storage). Turn on the QEMU guest agent.
+- **CPU type `x86-64-v2-AES` (or `host`)**, not the old `kvm64` default: sharp's image library needs x86-64-v2 and the app will not start without it.
+- The quickest path is Debian's generic cloud image (download it to the node's `import` storage, with its SHA-512), a cloud-init drive with your SSH key and DHCP, then resize the disk to 16 GB.
+- On a node that is short of memory, give the other VMs a balloon minimum (Hardware › Memory › Minimum) so Proxmox can take memory back from them without a restart.
 - Install Docker from Docker's own apt repository, and `unattended-upgrades`.
-- Install NetBird and join the VM as its own peer: `netbird up --setup-key <a one-off key>`.
+- Install NetBird and join the VM as its own peer: `netbird up --setup-key <a one-off key>`, or `netbird up` and approve the sign-in link in the browser. A peer added by signing in is tied to your login: turn off **Session Expiration** on its page in the dashboard, or it drops off the network when the session ends.
 
 ## 3. NetBird access
 
@@ -64,6 +67,8 @@ Create `/srv/dialed/backup.env` (mode 600) from `infra/backup/backup.env.example
 
 ## 6. Start it
 
+Install `infra/systemd/dialed.service` as `/etc/systemd/system/dialed.service` and run `systemctl enable dialed.service`: after a reboot it starts the stack only once NetBird has its address, which Caddy binds to.
+
 ```sh
 cd /srv/dialed
 docker compose up -d --wait
@@ -82,3 +87,5 @@ Open `https://coffee.example.com` on a device that trusts the root: a normal pad
 ## Other homelab services on the same root
 
 Any other service can use the same root: issue it its own intermediate with `make-intermediate.sh <its-host-name>` and put Caddy in front of it with the same `pki` block as `infra/caddy/Caddyfile`. Its certificate is then trusted wherever the root is, with no browser prompt. Keep the old proxy's configuration until the new one is verified, so going back is a stop and a start.
+
+A service that already has a working proxy can keep it instead: copy its intermediate and `root.crt` to the server, and have a small cron script issue the site certificate from the intermediate in place of a self-signed one (leaf and intermediate in the proxy's certificate file; 200 days, renewed twice a year; the previous certificate restored if the proxy refuses the new one). The result is the same: trusted wherever the root is.

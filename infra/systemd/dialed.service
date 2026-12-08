@@ -1,0 +1,18 @@
+# /etc/systemd/system/dialed.service — starts the compose stack once NetBird has its
+# address. Caddy binds to that address (BIND_ADDRESS), and Docker's own restart at boot
+# can come before NetBird is up; this runs `docker compose up -d` again when it is.
+[Unit]
+Description=Dialed: start the compose stack once NetBird has its address
+After=docker.service netbird.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/srv/dialed
+ExecStartPre=/bin/sh -c "for i in $(seq 1 90); do ip -4 addr show wt0 2>/dev/null | grep -q inet && exit 0; sleep 2; done; exit 1"
+ExecStart=/usr/bin/docker compose up -d
+
+[Install]
+WantedBy=multi-user.target
