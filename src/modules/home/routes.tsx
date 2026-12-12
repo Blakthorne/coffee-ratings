@@ -1,9 +1,11 @@
 import { Hono } from 'hono';
 import { showRating } from '../../domain/rating.ts';
 import type { AppEnv } from '../../env.ts';
+import { formatDay } from '../../time/time.ts';
 import { Banner, Figure, Group, Header, HeaderLink, Row, RowEndIcon, Rows } from '../../ui/kit.tsx';
 import { bagLine, LogChoices, renderPage } from '../../ui/layout.tsx';
 import { openBags } from '../bags/queries.ts';
+import { bagsAwaitingVerdict } from '../catalog/queries.ts';
 import { cupRating, cupSub, cupTitle } from '../cups/describe.ts';
 import { counts, recentCups, unratedCups } from '../cups/queries.ts';
 
@@ -13,7 +15,12 @@ homeRoutes.get('/', async (c) => {
   const { db, today } = c.var;
   const n = await counts(db);
   const firstRun = n.brewers === 0 || n.coffees === 0 || n.cups === 0;
-  const [bags, unrated, recent] = await Promise.all([openBags(db), unratedCups(db, 5), recentCups(db, 8)]);
+  const [bags, unrated, unjudged, recent] = await Promise.all([
+    openBags(db),
+    unratedCups(db, 5),
+    bagsAwaitingVerdict(db, 3),
+    recentCups(db, 8),
+  ]);
 
   const header = (
     <Header
@@ -93,7 +100,8 @@ homeRoutes.get('/', async (c) => {
             </Rows>
           </Group>
         )}
-        {unrated.length > 0 && (
+        {/* Cups with no rating, then finished bags with no verdict: neither gets forgotten. */}
+        {unrated.length + unjudged.length > 0 && (
           <Group title="Not rated yet">
             <Rows>
               {unrated.map((u) => (
@@ -102,6 +110,14 @@ homeRoutes.get('/', async (c) => {
                   title={cupTitle(u)}
                   sub={cupSub(u, today)}
                   end={<Figure value={null} />}
+                />
+              ))}
+              {unjudged.map((b) => (
+                <Row
+                  href={`/bags/${b.id}/verdict?back=/`}
+                  title={b.coffeeName}
+                  sub={`The bag you finished ${formatDay(b.finishedOn, today, { lower: true })} · no verdict yet`}
+                  end={<Figure value={null} empty="No verdict yet" />}
                 />
               ))}
             </Rows>

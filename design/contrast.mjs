@@ -110,6 +110,9 @@ const PAIRS = [
   ['Text on stage',                'color.text.primary',    'color.surface.stage',  'text'],
   ['Label on stage',               'color.text.secondary',  'color.surface.stage',  'text'],
   ['Wordmark',                     'color.text.brand',      'color.surface.page',   'text'],
+  // the header's veil, measured over the lightest thing that scrolls under it: a card
+  ['Header title on the veil',     'color.text.primary',    'color.surface.veil',   'text', 'color.surface.card'],
+  ['Wordmark on the veil',         'color.text.brand',      'color.surface.veil',   'text', 'color.surface.card'],
 
   // the accent as text
   ['Inline link',                  'color.text.action',     'color.surface.page',   'text'],

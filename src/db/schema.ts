@@ -26,6 +26,8 @@ export interface Bags {
   sizeG: number | null;
   unitCount: number | null;
   updatedAt: Generated<string>;
+  verdictNotes: string | null;
+  verdictRating: number | null;
 }
 
 export interface Brewers {

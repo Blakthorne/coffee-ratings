@@ -233,6 +233,52 @@ describe('names typed for Other', () => {
   });
 });
 
+describe('bag verdicts', () => {
+  const coffee = () =>
+    sqlite.prepare('select verdict_rating as rating, verdict_notes as notes from coffees where id = 1').get();
+
+  it('keeps a verdict on the same scale as a rating', () => {
+    expect(() => run('update bags set verdict_rating = 17 where id = 1')).not.toThrow();
+    expect(() => run('update bags set verdict_rating = 21 where id = 1')).toThrow(/CHECK/);
+    expect(() => run('update bags set verdict_rating = 1 where id = 1')).toThrow(/CHECK/);
+  });
+
+  it("copies the newest bag's verdict to its coffee, and keeps the copy true", () => {
+    run(
+      "update bags set opened_on = '2026-11-01', verdict_rating = 14, verdict_notes = 'Flat.' where id = 1",
+    );
+    expect(coffee()).toEqual({ rating: 14, notes: 'Flat.' });
+    // A newer bag with a verdict takes over; an older one never does.
+    run(
+      "insert into bags (id, coffee_id, opened_on, verdict_rating, verdict_notes) values (3, 1, '2026-12-01', 18, 'Jammy.')",
+    );
+    expect(coffee()).toEqual({ rating: 18, notes: 'Jammy.' });
+    run("insert into bags (id, coffee_id, opened_on, verdict_rating) values (4, 1, '2026-10-01', 10)");
+    expect(coffee()).toEqual({ rating: 18, notes: 'Jammy.' });
+    // A newer bag with no verdict changes nothing.
+    run("insert into bags (id, coffee_id, opened_on) values (5, 1, '2026-12-09')");
+    expect(coffee()).toEqual({ rating: 18, notes: 'Jammy.' });
+    // Which bag is newest follows its dates.
+    run("update bags set opened_on = '2026-12-10' where id = 1");
+    expect(coffee()).toEqual({ rating: 14, notes: 'Flat.' });
+    // Taking a verdict back, or deleting its bag, leaves the next newest.
+    run('update bags set verdict_rating = null, verdict_notes = null where id = 1');
+    expect(coffee()).toEqual({ rating: 18, notes: 'Jammy.' });
+    run('delete from bags where id = 3');
+    expect(coffee()).toEqual({ rating: 10, notes: null });
+    run('delete from bags where id = 4');
+    expect(coffee()).toEqual({ rating: null, notes: null });
+  });
+
+  it('leaves alone the verdict of a coffee whose bags have never had one', () => {
+    run("update coffees set verdict_rating = 16, verdict_notes = 'Had it at a café.' where id = 1");
+    run("update bags set opened_on = '2026-12-01' where id = 1");
+    run("insert into bags (id, coffee_id, opened_on) values (3, 1, '2026-12-05')");
+    run('delete from bags where id = 3');
+    expect(coffee()).toEqual({ rating: 16, notes: 'Had it at a café.' });
+  });
+});
+
 describe('system', () => {
   it('stores only an argon2id hash and only hashed session tokens', () => {
     expect(() => run("insert into credentials (id, password_hash) values (1, 'plaintext')")).toThrow(/CHECK/);

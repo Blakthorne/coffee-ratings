@@ -96,3 +96,42 @@ David asked for smoother moves between screens and saves, a better-sitting Log b
 - **A saved cup's row is lit** while its toast shows. The redirect carries `&saved=/cups/42` beside `done`; the toast passes it on and `components.js` lights the matching row. Only cups do this, as approved; `app.js` drops the key from the address with `done`.
 - **Other takes a name.** New nullable columns `coffees.process_other`, `cups.drink_other`, `cups.milk_other`, `recipes.drink_other` and `recipes.milk_other`, each refused by a CHECK unless its list is on `other`, so the typed name can never outlive the choice. A separate column, not `process_detail`, because details ("72-hour") belong to any process.
 - **Lists follow their neighbors**: stacked among text fields, in a row among steppers. Process, Roast and Roasted for on the coffee forms now stack; Grinder, Drink and Milk on the cup and recipe forms stay in rows.
+
+## 2026-12-11 — Feeling like an app on a phone
+
+David asked for Dialed on his phones to feel like a native app, and chose from rendered options; the design spec records the result as version 1.3.0. Most of it is behavior, not looks. Each choice below was checked against what Safari 27 and Chrome 160 do today.
+
+- **Back steps back.** The header's Back (the X on a form) is still a link to the page above, so it works without scripts and from a fresh start. When that page is the one before this one in the history (read from the Navigation API, which both phones' browsers have), `public/app.js` calls `history.back()` instead. Before this, Back added an entry, so the phone's own back gesture after pressing Back returned to the page just left.
+- **A saved form leaves no trace.** htmx followed the server's `HX-Redirect` by assigning `location.href`, which kept the form in the history. `app.js` now follows it with `location.replace`.
+- **Pages are `private, no-cache`, not `no-store`.** Both mean the server is asked every time. `no-store` also forbids the back/forward cache, and Safari obeys that strictly, so every Back was a fresh load. With `no-cache` the page just left is kept and Back shows it at once, scrolled where it was. To keep a kept page from showing old news, every form sent bumps a counter in `sessionStorage`; a page restored from the cache compares the count it was made at and reloads if anything was saved since. Signing out is a form too, so a kept page never outlives the session. The pages hold coffee notes for one person behind a VPN, which is why keeping them in the browser's memory is an acceptable trade.
+- **The phone's own back gesture is not animated twice.** Nothing was needed: Safari (since 18.4) and Chrome (since 140) skip a page's view transition when they have animated the gesture themselves, and `transitions.js` already does nothing when there is no transition.
+- **The header stays** with `position: sticky`, and its veil follows the scroll through a CSS scroll timeline (`animation-timeline: scroll()`), so no script watches scrolling. A browser without scroll timelines keeps the veil up always. The veil is the page's color rather than a raised one because iOS 26 and later are reported to take the color of the strip behind the clock from the top of the page, and a different color there would show a seam.
+- **Sheets follow a finger** with pointer events in `components.js`. Only a sheet at the bottom edge that does not scroll is dragged, and Cancel, Esc and the dimmed page still close it, so nothing depends on the gesture. A closing sheet is marked `data-leaving`, slides away, and only then closes.
+- **Touch.** Controls take `-webkit-touch-callout: none` and `user-select: none`; the root takes `touch-action: manipulation`; a form's root takes `overscroll-behavior-y: contain` so Chrome's pull-to-refresh cannot reload it; Chrome's long-press link menu is stopped with `contextmenu`, for touch only. A do-nothing `touchstart` listener is there because iOS shows `:active` only while one exists.
+- **A tick under the thumb** is `navigator.vibrate(10)` on Android, inside the press that caused it. iOS has no vibration for web pages, and the trick of clicking a hidden switch from script is reported closed since iOS 26.5, so only a real switch should tick there: the switch input now carries the `switch` attribute.
+- **Home-screen shortcuts** on Android (Log a cup, Add a coffee) and a fixed `id` are in the manifest.
+
+Left out, on purpose:
+
+- **A see-through tab bar.** The bar is captured on its own while pages move, and a backdrop blur is lost in that capture.
+- **Drawing under the iPhone's clock, and a launch picture.** Both need `apple-mobile-web-app-status-bar-style` and startup images, are read only when the app is added to the home screen, and sit on WebKit bugs still open in iOS 27 (301994, 316008). To be tried with the phone in hand.
+- **Prefetching on touch** (speculation rules): Chrome only until Safari 27.3, and prefetched pages can be minutes old.
+- **Pull to refresh on iPhone, swipe actions on rows, tabs that remember their last page.**
+
+To confirm on the real phones after a deploy: the strip behind the iPhone's clock matches the header, Back shows the last page at once, and switches tick.
+
+## 2026-12-11 — A verdict for each bag
+
+David wants the same coffee bought at different times kept apart, each time with its own rating of the coffee as a whole, and wants giving that rating to be as routine as rating a cup.
+
+- **The verdict moves from the coffee to the bag**: `bags.verdict_rating` and `bags.verdict_notes`. Buy again stays on the coffee, asked on the same form.
+- **A coffee shows its newest bag's verdict**, as David chose over an average of them. `coffees.verdict_rating` and `verdict_notes` stay, as a copy the database keeps true with three triggers, so the Coffees list, its filters, Insights and the label read what they always did. A stored copy rather than a query each time, because five places would otherwise repeat the same "newest bag with a verdict" rule.
+- **Verdicts already given** were copied by the migration to the bag each was most likely given for: the one finished last, or else the newest.
+- **A coffee with no bags** (one only ever had at a café) keeps a verdict of its own in the same columns; the triggers never touch a coffee none of whose bags has had one.
+- **Where it is given**: the bag's page, on finishing a bag, from Home's Not rated yet (which now lists finished bags with no verdict), and on the cup form, as David chose: a stepper row, "The bag, verdict so far", saved with the cup and left alone when empty. `/coffees/:id/verdict` leads to the bag in hand.
+- **A coffee's page** ends each bag's row in its verdict, gives the bag's cups and their average in the row's small line, and names the bag above each run of cups in the history when there is more than one bag. It still shows the newest verdict's note.
+
+## 2026-12-11 — A photo, and a repeat coffee, on Add a coffee
+
+- **Photos lead the Add a coffee form**, as David chose: the bag is in hand, and most of what the form asks is printed on it. The photo was already possible from Edit; nothing about how photos are stored changed.
+- **A coffee already there becomes a new bag.** Adding a coffee with the same roaster and name used to be refused. It now adds a bag to that coffee and says so. The coffee keeps what it already says; a country, process or roaster's notes it was missing are filled in from the form, and the photo joins its photos. Where two coffees share a name and roaster and differ by harvest, the one with no harvest is taken, or else the newest. Only when no bag would be added (Want to try) is the form still refused.

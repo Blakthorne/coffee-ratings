@@ -255,8 +255,17 @@ export function Switch(props: { form: FormState; name: string; label: string; sm
         {props.label}
         {props.small && <small>{props.small}</small>}
       </span>
-      {/* biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox reports its own checked state */}
-      <input type="checkbox" role="switch" name={props.name} value="1" checked={v === '1' || v === 'on'} />
+      {/* The switch attribute makes it a real switch to Safari, which gives one the system's
+          own tick under the thumb. Everywhere else it is the checkbox it always was. */}
+      <input
+        type="checkbox"
+        // biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox reports its own checked state
+        role="switch"
+        switch
+        name={props.name}
+        value="1"
+        checked={v === '1' || v === 'on'}
+      />
       <span class="kx-switch__track" aria-hidden="true" />
     </label>
   );

@@ -30,6 +30,17 @@
 /* The hidden attribute must beat a component's own display value. */
 [class*="kx-"][hidden] { display: none; }
 
+/* ---------- touch: nothing a thumb does should show the browser underneath ----------
+   A long press on a control opens no link preview and selects no text, and a double tap
+   never zooms the page. What you read (notes, names on a page) can still be selected,
+   and a photo keeps the phone's own long press; only the things you press are covered. components.js stops Chrome's long-press link menu,
+   which has no CSS switch. */
+:root { touch-action: manipulation; }
+a[class*="kx-"]:not(.kx-thumb), button[class*="kx-"], label[class*="kx-"], .kx-tabbar, .kx-header, .kx-savebar {
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* Pulling down on a form must never reload it and lose what was typed. */
+:root:has(.kx-page--save) { overscroll-behavior-y: contain; }
+
 /* ---------- utilities ---------- */
 .kx-vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap; border: 0; }
@@ -531,6 +542,12 @@ a.kx-row:active, button.kx-row:active { background: var(--color-action-pressed-w
   text-transform: uppercase; line-height: var(--line-height-snug); color: var(--color-text-subtle); }
 .kx-history__head > :last-child, .kx-history__row > .kx-figure { text-align: right; }
 .kx-history__list { margin: 0; padding: 0; list-style: none; }
+/* When a coffee has been bought more than once, a quiet line names the bag each run of
+   cups came from, with that bag's verdict at its end. */
+.kx-history__bag { display: flex; justify-content: space-between; gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-md); background: var(--color-surface-subtle); color: var(--color-text-secondary);
+  font-size: var(--font-size-caption); font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-wide); text-transform: uppercase; }
 .kx-history__list > li + li { border-top: var(--border-width-hairline) solid var(--color-border-subtle); }
 .kx-history__row { align-items: baseline; padding-top: var(--space-sm); padding-bottom: var(--space-sm);
   color: var(--color-text-primary); text-decoration: none;
@@ -602,19 +619,43 @@ a.kx-thumb:hover, button.kx-thumb:hover { border-color: var(--color-border-stron
   padding-bottom: calc(var(--kx-bar) + var(--space-xl) + env(safe-area-inset-bottom)); }
 
 /* ---------- page header ----------
-   The page's own heading, not a bar: it has no fill and scrolls away with the content. */
-.kx-header { display: flex; align-items: center; gap: var(--space-2xs); min-height: var(--size-control-lg);
-  padding: max(var(--space-xs), env(safe-area-inset-top)) var(--space-2xs) 0 var(--space-md);
+   The page's own heading, and it stays: it sticks to the top while the page scrolls under
+   it, so Back and the title are always there. At rest it has no fill. Once the page has
+   moved under it, a veil of the page color fades in behind it, blurring what passes.
+   The veil is a layer of its own so that only its opacity changes, driven by how far the
+   page has scrolled. A page too short to scroll has no scroll timeline, so its veil keeps
+   the resting opacity: clear. */
+.kx-header { position: sticky; top: 0; z-index: var(--z-header); isolation: isolate;
+  display: flex; align-items: center; gap: var(--space-2xs); min-height: var(--size-control-lg);
+  padding: max(var(--space-xs), env(safe-area-inset-top)) var(--space-2xs) var(--space-2xs) var(--space-md);
   color: var(--color-text-primary); font-family: var(--font-body); }
+.kx-header::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0;
+  background: var(--color-surface-veil);
+  -webkit-backdrop-filter: blur(var(--size-bar-blur)); backdrop-filter: blur(var(--size-bar-blur));
+  border-bottom: var(--border-width-hairline) solid var(--color-border-subtle); }
 .kx-header--back { padding-left: var(--space-2xs); }
 .kx-header__title { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-size: var(--font-size-heading);
   font-weight: var(--font-weight-medium); letter-spacing: var(--letter-spacing-display); line-height: var(--line-height-tight);
   overflow-wrap: anywhere; }
 .kx-header__title--wordmark { font-size: var(--font-size-title); letter-spacing: var(--letter-spacing-wordmark);
   text-transform: uppercase; color: var(--color-text-brand); }
+/* A late title names a page whose real heading is further down (a coffee's name is on its
+   label). It stays out of sight until that heading has scrolled under the header. */
+.kx-header__title--late { font-size: var(--font-size-title); text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; }
 .kx-header__space { flex: 1; }
 /* Buttons in the header are ghost buttons drawn in the text color: they are part of the heading. */
 .kx-header .kx-btn--ghost { --kx-btn-ink: var(--color-text-primary); }
+@supports (animation-timeline: scroll()) {
+  .kx-header::before { animation: kx-header-fill linear both; animation-timeline: scroll(nearest);
+    animation-range: 0 var(--space-lg); }
+  .kx-header__title--late { animation: kx-header-fill linear both; animation-timeline: scroll(nearest);
+    animation-range: calc(var(--space-2xl) * 3) calc(var(--space-2xl) * 4); }
+}
+/* Both ends are named: the resting opacity is 0, so a keyframe left out would mean 0 too. */
+@keyframes kx-header-fill { from { opacity: 0; } to { opacity: 1; } }
+/* A browser without scroll timelines keeps the veil up, so nothing shows through the header. */
+@supports not (animation-timeline: scroll()) { .kx-header::before { opacity: 1; } }
 
 /* ---------- tab bar ---------- */
 .kx-tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-nav);
@@ -721,10 +762,23 @@ a.kx-thumb:hover, button.kx-thumb:hover { border-color: var(--color-border-stron
   background: var(--color-surface-raised); color: var(--color-text-primary); box-shadow: var(--shadow-sheet);
   font-family: var(--font-body); font-size: var(--font-size-body); line-height: var(--line-height-body); }
 .kx-sheet::backdrop { background: var(--color-surface-scrim); }
+/* Opened by touch, focus rests on the sheet itself. That is a place, not a control, so it draws no ring. */
+.kx-sheet:focus-visible { outline: none; }
 .kx-sheet[open] { animation: kx-sheet-in var(--duration-slow) cubic-bezier(var(--easing-enter)); }
 .kx-sheet[open]::backdrop { animation: kx-fade-in var(--duration-slow) cubic-bezier(var(--easing-enter)); }
+/* It leaves the way it came: components.js marks a closing sheet, waits for this, then closes it. */
+.kx-sheet[data-leaving] { animation: kx-sheet-out var(--duration-base) cubic-bezier(var(--easing-exit)) forwards; }
+.kx-sheet[data-leaving]::backdrop { animation: kx-fade-out var(--duration-base) cubic-bezier(var(--easing-exit)) forwards; }
+/* Under a finger the sheet follows it exactly; let go and it settles, back up or away.
+   Neither state touches the animation: switching it off and on again would replay the
+   sheet's arrival every time a drag was let go. components.js ends an arrival still
+   under way when a drag starts, so the sheet is free to follow. */
+.kx-sheet[data-dragging] { -webkit-user-select: none; user-select: none; }
+.kx-sheet[data-settling] { transition: transform var(--duration-base) cubic-bezier(var(--easing-standard)); }
 @keyframes kx-sheet-in { from { transform: translateY(100%); } }
+@keyframes kx-sheet-out { to { transform: translateY(100%); } }
 @keyframes kx-fade-in { from { opacity: 0; } }
+@keyframes kx-fade-out { to { opacity: 0; } }
 /* the page behind an open sheet does not scroll */
 html:has(.kx-sheet[open]) { overflow: hidden; }
 .kx-sheet__body { display: grid; gap: var(--space-md);
@@ -746,11 +800,23 @@ html:has(.kx-sheet[open]) { overflow: hidden; }
 .kx-row--destructive, .kx-row--destructive .kx-row__end { color: var(--color-action-destructive-text); }
 a.kx-row--destructive:hover, button.kx-row--destructive:hover { background: var(--color-action-destructive-hover); }
 a.kx-row--destructive:active, button.kx-row--destructive:active { background: var(--color-action-destructive-pressed); }
+/* At the bottom edge a sheet carries a grabber, the sign that it can be pulled down. A
+   sheet short enough not to scroll can be dragged from anywhere on it, so the browser's
+   own panning is turned off there; a long one scrolls instead and closes the other ways. */
+@media (max-width: 599px) {
+  .kx-sheet::before { content: ""; display: block; width: var(--size-grabber); height: var(--space-2xs);
+    margin: var(--space-xs) auto 0; border-radius: var(--radius-pill); background: var(--color-border-control); }
+  .kx-sheet > .kx-sheet__body { padding-top: var(--space-md); }
+  .kx-sheet > .kx-sheet__body > .kx-sheet__rows:first-child { margin-top: calc(var(--space-xs) * -1);
+    border-top: var(--border-width-hairline) solid var(--color-border-subtle); }
+  .kx-sheet:not([data-scrolls]) { touch-action: none; }
+}
 /* From breakpoint.regular (600px) the same sheet sits in the middle of the screen. */
 @media (min-width: 600px) {
   .kx-sheet { inset: 0; height: fit-content; margin: auto; border: var(--border-width-hairline) solid var(--color-border-subtle);
     border-radius: var(--radius-surface); box-shadow: var(--shadow-overlay); }
   .kx-sheet[open] { animation-name: kx-pop-in; }
+  .kx-sheet[data-leaving] { animation-name: kx-fade-out; }
 }
 @keyframes kx-pop-in { from { opacity: 0; transform: translateY(var(--space-md)); } }
 
@@ -839,6 +905,7 @@ html[data-kx-nav="drop"]::view-transition-new(kx-tabbar), html[data-kx-nav="drop
    only sign that something is in progress. */
 @media (prefers-reduced-motion: reduce) {
   [class*="kx-"], [class*="kx-"]::before, [class*="kx-"]::after { transition-duration: 1ms !important; }
-  .kx-sheet[open], .kx-sheet[open]::backdrop, .kx-toast { animation-duration: 1ms !important; }
+  .kx-sheet[open], .kx-sheet[open]::backdrop, .kx-sheet[data-leaving], .kx-sheet[data-leaving]::backdrop, .kx-toast { animation-duration: 1ms !important; }
+  .kx-header::before, .kx-header__title--late { animation-timing-function: steps(1, start); }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

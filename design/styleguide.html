@@ -87,6 +87,7 @@
   --color-surface-sunken: #110B07;
   --color-surface-stage: #0B0806;
   --color-surface-scrim: rgba(0,0,0,.55);
+  --color-surface-veil: rgba(26,19,13,.90);
   --color-text-primary: #F5ECDF;
   --color-text-secondary: #C7B5A1;
   --color-text-subtle: #A8957F;
@@ -183,6 +184,8 @@
   --size-thumb: 88px;
   --size-phone: 390px;
   --size-focus-offset: 2px;
+  --size-bar-blur: 18px;
+  --size-grabber: 36px;
   --shadow-raised: 0 1px 2px 0 rgba(0,0,0,.30);
   --shadow-panel: 0 4px 12px 0 rgba(0,0,0,.36);
   --shadow-overlay: 0 12px 32px 0 rgba(0,0,0,.50);
@@ -239,6 +242,17 @@
 
 /* The hidden attribute must beat a component's own display value. */
 [class*="kx-"][hidden] { display: none; }
+
+/* ---------- touch: nothing a thumb does should show the browser underneath ----------
+   A long press on a control opens no link preview and selects no text, and a double tap
+   never zooms the page. What you read (notes, names on a page) can still be selected,
+   and a photo keeps the phone's own long press; only the things you press are covered. components.js stops Chrome's long-press link menu,
+   which has no CSS switch. */
+:root { touch-action: manipulation; }
+a[class*="kx-"]:not(.kx-thumb), button[class*="kx-"], label[class*="kx-"], .kx-tabbar, .kx-header, .kx-savebar {
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* Pulling down on a form must never reload it and lose what was typed. */
+:root:has(.kx-page--save) { overscroll-behavior-y: contain; }
 
 /* ---------- utilities ---------- */
 .kx-vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
@@ -741,6 +755,12 @@ a.kx-row:active, button.kx-row:active { background: var(--color-action-pressed-w
   text-transform: uppercase; line-height: var(--line-height-snug); color: var(--color-text-subtle); }
 .kx-history__head > :last-child, .kx-history__row > .kx-figure { text-align: right; }
 .kx-history__list { margin: 0; padding: 0; list-style: none; }
+/* When a coffee has been bought more than once, a quiet line names the bag each run of
+   cups came from, with that bag's verdict at its end. */
+.kx-history__bag { display: flex; justify-content: space-between; gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-md); background: var(--color-surface-subtle); color: var(--color-text-secondary);
+  font-size: var(--font-size-caption); font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-wide); text-transform: uppercase; }
 .kx-history__list > li + li { border-top: var(--border-width-hairline) solid var(--color-border-subtle); }
 .kx-history__row { align-items: baseline; padding-top: var(--space-sm); padding-bottom: var(--space-sm);
   color: var(--color-text-primary); text-decoration: none;
@@ -812,19 +832,43 @@ a.kx-thumb:hover, button.kx-thumb:hover { border-color: var(--color-border-stron
   padding-bottom: calc(var(--kx-bar) + var(--space-xl) + env(safe-area-inset-bottom)); }
 
 /* ---------- page header ----------
-   The page's own heading, not a bar: it has no fill and scrolls away with the content. */
-.kx-header { display: flex; align-items: center; gap: var(--space-2xs); min-height: var(--size-control-lg);
-  padding: max(var(--space-xs), env(safe-area-inset-top)) var(--space-2xs) 0 var(--space-md);
+   The page's own heading, and it stays: it sticks to the top while the page scrolls under
+   it, so Back and the title are always there. At rest it has no fill. Once the page has
+   moved under it, a veil of the page color fades in behind it, blurring what passes.
+   The veil is a layer of its own so that only its opacity changes, driven by how far the
+   page has scrolled. A page too short to scroll has no scroll timeline, so its veil keeps
+   the resting opacity: clear. */
+.kx-header { position: sticky; top: 0; z-index: var(--z-header); isolation: isolate;
+  display: flex; align-items: center; gap: var(--space-2xs); min-height: var(--size-control-lg);
+  padding: max(var(--space-xs), env(safe-area-inset-top)) var(--space-2xs) var(--space-2xs) var(--space-md);
   color: var(--color-text-primary); font-family: var(--font-body); }
+.kx-header::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0;
+  background: var(--color-surface-veil);
+  -webkit-backdrop-filter: blur(var(--size-bar-blur)); backdrop-filter: blur(var(--size-bar-blur));
+  border-bottom: var(--border-width-hairline) solid var(--color-border-subtle); }
 .kx-header--back { padding-left: var(--space-2xs); }
 .kx-header__title { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-size: var(--font-size-heading);
   font-weight: var(--font-weight-medium); letter-spacing: var(--letter-spacing-display); line-height: var(--line-height-tight);
   overflow-wrap: anywhere; }
 .kx-header__title--wordmark { font-size: var(--font-size-title); letter-spacing: var(--letter-spacing-wordmark);
   text-transform: uppercase; color: var(--color-text-brand); }
+/* A late title names a page whose real heading is further down (a coffee's name is on its
+   label). It stays out of sight until that heading has scrolled under the header. */
+.kx-header__title--late { font-size: var(--font-size-title); text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; }
 .kx-header__space { flex: 1; }
 /* Buttons in the header are ghost buttons drawn in the text color: they are part of the heading. */
 .kx-header .kx-btn--ghost { --kx-btn-ink: var(--color-text-primary); }
+@supports (animation-timeline: scroll()) {
+  .kx-header::before { animation: kx-header-fill linear both; animation-timeline: scroll(nearest);
+    animation-range: 0 var(--space-lg); }
+  .kx-header__title--late { animation: kx-header-fill linear both; animation-timeline: scroll(nearest);
+    animation-range: calc(var(--space-2xl) * 3) calc(var(--space-2xl) * 4); }
+}
+/* Both ends are named: the resting opacity is 0, so a keyframe left out would mean 0 too. */
+@keyframes kx-header-fill { from { opacity: 0; } to { opacity: 1; } }
+/* A browser without scroll timelines keeps the veil up, so nothing shows through the header. */
+@supports not (animation-timeline: scroll()) { .kx-header::before { opacity: 1; } }
 
 /* ---------- tab bar ---------- */
 .kx-tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-nav);
@@ -931,10 +975,23 @@ a.kx-thumb:hover, button.kx-thumb:hover { border-color: var(--color-border-stron
   background: var(--color-surface-raised); color: var(--color-text-primary); box-shadow: var(--shadow-sheet);
   font-family: var(--font-body); font-size: var(--font-size-body); line-height: var(--line-height-body); }
 .kx-sheet::backdrop { background: var(--color-surface-scrim); }
+/* Opened by touch, focus rests on the sheet itself. That is a place, not a control, so it draws no ring. */
+.kx-sheet:focus-visible { outline: none; }
 .kx-sheet[open] { animation: kx-sheet-in var(--duration-slow) cubic-bezier(var(--easing-enter)); }
 .kx-sheet[open]::backdrop { animation: kx-fade-in var(--duration-slow) cubic-bezier(var(--easing-enter)); }
+/* It leaves the way it came: components.js marks a closing sheet, waits for this, then closes it. */
+.kx-sheet[data-leaving] { animation: kx-sheet-out var(--duration-base) cubic-bezier(var(--easing-exit)) forwards; }
+.kx-sheet[data-leaving]::backdrop { animation: kx-fade-out var(--duration-base) cubic-bezier(var(--easing-exit)) forwards; }
+/* Under a finger the sheet follows it exactly; let go and it settles, back up or away.
+   Neither state touches the animation: switching it off and on again would replay the
+   sheet's arrival every time a drag was let go. components.js ends an arrival still
+   under way when a drag starts, so the sheet is free to follow. */
+.kx-sheet[data-dragging] { -webkit-user-select: none; user-select: none; }
+.kx-sheet[data-settling] { transition: transform var(--duration-base) cubic-bezier(var(--easing-standard)); }
 @keyframes kx-sheet-in { from { transform: translateY(100%); } }
+@keyframes kx-sheet-out { to { transform: translateY(100%); } }
 @keyframes kx-fade-in { from { opacity: 0; } }
+@keyframes kx-fade-out { to { opacity: 0; } }
 /* the page behind an open sheet does not scroll */
 html:has(.kx-sheet[open]) { overflow: hidden; }
 .kx-sheet__body { display: grid; gap: var(--space-md);
@@ -956,11 +1013,23 @@ html:has(.kx-sheet[open]) { overflow: hidden; }
 .kx-row--destructive, .kx-row--destructive .kx-row__end { color: var(--color-action-destructive-text); }
 a.kx-row--destructive:hover, button.kx-row--destructive:hover { background: var(--color-action-destructive-hover); }
 a.kx-row--destructive:active, button.kx-row--destructive:active { background: var(--color-action-destructive-pressed); }
+/* At the bottom edge a sheet carries a grabber, the sign that it can be pulled down. A
+   sheet short enough not to scroll can be dragged from anywhere on it, so the browser's
+   own panning is turned off there; a long one scrolls instead and closes the other ways. */
+@media (max-width: 599px) {
+  .kx-sheet::before { content: ""; display: block; width: var(--size-grabber); height: var(--space-2xs);
+    margin: var(--space-xs) auto 0; border-radius: var(--radius-pill); background: var(--color-border-control); }
+  .kx-sheet > .kx-sheet__body { padding-top: var(--space-md); }
+  .kx-sheet > .kx-sheet__body > .kx-sheet__rows:first-child { margin-top: calc(var(--space-xs) * -1);
+    border-top: var(--border-width-hairline) solid var(--color-border-subtle); }
+  .kx-sheet:not([data-scrolls]) { touch-action: none; }
+}
 /* From breakpoint.regular (600px) the same sheet sits in the middle of the screen. */
 @media (min-width: 600px) {
   .kx-sheet { inset: 0; height: fit-content; margin: auto; border: var(--border-width-hairline) solid var(--color-border-subtle);
     border-radius: var(--radius-surface); box-shadow: var(--shadow-overlay); }
   .kx-sheet[open] { animation-name: kx-pop-in; }
+  .kx-sheet[data-leaving] { animation-name: kx-fade-out; }
 }
 @keyframes kx-pop-in { from { opacity: 0; transform: translateY(var(--space-md)); } }
 
@@ -1049,7 +1118,8 @@ html[data-kx-nav="drop"]::view-transition-new(kx-tabbar), html[data-kx-nav="drop
    only sign that something is in progress. */
 @media (prefers-reduced-motion: reduce) {
   [class*="kx-"], [class*="kx-"]::before, [class*="kx-"]::after { transition-duration: 1ms !important; }
-  .kx-sheet[open], .kx-sheet[open]::backdrop, .kx-toast { animation-duration: 1ms !important; }
+  .kx-sheet[open], .kx-sheet[open]::backdrop, .kx-sheet[data-leaving], .kx-sheet[data-leaving]::backdrop, .kx-toast { animation-duration: 1ms !important; }
+  .kx-header::before, .kx-header__title--late { animation-timing-function: steps(1, start); }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
@@ -1258,7 +1328,7 @@ img, table, pre { max-width: 100%; }
 <header class="sg-top">
   <span class="sg-mark">D</span>
   <span class="sg-title"><b>Dialed</b><small>Design specification &amp; style guide</small></span>
-  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>1f6a247e1ac3</code></span>
+  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>69b835dd5a20</code></span>
 
   <details class="sg-menu"><summary>Contents</summary><nav class="sg-menu-list" aria-label="Contents">
     <a class="top" href="#sg-principles">Principles</a>
@@ -1366,6 +1436,12 @@ img, table, pre { max-width: 100%; }
         <div class="tg-name">scrim</div>
         <code class="tg-var">--color-surface-scrim</code>
         <div class="tg-val">rgba(0,0,0,.55)</div>
+      </div>
+      <div class="tg-card">
+        <div class="tg-chips"><span class="tg-chip" style="background:rgba(26,19,13,.90)"></span></div>
+        <div class="tg-name">veil</div>
+        <code class="tg-var">--color-surface-veil</code>
+        <div class="tg-val">rgba(26,19,13,.90)</div>
       </div>
     </div>
     <h4 class="tg-h">color.text</h4>
@@ -1707,6 +1783,8 @@ img, table, pre { max-width: 100%; }
 <tr><td><code>--size-thumb</code></td><td>88px</td></tr>
 <tr><td><code>--size-phone</code></td><td>390px</td></tr>
 <tr><td><code>--size-focus-offset</code></td><td>2px</td></tr>
+<tr><td><code>--size-bar-blur</code></td><td>18px</td></tr>
+<tr><td><code>--size-grabber</code></td><td>36px</td></tr>
 <tr><td><code>--duration-instant</code></td><td>80ms</td></tr>
 <tr><td><code>--duration-fast</code></td><td>110ms</td></tr>
 <tr><td><code>--duration-base</code></td><td>180ms</td></tr>
@@ -1743,8 +1821,10 @@ img, table, pre { max-width: 100%; }
 <li>Everything works from the keyboard. Tab reaches every control, Enter and Space activate, arrow keys move within a group, Esc closes a sheet.</li>
 <li>There is one focus ring: 2px crema, 2px clear of the control, or just inside it on a full-width row. It is never removed.</li>
 <li>A touch target is at least <code>size.touch-min</code> (44px), well above the 24px floor. The one exception is a link inside a sentence.</li>
-<li>Nothing needs a drag, a long press, a hover or two fingers. Every stepper also accepts typing.</li>
-<li>Motion is short and can be turned off. With reduced motion, transitions and the sheet's slide happen at once; only spinners keep turning.</li>
+<li>Nothing needs a drag, a long press, a hover or two fingers. Every stepper also accepts typing, and a sheet that can be dragged down also closes with Cancel, Esc and a tap outside it.</li>
+<li>Controls do not select as text and open no link preview on a long press. Everything meant to be read can still be selected and copied.</li>
+<li>Motion is short and can be turned off. With reduced motion, transitions and the sheet's slide happen at once, the header's veil appears at once instead of fading, and the current tab jumps to the top without scrolling; only spinners keep turning.</li>
+<li>A tick under the thumb is never the only sign that something happened.</li>
 <li>Nothing is timed except a toast, which waits while it is touched or focused and never carries anything essential.</li>
 <li>Focus is looked after. A sheet takes focus and hands it back; a form that returns with problems puts focus on the first one.</li>
 </ul>
@@ -1787,6 +1867,7 @@ img, table, pre { max-width: 100%; }
 <tr><td><code>surface.card</code></td><td>roast.10</td><td>The coffee label, grouped rows, lists</td></tr>
 <tr><td><code>surface.raised</code></td><td>roast.9</td><td>The tab bar, the save bar, sheets, toasts</td></tr>
 <tr><td><code>surface.subtle</code></td><td>cream at 4.5%</td><td>A quiet inset fill, on page or card</td></tr>
+<tr><td><code>surface.veil</code></td><td>roast.11 at 90%</td><td>The header's fill once the page scrolls under it, over a blur of <code>size.bar-blur</code></td></tr>
 </tbody></table>
 <p>The steps between surfaces are small by intent (1.08–1.13:1). A hairline (<code>border.subtle</code>) always marks the edge, so a surface never relies on its fill alone.</p>
 <h3>Text</h3>
@@ -1842,6 +1923,7 @@ img, table, pre { max-width: 100%; }
 <li><code>surface.scrim</code> sits behind anything at level 3.</li>
 <li>Only one overlay is open at a time.</li>
 <li>Wells go the other way: <code>surface.sunken</code> with a <code>border.control</code> edge and no shadow.</li>
+<li>The page header is not raised. Once the page scrolls under it, it takes <code>surface.veil</code>, the page's own color, with a hairline below: it stays part of the page, not a bar above it.</li>
 </ul></section>
 <section class="sg-sub" id="f-iconography"><h2>Iconography</h2>
 <p>The set is <strong>Phosphor</strong>, regular weight (MIT license). It is an outline set with soft corners, which suits the rounded terminals of the display face.</p>
@@ -1874,6 +1956,8 @@ img, table, pre { max-width: 100%; }
 <ul>
 <li><strong>Thumb zone.</strong> A screen's main action sits in the bottom third. Nothing a daily action needs lives in a top corner.</li>
 <li><strong>Safe areas.</strong> Bars fixed to the bottom pad by <code>env(safe-area-inset-bottom)</code>; the header pads by <code>env(safe-area-inset-top)</code>.</li>
+<li><strong>The header stays.</strong> It sticks to the top of the screen while the page scrolls under it. See Page header.</li>
+<li><strong>Like an app, not a page.</strong> A long press on a control opens no link preview and selects no text; a double tap never zooms; pulling down on a form never reloads it. What you read can still be selected, and a photo keeps the phone's own long press.</li>
 <li><strong>No sideways scroll.</strong> The page never scrolls horizontally at any width from 320px up. A wide table scrolls inside its own container.</li>
 <li><strong>One column of controls.</strong> Form controls stack; two controls share a row only when both stay at least <code>size.control-md</code> tall and <code>size.touch-min</code> wide.</li>
 </ul></section>
@@ -1896,7 +1980,8 @@ img, table, pre { max-width: 100%; }
 <li>Motion confirms an action or shows where something came from. It never decorates.</li>
 <li>Moving to another screen never blinks: the old page stays up until the new one is ready, then the two move as below.</li>
 <li>Animate opacity, transform and color only; never a property that moves layout.</li>
-<li>Nothing runs longer than <code>duration.slow</code>. The one exception is a spinner, which turns for as long as the wait lasts.</li>
+<li>Nothing runs longer than <code>duration.slow</code>. The exceptions are a spinner, which turns for as long as the wait lasts, and the scroll back to the top when the current tab is pressed, which is the browser's own.</li>
+<li>What follows a finger is not timed. A dragged sheet moves exactly with the finger, and the header's veil fades in with the scroll itself, not over a duration.</li>
 <li>Under <code>prefers-reduced-motion: reduce</code>, transitions drop to an instant change. Spinners keep turning, because they are the only sign of a wait. Nothing depends on motion to be understood.</li>
 </ul>
 <h3>Moving between screens</h3>
@@ -1908,6 +1993,20 @@ img, table, pre { max-width: 100%; }
 <tr><td>A form opens (Log, Add, Edit)</td><td>It rises from the bottom over the page you were on, like a Sheet; the tab bar fades as it comes</td><td><code>duration.slow</code>, <code>easing.enter</code></td></tr>
 <tr><td>A form closes, saved or not</td><td>It drops away, and the page under it is already there; the tab bar fades back in</td><td><code>duration.slow</code>, <code>easing.exit</code></td></tr>
 </tbody></table>
+<p>When the phone animates a back gesture itself (the swipe from the edge on iPhone, the back preview on Android), that is the only motion: Dialed's own is not added on top.</p>
+<h3>Sheets</h3>
+<table><thead><tr><th>Move</th><th>What you see</th><th>Timing</th></tr></thead><tbody>
+<tr><td>A sheet opens</td><td>It slides up from the bottom edge while the page dims</td><td><code>duration.slow</code>, <code>easing.enter</code></td></tr>
+<tr><td>A sheet closes, any way</td><td>It slides back down while the page brightens</td><td><code>duration.base</code>, <code>easing.exit</code></td></tr>
+<tr><td>A sheet is dragged</td><td>It follows the finger. Let go, and it settles back up or away</td><td>settling: <code>duration.base</code>, <code>easing.standard</code></td></tr>
+</tbody></table>
+<h3>A tick under the thumb</h3>
+<p>Where the phone allows it, four things answer with a short tick: a step on a Stepper, a number on a Rating, a Switch, and Save.</p>
+<ul>
+<li>On Android the tick is a vibration of 10 ms. It is silent when the phone is on silent.</li>
+<li>On iPhone a web app cannot make the phone tick. A Switch is the exception: it is a real switch to Safari, which gives it the system's own tick.</li>
+<li>A tick only ever confirms a press. Nothing depends on feeling it.</li>
+</ul>
 <p>These are cross-document view transitions: <code>components.css</code> holds the motion, and the app marks the kind of move on <code>&lt;html data-kx-nav&gt;</code> before the new page is shown. A browser without them simply loads the next page.</p></section>
 <section class="sg-sub" id="f-spacing"><h2>Spacing</h2>
 <p>Layout uses these steps only; no raw pixel values.</p>
@@ -1936,6 +2035,8 @@ img, table, pre { max-width: 100%; }
 <tr><td><code>size.control-sm</code></td><td>36px</td><td>Read-only chips and dense desktop contexts; not a touch target on its own</td></tr>
 <tr><td><code>size.target-min</code></td><td>24px</td><td>The WCAG 2.2 floor (SC 2.5.8), and the height of a Tag</td></tr>
 <tr><td><code>size.thumb</code></td><td>88px</td><td>A photo thumbnail, and the add-photo tile beside it</td></tr>
+<tr><td><code>size.grabber</code></td><td>36px</td><td>The width of the grabber at the top of a sheet</td></tr>
+<tr><td><code>size.bar-blur</code></td><td>18px</td><td>How far the header's veil blurs what scrolls under it</td></tr>
 <tr><td><code>size.phone</code></td><td>390px</td><td>The phone width every screen is designed and checked at</td></tr>
 <tr><td><code>size.column</code></td><td>560px</td><td>The widest the app's one column grows</td></tr>
 </tbody></table></section>
@@ -2312,6 +2413,8 @@ img, table, pre { max-width: 100%; }
   <header class="chead"><h3>Stepper</h3><p class="purpose">Nudges a recipe number down or up, or lets you type it.</p></header>
   <h2>Use When</h2>
 <p>For every number in a recipe: dose, water, yield, time, temperature, grind. Most cups repeat the last one with a small change, and a nudge is faster than typing.</p>
+<p>Also for a bag's verdict on the cup form ("The bag, verdict so far"): it is given once and then nudged by half a point as the bag goes on, which is what a stepper is for.</p>
+<p>Each step gives a tick under the thumb where the phone allows one. See Motion, "A tick under the thumb".</p>
 <h2>Anatomy</h2>
 <p>A well holding three parts in a row: a <strong>minus</strong> button, the <strong>value</strong> (a text field with its unit beside it), and a <strong>plus</strong> button. Each button is <code>size.control-md</code> square. The value area is a <code>label</code> around the field, so a tap anywhere on it lands in the field.</p>
 <h2>Behavior</h2>
@@ -2689,7 +2792,8 @@ img, table, pre { max-width: 100%; }
 <section class="component" id="c-17-rating">
   <header class="chead"><h3>Rating</h3><p class="purpose">Sets a cup's score from 1 to 10, in half points, in at most two taps.</p></header>
   <h2>Use When</h2>
-<p>Once on every cup form, and once for a coffee's final verdict. Nowhere else: a rating is always this control.</p>
+<p>Once on every cup form, for the cup, and once on a verdict's own form, for a bag. A rating is first given with this control.</p>
+<p>The one other place a rating can change is the cup form's "The bag" row: a Stepper that nudges the bag's verdict by half a point, saved with the cup. It moves a verdict; this control gives one.</p>
 <h2>Anatomy</h2>
 <ul>
 <li><strong>Head</strong>: the label on the left and the figure on the right, in the display face. An unrated cup shows a dash.</li>
@@ -2792,11 +2896,13 @@ img, table, pre { max-width: 100%; }
 <ul>
 <li>The row is <code>size.row-min</code> tall and can be tapped anywhere.</li>
 <li>The thumb slides and the track changes color over <code>duration.base</code>. Nothing else moves.</li>
+<li>Flipping it gives a tick under the thumb where the phone allows one. See Motion, "A tick under the thumb".</li>
 <li>An optional second line under the label explains what on means.</li>
 </ul>
 <h2>Accessibility</h2>
 <ul>
 <li>A native checkbox with <code>role="switch"</code>, so it is announced as on or off.</li>
+<li>It also carries the <code>switch</code> attribute. Safari then treats it as a real switch and gives it the phone's own tick when it is flipped. Other browsers ignore the attribute.</li>
 <li>The label is the checkbox's own <code>label</code>. Space toggles it.</li>
 <li>On and off differ by the thumb's position as well as by color.</li>
 <li>The focus ring is drawn around the track.</li>
@@ -2806,14 +2912,14 @@ img, table, pre { max-width: 100%; }
   <p class="meta"><strong>Variants:</strong> default, with a second line &middot; <strong>States:</strong> off, on, hover, focus, disabled &middot; <strong>Sizes:</strong> md</p>
   <div class="examples"><div class="example"><div class="kx-demo kx-demo--card kx-demo--phone">
   <p class="kx-demo__note">On a card</p>
-  <label class="kx-switch"><span class="kx-switch__label">Iced</span><input type="checkbox" role="switch" name="ex-iced"><span class="kx-switch__track" aria-hidden="true"></span></label>
-  <label class="kx-switch"><span class="kx-switch__label">Decaf</span><input type="checkbox" role="switch" name="ex-decaf" checked><span class="kx-switch__track" aria-hidden="true"></span></label>
-  <label class="kx-switch"><span class="kx-switch__label">Want to try<small>Shows this coffee on the want-to-try list</small></span><input type="checkbox" role="switch" name="ex-want"><span class="kx-switch__track" aria-hidden="true"></span></label>
+  <label class="kx-switch"><span class="kx-switch__label">Iced</span><input type="checkbox" role="switch" switch name="ex-iced"><span class="kx-switch__track" aria-hidden="true"></span></label>
+  <label class="kx-switch"><span class="kx-switch__label">Decaf</span><input type="checkbox" role="switch" switch name="ex-decaf" checked><span class="kx-switch__track" aria-hidden="true"></span></label>
+  <label class="kx-switch"><span class="kx-switch__label">Want to try<small>Shows this coffee on the want-to-try list</small></span><input type="checkbox" role="switch" switch name="ex-want"><span class="kx-switch__track" aria-hidden="true"></span></label>
 </div></div>
 <div class="example"><div class="kx-demo kx-demo--phone">
   <p class="kx-demo__note">Disabled, off and on</p>
-  <label class="kx-switch"><span class="kx-switch__label">Blend</span><input type="checkbox" role="switch" name="ex-blend-off" disabled><span class="kx-switch__track" aria-hidden="true"></span></label>
-  <label class="kx-switch"><span class="kx-switch__label">Favorite<small>Only visited places can be favorites</small></span><input type="checkbox" role="switch" name="ex-fav-off" checked disabled><span class="kx-switch__track" aria-hidden="true"></span></label>
+  <label class="kx-switch"><span class="kx-switch__label">Blend</span><input type="checkbox" role="switch" switch name="ex-blend-off" disabled><span class="kx-switch__track" aria-hidden="true"></span></label>
+  <label class="kx-switch"><span class="kx-switch__label">Favorite<small>Only visited places can be favorites</small></span><input type="checkbox" role="switch" switch name="ex-fav-off" checked disabled><span class="kx-switch__track" aria-hidden="true"></span></label>
 </div></div></div>
   <details class="ctokens"><summary>Tokens used (12)</summary>
   <table><thead><tr><th>part</th><th>token</th></tr></thead><tbody>
@@ -2836,6 +2942,7 @@ img, table, pre { max-width: 100%; }
   <header class="chead"><h3>Photo input</h3><p class="purpose">Adds photos to a cup, a coffee or a place, and shows the ones already there.</p></header>
   <h2>Use When</h2>
 <p>On the cup, coffee and place forms, for a picture of the bag, the cup or the café.</p>
+<p>On Add a coffee it comes first, above the coffee's name: the bag is in your hand, and most of what the form asks is printed on it. On the other forms it comes last.</p>
 <h2>Anatomy</h2>
 <p>A row of square thumbnails, <code>size.thumb</code> on a side, ending in a dashed <strong>Add</strong> tile. Each thumbnail has a remove button in its top corner.</p>
 <h2>Behavior</h2>
@@ -3103,7 +3210,7 @@ img, table, pre { max-width: 100%; }
           <button class="kx-stepper__btn" type="button" data-step-dir="1" aria-label="Coarser grind"><span class="kx-icon kx-icon--add" aria-hidden="true"></span></button>
         </div>
       </div>
-      <label class="kx-switch"><span class="kx-switch__label">Iced</span><input type="checkbox" role="switch" name="ex-card-iced"><span class="kx-switch__track" aria-hidden="true"></span></label>
+      <label class="kx-switch"><span class="kx-switch__label">Iced</span><input type="checkbox" role="switch" switch name="ex-card-iced"><span class="kx-switch__track" aria-hidden="true"></span></label>
       <button class="kx-picker" type="button">
         <span class="kx-picker__label">Brewer</span>
         <span class="kx-picker__value"><span>V60 02</span><span class="kx-icon kx-icon--next" aria-hidden="true"></span></span>
@@ -3210,6 +3317,7 @@ img, table, pre { max-width: 100%; }
 <li>the rating at the right;</li>
 <li>optionally, the cup's "next time" note underneath.</li>
 <li><strong>Best cup</strong>: a thin crema bar down the row's left edge and a "Best" tag.</li>
+<li><strong>Bag line</strong>, only when the coffee's cups come from more than one bag: a quiet line in small capitals above each run of cups from one bag. It names the bag at the left ("Roasted Nov 24") and gives that bag's verdict at the right ("Verdict 8.5", or "No verdict yet").</li>
 </ul>
 <h2>Behavior</h2>
 <ul>
@@ -3218,16 +3326,18 @@ img, table, pre { max-width: 100%; }
 <li>Numbers are tabular, so a column reads straight down.</li>
 <li>Each row is a link to its cup, washed edge to edge on hover and press.</li>
 <li><strong>Lit</strong>: the row of a cup you just saved is washed with <code>color.state.modified-bg</code> while its Toast shows, as a List row is.</li>
+<li>Cups stay newest first. A bag line appears wherever the bag changes from one row to the next, so two bags open at once each get their runs named.</li>
 </ul>
 <h2>Accessibility</h2>
 <ul>
 <li>It is a list of links, not a table: each row is read as one sentence, with a hidden label before every number ("Grind 0.8.1, Dose 18.0").</li>
 <li>The heading row is for the eye only and is hidden from assistive technology, because every number carries its own label.</li>
 <li>"Best" is a word, never the bar alone.</li>
+<li>A bag line is plain text in the list, read before the cups under it.</li>
 </ul>
-  <h2>Don&rsquo;t</h2><ul><li>Never mix brew families in one history. The columns differ, so each family gets its own.</li><li>Never show more than four recipe columns. Temperature and the rest live on the cup's own page.</li><li>Never let the table scroll sideways. If it does not fit, it has too many columns.</li><li>Never mark more than one cup as best. On a tie, the most recent wins.</li><li>Never include a café cup. It has no recipe to compare.</li></ul>
+  <h2>Don&rsquo;t</h2><ul><li>Never mix brew families in one history. The columns differ, so each family gets its own.</li><li>Never show more than four recipe columns. Temperature and the rest live on the cup's own page.</li><li>Never let the table scroll sideways. If it does not fit, it has too many columns.</li><li>Never mark more than one cup as best. On a tie, the most recent wins.</li><li>Never name the bag when the coffee has only been bought once. One bag needs no telling apart.</li><li>Never include a café cup. It has no recipe to compare.</li></ul>
   <h2>Works with</h2><ul><li>Sits on a coffee's page under the Coffee label.</li><li>Each row ends in a Rating figure. The best cup carries a strong Tag.</li><li>A row opens that cup. Brew again starts a new cup from it.</li></ul>
-  <p class="meta"><strong>Variants:</strong> four columns, three columns &middot; <strong>States:</strong> default, hover, focus, pressed, best cup, not rated, lit &middot; <strong>Sizes:</strong> md</p>
+  <p class="meta"><strong>Variants:</strong> four columns, three columns &middot; <strong>States:</strong> default, hover, focus, pressed, best cup, not rated, lit, several bags &middot; <strong>Sizes:</strong> md</p>
   <div class="examples"><div class="example"><div class="kx-demo kx-demo--phone">
   <p class="kx-demo__note">Pour-over, with the best cup and a note</p>
   <section class="kx-group">
@@ -3285,8 +3395,41 @@ img, table, pre { max-width: 100%; }
       </ul>
     </div>
   </section>
+</div></div>
+<div class="example"><div class="kx-demo kx-demo--phone">
+  <p class="kx-demo__note">A coffee bought twice: each bag's cups, under its own line</p>
+  <section class="kx-group">
+    <h4 class="kx-group__title">V60 cups</h4>
+    <div class="kx-card kx-history">
+      <div class="kx-history__head" aria-hidden="true"><span>Grind</span><span>Dose</span><span>Water</span><span>Time</span><span>Rating</span></div>
+      <ul class="kx-history__list">
+        <li><div class="kx-history__bag"><span>Roasted Nov 24</span><span>Verdict 8.5</span></div>
+        <a class="kx-history__row kx-history__row--best" href="#c-24-cup-history">
+          <span class="kx-history__cap">Dec 6 &middot; balanced <span class="kx-tag kx-tag--strong">Best</span></span>
+          <span><span class="kx-vh">Grind </span>0.8.1</span><span><span class="kx-vh">Dose </span>18.0</span><span><span class="kx-vh">Water </span>290</span><span><span class="kx-vh">Time </span>2:45</span>
+          <span class="kx-figure"><span class="kx-vh">Rating </span>9.0</span>
+        </a></li>
+        <li><a class="kx-history__row" href="#c-24-cup-history">
+          <span class="kx-history__cap">Dec 4 &middot; sour</span>
+          <span><span class="kx-vh">Grind </span>0.8.4</span><span><span class="kx-vh">Dose </span>18.0</span><span><span class="kx-vh">Water </span>290</span><span><span class="kx-vh">Time </span>2:30</span>
+          <span class="kx-figure"><span class="kx-vh">Rating </span>7.5</span>
+        </a></li>
+        <li><div class="kx-history__bag"><span>Roasted Oct 2</span><span>Verdict 7.0</span></div>
+        <a class="kx-history__row" href="#c-24-cup-history">
+          <span class="kx-history__cap">Oct 20 &middot; balanced</span>
+          <span><span class="kx-vh">Grind </span>0.8.2</span><span><span class="kx-vh">Dose </span>18.0</span><span><span class="kx-vh">Water </span>300</span><span><span class="kx-vh">Time </span>2:50</span>
+          <span class="kx-figure"><span class="kx-vh">Rating </span>7.5</span>
+        </a></li>
+        <li><a class="kx-history__row" href="#c-24-cup-history">
+          <span class="kx-history__cap">Oct 12 &middot; bitter</span>
+          <span><span class="kx-vh">Grind </span>0.7.8</span><span><span class="kx-vh">Dose </span>18.0</span><span><span class="kx-vh">Water </span>300</span><span><span class="kx-vh">Time </span>3:05</span>
+          <span class="kx-figure"><span class="kx-vh">Rating </span>7.0</span>
+        </a></li>
+      </ul>
+    </div>
+  </section>
 </div></div></div>
-  <details class="ctokens"><summary>Tokens used (15)</summary>
+  <details class="ctokens"><summary>Tokens used (18)</summary>
   <table><thead><tr><th>part</th><th>token</th></tr></thead><tbody>
   <tr><td>surface</td><td><code>color.surface.card</code></td></tr>
 <tr><td>heading</td><td><code>color.text.subtle</code></td></tr>
@@ -3297,6 +3440,9 @@ img, table, pre { max-width: 100%; }
 <tr><td>caption</td><td><code>color.text.secondary</code></td></tr>
 <tr><td>note</td><td><code>color.text.secondary</code></td></tr>
 <tr><td>rating</td><td><code>color.text.accent</code></td></tr>
+<tr><td>bag-line</td><td><code>color.text.secondary</code></td></tr>
+<tr><td>bag-line-fill</td><td><code>color.surface.subtle</code></td></tr>
+<tr><td>bag-line-size</td><td><code>font-size.caption</code></td></tr>
 <tr><td>best-marker</td><td><code>color.state.highlight</code></td></tr>
 <tr><td>marker-width</td><td><code>border-width.marker</code></td></tr>
 <tr><td>divider</td><td><code>color.border.subtle</code></td></tr>
@@ -3507,7 +3653,7 @@ img, table, pre { max-width: 100%; }
 <li>A tab takes the hover and pressed washes. Log brightens on hover and gives slightly when pressed.</li>
 <li>On a wide screen the bar is as wide as the column, not the window.</li>
 <li>On a page under a tab, that tab stays current. A coffee's page keeps Coffees lit, and tapping it goes back to the list.</li>
-<li>On a main screen, tapping the current tab goes to the top.</li>
+<li>On a main screen, tapping the current tab scrolls the page back to its top, as tab bars do. It does not load the page again.</li>
 <li>Log starts a cup with whatever is on screen already chosen: from a coffee's page, that coffee.</li>
 </ul>
 <h2>Accessibility</h2>
@@ -3583,28 +3729,36 @@ img, table, pre { max-width: 100%; }
   <h2>Use When</h2>
 <p>At the top of every screen.</p>
 <h2>Anatomy</h2>
-<p>One row with no fill and no rule: it is the page's own heading, not a bar.</p>
+<p>One row at the top of the page. At rest it has no fill and no rule: it reads as the page's own heading.</p>
 <ul>
 <li><strong>Main screen</strong>: the screen's name in the display face at the left, and one icon button at the right.</li>
 <li><strong>Home</strong>: the Dialed wordmark in place of a name, and the gear at the right.</li>
 <li><strong>Inner page</strong>: a Back button, then the page's name.</li>
-<li><strong>Coffee page</strong>: Back at the left and Edit at the right, with nothing between. The Coffee label below is the title.</li>
+<li><strong>Form</strong>: the close Icon (an X) in Back's place, then the form's name. A form rises over the page it came from, so it is closed, not gone back from.</li>
+<li><strong>Coffee page</strong>: Back at the left and Edit at the right. The Coffee label below is the title, so the space between holds a <em>late title</em>: the coffee's name, out of sight until the label has scrolled under the header.</li>
 </ul>
 <h2>Behavior</h2>
 <ul>
-<li>The header scrolls away with the page. Back is still one tap away on a phone: the tab bar or the system gesture.</li>
-<li>A long title wraps onto a second line; the buttons stay level with the first.</li>
+<li>The header stays at the top while the page scrolls under it, so Back and the page's name are never out of reach.</li>
+<li>Once the page has moved under it, a veil fades in behind the row: <code>surface.veil</code> (the page's own color, nearly solid), blurring what passes beneath by <code>size.bar-blur</code>, with a hairline along its lower edge. The veil is fully there after <code>space.lg</code> of scrolling. A page too short to scroll never shows it.</li>
+<li>The veil takes the page's color, not a raised one, so it runs on from the strip behind the phone's clock without a seam.</li>
+<li>The late title fades in between three and four steps of <code>space.2xl</code> of scrolling, which is where a Coffee label's name passes under the header.</li>
+<li>The fade follows the scroll itself: it is not timed, and scrolling back up undoes it.</li>
+<li>A long title wraps onto a second line; the buttons stay level with the first. A late title stays on one line and is cut short with an ellipsis.</li>
 <li>The row pads its top by the phone's status-bar area.</li>
+<li>Back and the X step back through the phone's history when they lead to the page you came from. See Navigation, "Back means back".</li>
 </ul>
 <h2>Accessibility</h2>
 <ul>
-<li>The title is the page's <code>h1</code>. On a coffee's page the label's name is the <code>h1</code> instead.</li>
+<li>The title is the page's <code>h1</code>. On a coffee's page the label's name is the <code>h1</code> instead, and the late title is hidden from assistive technology: it repeats the heading for the eye only.</li>
+<li>The X on a form keeps Back's name. It still says where it leads: "Back to Coffees".</li>
+<li>A browser that cannot tie the veil to scrolling keeps the veil up all the time, so nothing ever shows through the header.</li>
 <li>Every icon button has a name that says where it goes or what it does: "Back to Coffees", "Add a coffee".</li>
 <li>Each button is <code>size.control-md</code> square.</li>
 </ul>
-  <h2>Don&rsquo;t</h2><ul><li>Never pin the header to the top. It scrolls away, so the content has the whole screen.</li><li>Never put more than one action beside the title. A second one goes in the page.</li><li>Never put the page's main action here. The top corner is the hardest place to reach; the main action is at the bottom.</li><li>Never set a title in capitals, except the wordmark.</li><li>Never show both a title and a Coffee label on one screen.</li></ul>
-  <h2>Works with</h2><ul><li>Its buttons are ghost icon Buttons, drawn in the text color.</li><li>On a coffee's page the Coffee label is the title, so the header holds only Back and Edit.</li><li>A main screen ends in the Tab bar; an inner form ends in the Save bar.</li></ul>
-  <p class="meta"><strong>Variants:</strong> main screen, Home, inner page, coffee page &middot; <strong>States:</strong> default &middot; <strong>Sizes:</strong> md</p>
+  <h2>Don&rsquo;t</h2><ul><li>Never let the header scroll away. Back and the page's name are always at the top.</li><li>Never fill the header while the page is at its top. The veil is for when something passes under it.</li><li>Never put a Back arrow on a form. A form rose over the page, so it closes with the X.</li><li>Never put more than one action beside the title. A second one goes in the page.</li><li>Never put the page's main action here. The top corner is the hardest place to reach; the main action is at the bottom.</li><li>Never set a title in capitals, except the wordmark.</li><li>Never show both a title and a Coffee label on one screen.</li></ul>
+  <h2>Works with</h2><ul><li>Its buttons are ghost icon Buttons, drawn in the text color.</li><li>On a coffee's page the Coffee label is the title, so the header holds Back, Edit, and the coffee's name once the label has scrolled away.</li><li>A main screen ends in the Tab bar; a form ends in the Save bar, and its way out is the close Icon, not Back.</li></ul>
+  <p class="meta"><strong>Variants:</strong> main screen, Home, inner page, form, coffee page &middot; <strong>States:</strong> at rest, page scrolled under it &middot; <strong>Sizes:</strong> md</p>
   <div class="examples"><div class="example"><div class="kx-demo kx-demo--screen kx-demo--short">
   <p class="kx-demo__note">A main screen</p>
   <div class="kx-page">
@@ -3653,11 +3807,26 @@ img, table, pre { max-width: 100%; }
   </div>
 </div></div>
 <div class="example"><div class="kx-demo kx-demo--screen kx-demo--short">
-  <p class="kx-demo__note">A coffee's page: the label is the title</p>
+  <p class="kx-demo__note">A form closes with the X</p>
+  <div class="kx-page">
+    <header class="kx-header kx-header--back">
+      <a class="kx-btn kx-btn--ghost kx-btn--icon" href="#c-31-page-header" aria-label="Back to Coffees"><span class="kx-icon kx-icon--close" aria-hidden="true"></span></a>
+      <p class="kx-header__title">Add a coffee</p>
+    </header>
+    <div class="kx-page__body">
+      <div class="kx-card kx-rows">
+        <div class="kx-field"><label class="kx-field__label" for="ex-header-roaster">Roaster</label><input class="kx-input" id="ex-header-roaster" type="text" value="North Lantern Roasters"></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+<div class="example"><div class="kx-demo kx-demo--screen">
+  <p class="kx-demo__note">A coffee's page: scroll it. The header fills in, then takes the coffee's name</p>
+  <div class="kx-demo__scroll">
   <div class="kx-page">
     <header class="kx-header kx-header--back">
       <a class="kx-btn kx-btn--ghost kx-btn--icon" href="#c-31-page-header" aria-label="Back to Coffees"><span class="kx-icon kx-icon--back" aria-hidden="true"></span></a>
-      <span class="kx-header__space"></span>
+      <p class="kx-header__title kx-header__title--late" aria-hidden="true">Hambela Natural</p>
       <a class="kx-btn kx-btn--ghost kx-btn--icon" href="#c-31-page-header" aria-label="Edit this coffee"><span class="kx-icon kx-icon--edit" aria-hidden="true"></span></a>
     </header>
     <div class="kx-page__body">
@@ -3675,10 +3844,28 @@ img, table, pre { max-width: 100%; }
           <p class="kx-label__notes">blueberry &middot; jasmine &middot; cocoa</p>
         </div>
       </article>
+      <section class="kx-group">
+        <h4 class="kx-group__title">About</h4>
+        <dl class="kx-card kx-facts">
+          <div class="kx-facts__row"><dt>Variety</dt><dd>Heirloom</dd></div>
+          <div class="kx-facts__row"><dt>Altitude</dt><dd>2,050 m</dd></div>
+          <div class="kx-facts__row"><dt>Roast</dt><dd>Light, for filter</dd></div>
+          <div class="kx-facts__row"><dt>Harvest</dt><dd>2026</dd></div>
+        </dl>
+      </section>
+      <section class="kx-group">
+        <h4 class="kx-group__title">Bags</h4>
+        <ul class="kx-card kx-rows">
+          <li><a class="kx-row" href="#c-31-page-header"><span class="kx-row__main"><span class="kx-row__title">Roasted Nov 24</span><span class="kx-row__sub">Opened Dec 1 &middot; 6 cups &middot; average 8.3</span></span><span class="kx-figure"><span class="kx-vh">Verdict </span>8.5</span></a></li>
+          <li><a class="kx-row" href="#c-31-page-header"><span class="kx-row__main"><span class="kx-row__title">Roasted Oct 2</span><span class="kx-row__sub">Finished Oct 30 &middot; 9 cups &middot; average 7.2</span></span><span class="kx-figure"><span class="kx-vh">Verdict </span>7.0</span></a></li>
+          <li><a class="kx-row" href="#c-31-page-header"><span class="kx-row__main"><span class="kx-row__title">Add a bag</span></span><span class="kx-row__end"><span class="kx-icon kx-icon--add" aria-hidden="true"></span></span></a></li>
+        </ul>
+      </section>
     </div>
   </div>
+  </div>
 </div></div></div>
-  <details class="ctokens"><summary>Tokens used (9)</summary>
+  <details class="ctokens"><summary>Tokens used (14)</summary>
   <table><thead><tr><th>part</th><th>token</th></tr></thead><tbody>
   <tr><td>title</td><td><code>color.text.primary</code></td></tr>
 <tr><td>title-face</td><td><code>font.display</code></td></tr>
@@ -3687,8 +3874,13 @@ img, table, pre { max-width: 100%; }
 <tr><td>wordmark-size</td><td><code>font-size.title</code></td></tr>
 <tr><td>wordmark-tracking</td><td><code>letter-spacing.wordmark</code></td></tr>
 <tr><td>buttons</td><td><code>color.text.primary</code></td></tr>
+<tr><td>late-title-size</td><td><code>font-size.title</code></td></tr>
+<tr><td>veil</td><td><code>color.surface.veil</code></td></tr>
+<tr><td>veil-blur</td><td><code>size.bar-blur</code></td></tr>
+<tr><td>veil-edge</td><td><code>color.border.subtle</code></td></tr>
 <tr><td>height</td><td><code>size.control-lg</code></td></tr>
 <tr><td>gutter</td><td><code>space.md</code></td></tr>
+<tr><td>layer</td><td><code>z.header</code></td></tr>
   </tbody></table></details>
 </section>
 
@@ -3718,7 +3910,7 @@ img, table, pre { max-width: 100%; }
   <div class="kx-demo__scroll">
     <form class="kx-page kx-page--save" data-demo-request="1800">
       <header class="kx-header kx-header--back">
-        <a class="kx-btn kx-btn--ghost kx-btn--icon" href="#c-32-save-bar" aria-label="Back to Home"><span class="kx-icon kx-icon--back" aria-hidden="true"></span></a>
+        <a class="kx-btn kx-btn--ghost kx-btn--icon" href="#c-32-save-bar" aria-label="Back to Home"><span class="kx-icon kx-icon--close" aria-hidden="true"></span></a>
         <p class="kx-header__title">Log a cup</p>
       </header>
       <div class="kx-page__body">
@@ -4020,7 +4212,7 @@ img, table, pre { max-width: 100%; }
 <li><strong>Question</strong>: confirming something that cannot be undone. Deleting a cup.</li>
 </ul>
 <h2>Anatomy</h2>
-<p>A raised panel with rounded top corners, fixed to the bottom of the screen over a dimmed page.</p>
+<p>A raised panel with rounded top corners, fixed to the bottom of the screen over a dimmed page. At its top edge sits a grabber: a short pill, <code>size.grabber</code> wide, that says the sheet can be pulled down.</p>
 <ul>
 <li><strong>Menu</strong>: rows edge to edge, each a word and an icon, then Cancel. A destructive row is red.</li>
 <li><strong>Chooser</strong>: a title, then one row per option. The current one carries a check. Then Cancel.</li>
@@ -4029,10 +4221,14 @@ img, table, pre { max-width: 100%; }
 <h2>Behavior</h2>
 <ul>
 <li>It slides up over <code>duration.slow</code> while the page behind dims. The page does not scroll while it is open.</li>
-<li>It closes on Cancel, on a tap on the dimmed page, or on Esc. Closing it without choosing changes nothing.</li>
+<li>It closes on Cancel, on a tap on the dimmed page, on Esc, or by dragging it down. Closing it without choosing changes nothing.</li>
+<li>However it closes, it slides back down over <code>duration.base</code> while the page brightens.</li>
+<li><strong>Dragging</strong>: put a finger anywhere on the sheet and pull down. The sheet follows the finger exactly. Let go past a third of its height, or with a quick flick, and it goes; otherwise it settles back. It cannot be dragged upward.</li>
+<li>A sheet long enough to scroll is not dragged: there, a finger scrolls the list. It still closes the other ways.</li>
+<li>Opened with a finger or a mouse, a sheet shows no focus ring: focus rests on the sheet itself. Opened from the keyboard, focus goes to its first control, or in a chooser to the current choice.</li>
 <li>Choosing an option writes it into the Picker row and closes the sheet.</li>
 <li>A sheet is never taller than the screen less <code>space.2xl</code>. A long list scrolls inside it.</li>
-<li>From <code>breakpoint.regular</code> up it sits in the middle of the screen, with all four corners rounded.</li>
+<li>From <code>breakpoint.regular</code> up it sits in the middle of the screen, with all four corners rounded. There it has no grabber and is not dragged; it fades away when it closes.</li>
 </ul>
 <h2>Accessibility</h2>
 <ul>
@@ -4040,10 +4236,12 @@ img, table, pre { max-width: 100%; }
 <li>Every sheet has a name: its title, or an <code>aria-label</code> on a menu.</li>
 <li>Options are a native radio group. Arrow keys move through them without choosing; Enter or Space chooses.</li>
 <li>The dimmed page behind is inert to pointer, keyboard and screen reader alike.</li>
+<li>Dragging is never the only way to close a sheet. Cancel, Esc and the dimmed page all do the same.</li>
+<li>With reduced motion the sheet appears and leaves at once.</li>
 </ul>
-  <h2>Don&rsquo;t</h2><ul><li>Never open a sheet from a sheet. One pop-up at a time.</li><li>Never put a form with more than one field in a sheet. That is a page.</li><li>Never ask a question for something that can be undone. Do it, and offer Undo in a toast.</li><li>Never leave a sheet without a way out in words. Every sheet has Cancel or its equal.</li><li>Never use a sheet to say something. A sheet is for choosing or deciding.</li></ul>
+  <h2>Don&rsquo;t</h2><ul><li>Never open a sheet from a sheet. One pop-up at a time.</li><li>Never put a form with more than one field in a sheet. That is a page.</li><li>Never ask a question for something that can be undone. Do it, and offer Undo in a toast.</li><li>Never leave a sheet without a way out in words. Every sheet has Cancel or its equal, so nothing depends on dragging it.</li><li>Never close a sheet in a blink. It leaves the way it came.</li><li>Never use a sheet to say something. A sheet is for choosing or deciding.</li></ul>
   <h2>Works with</h2><ul><li>A menu holds List rows that act. A chooser holds options and belongs to a Picker row.</li><li>A question ends in two Buttons: the action, then the way out.</li><li>On a screen wider than breakpoint.regular the same sheet sits in the middle, as a dialog.</li></ul>
-  <p class="meta"><strong>Variants:</strong> menu, chooser, question &middot; <strong>States:</strong> closed, open, hover, focus, pressed, chosen &middot; <strong>Sizes:</strong> md</p>
+  <p class="meta"><strong>Variants:</strong> menu, chooser, question &middot; <strong>States:</strong> closed, open, dragged, leaving, hover, focus, pressed, chosen &middot; <strong>Sizes:</strong> md</p>
   <div class="examples"><div class="example"><div class="kx-demo kx-demo--card kx-demo--phone">
   <p class="kx-demo__note">Open each one</p>
   <div class="kx-stack kx-stack--sm">
@@ -4094,7 +4292,7 @@ img, table, pre { max-width: 100%; }
     </div>
   </dialog>
 </div></div></div>
-  <details class="ctokens"><summary>Tokens used (15)</summary>
+  <details class="ctokens"><summary>Tokens used (18)</summary>
   <table><thead><tr><th>part</th><th>token</th></tr></thead><tbody>
   <tr><td>surface</td><td><code>color.surface.raised</code></td></tr>
 <tr><td>edge</td><td><code>color.border.subtle</code></td></tr>
@@ -4109,7 +4307,10 @@ img, table, pre { max-width: 100%; }
 <tr><td>destructive</td><td><code>color.action.destructive-text</code></td></tr>
 <tr><td>radius</td><td><code>radius.surface</code></td></tr>
 <tr><td>row-height</td><td><code>size.row-min</code></td></tr>
+<tr><td>grabber</td><td><code>color.border.control</code></td></tr>
+<tr><td>grabber-width</td><td><code>size.grabber</code></td></tr>
 <tr><td>arrive</td><td><code>duration.slow</code></td></tr>
+<tr><td>leave</td><td><code>duration.base</code></td></tr>
 <tr><td>layer</td><td><code>z.modal</code></td></tr>
   </tbody></table></details>
 </section></section>
@@ -4124,9 +4325,10 @@ img, table, pre { max-width: 100%; }
 <li><strong>Filled in for you.</strong> Recipe numbers start from your last cup of this bag on this brewer. Rating, flavors and notes always start empty.</li>
 <li><strong>Nothing is marked required or optional.</strong> Almost everything is optional, and the two things a cup needs (a bag and a brewer) arrive already chosen.</li>
 <li><strong>Save is always there.</strong> It is never disabled. Checking happens when you press it.</li>
-<li><strong>Leaving.</strong> Back with nothing changed just leaves. Back with changes asks first, in a Sheet.</li>
-<li><strong>After saving</strong> you land back where you came from, and a Toast confirms it. A saved cup's row is lit there while the toast shows.</li>
-<li><strong>Coming and going.</strong> A form rises from the bottom over the page you were on and drops away when you save or go Back. See Motion, "Moving between screens".</li>
+<li><strong>Leaving.</strong> A form's way out is the X at the top left. With nothing changed it just closes. With changes it asks first, in a Sheet.</li>
+<li><strong>After saving</strong> you land back where you came from, and a Toast confirms it. A saved cup's row is lit there while the toast shows. The saved form is gone from the phone's history: going back never reopens it.</li>
+<li><strong>Coming and going.</strong> A form rises from the bottom over the page you were on and drops away when you save or close it. See Motion, "Moving between screens".</li>
+<li><strong>Nothing reloads under your thumb.</strong> On a form, pulling down past the top does not refresh the page, so what you typed is never lost that way.</li>
 </ul>
 <h3>When something needs fixing</h3>
 <ul>
@@ -4143,10 +4345,19 @@ img, table, pre { max-width: 100%; }
 <tr><td>Capsule</td><td>Drink, Iced, Water or milk</td></tr>
 <tr><td>At a café</td><td>Place, Drink, Milk, Iced, Coffee if known, Price</td></tr>
 </tbody></table>
-<p>Every cup then has the same three groups: <strong>How was it</strong> (Rating, Extraction, Strength, Flavors), <strong>Notes</strong> (Notes, Next time) and <strong>Photos</strong>.</p>
+<p>Every cup then has the same three groups: <strong>How was it</strong> (Rating, The bag, Extraction, Strength, Flavors), <strong>Notes</strong> (Notes, Next time) and <strong>Photos</strong>.</p>
+<ul>
+<li><strong>The bag</strong> is the verdict on the whole bag, kept beside the rating of this cup so that judging the coffee is as routine as judging the cup. It is a Stepper in half points. It starts at the bag's verdict as you last left it; on a bag with none it is empty, and the first press starts from the average of the bag's cups (7.0 with no rated cup). It is saved with the cup. Left empty, the verdict stays as it was.</li>
+</ul>
 <ul>
 <li>Under the flavor chips, which start with the roaster's notes, a <strong>More flavors</strong> text field takes any other flavor by name.</li>
 <li>A new cup is logged for now. On a cup's edit page a fourth group, <strong>When</strong> (Day and Time rows), follows Photos.</li>
+</ul>
+<h3>Adding a coffee</h3>
+<ul>
+<li><strong>Photos lead.</strong> The Photo input is the first group, with the line "Snap the bag first. Most of what is asked below is printed on it." Then The coffee, then Your bag.</li>
+<li><strong>A coffee you have had before becomes a new bag.</strong> The same roaster and the same name (capitals aside) is the same coffee. Saving adds a bag to it and lands on the coffee's page with "You've had this one before. New bag added." and the new bag's row lit. The photo joins the coffee's photos, and a country, process or roaster's notes it was missing are filled in; what it already says is left alone.</li>
+<li>Only when no bag would be added (Want to try is on) does the form come back, saying the coffee is already there.</li>
 </ul>
 <h3>Keyboards</h3>
 <ul>
@@ -4159,7 +4370,7 @@ img, table, pre { max-width: 100%; }
   <div class="kx-demo__scroll">
     <form class="kx-page kx-page--save" data-demo-request="1800">
       <header class="kx-header kx-header--back">
-        <a class="kx-btn kx-btn--ghost kx-btn--icon" href="#p-forms" aria-label="Back to Home"><span class="kx-icon kx-icon--back" aria-hidden="true"></span></a>
+        <a class="kx-btn kx-btn--ghost kx-btn--icon" href="#p-forms" aria-label="Back to Home"><span class="kx-icon kx-icon--close" aria-hidden="true"></span></a>
         <p class="kx-header__title">Log a cup</p>
       </header>
       <div class="kx-page__body">
@@ -4249,6 +4460,14 @@ img, table, pre { max-width: 100%; }
                 <div class="kx-rating__foot">
                   <label class="kx-tile kx-rating__half"><input type="checkbox" name="pt-rating-half" value="1" disabled><span>+ ½</span></label>
                   <button class="kx-btn kx-btn--ghost" type="button" data-rating-clear hidden>Clear</button>
+                </div>
+              </div>
+              <div class="kx-field kx-field--row">
+                <label class="kx-field__label" for="pt-bag-verdict">The bag<small>Verdict so far</small></label>
+                <div class="kx-stepper" data-format="number" data-step="0.5" data-min="1.0" data-max="10.0" data-default="8.0">
+                  <button class="kx-stepper__btn" type="button" data-step-dir="-1" aria-label="Lower verdict"><span class="kx-icon kx-icon--less" aria-hidden="true"></span></button>
+                  <label class="kx-stepper__value"><input class="kx-stepper__input" id="pt-bag-verdict" name="pt-bag-verdict" value="8.5" inputmode="decimal" autocomplete="off"></label>
+                  <button class="kx-stepper__btn" type="button" data-step-dir="1" aria-label="Higher verdict"><span class="kx-icon kx-icon--add" aria-hidden="true"></span></button>
                 </div>
               </div>
               <div class="kx-field">
@@ -4360,7 +4579,7 @@ img, table, pre { max-width: 100%; }
 <h3>The page</h3>
 <ul>
 <li><code>kx-page</code> is the column: never wider than <code>size.column</code>, with <code>space.md</code> gutters and <code>space.lg</code> between groups.</li>
-<li>Top to bottom: the Page header, a Banner if there is one, the content, and one fixed bar.</li>
+<li>Top to bottom: the Page header, a Banner if there is one, the content, and one fixed bar. The header stays at the top while the rest scrolls under it.</li>
 <li>The bar is the Tab bar on every screen you browse and the Save bar on every form. Never both, never neither.</li>
 <li>The page pads its end, so the last thing on it scrolls clear of the bar and of the Log button.</li>
 <li>On a wide screen the column centers on <code>surface.stage</code>. No page uses a second column yet.</li>
@@ -4369,8 +4588,10 @@ img, table, pre { max-width: 100%; }
 <table><thead><tr><th>Page</th><th>Top to bottom</th><th>Bar</th></tr></thead><tbody>
 <tr><td>Home</td><td>Wordmark and gear, Open bags, Not rated yet, Recent cups</td><td>Tabs</td></tr>
 <tr><td>Coffees</td><td>Title and Add, search, filter chips, the list</td><td>Tabs</td></tr>
-<tr><td>A coffee</td><td>Back and Edit, Coffee label, photos, About, Bags, one Cup history per brew family</td><td>Tabs</td></tr>
-<tr><td>Cup form</td><td>Back and title, the "next time" note, compact Coffee label, Recipe, How was it, Notes, Photos; When on an edit</td><td>Save</td></tr>
+<tr><td>A coffee</td><td>Back and Edit, Coffee label, photos, About, Bags (each ending in its verdict), one Cup history per brew family</td><td>Tabs</td></tr>
+<tr><td>A bag</td><td>Back, title and More, its facts (with the average and best of its own cups), Verdict, Log a cup and Finish, its cups</td><td>Tabs</td></tr>
+<tr><td>Add a coffee</td><td>Close and title, Photos, The coffee, Your bag</td><td>Save</td></tr>
+<tr><td>Cup form</td><td>Close and title, the "next time" note, compact Coffee label, Recipe, How was it, Notes, Photos; When on an edit</td><td>Save</td></tr>
 <tr><td>Places</td><td>Title and Add, Favorites, Want to visit, Visited</td><td>Tabs</td></tr>
 <tr><td>A place</td><td>Back, title and Edit, About, photos, Cups here</td><td>Tabs</td></tr>
 <tr><td>Insights</td><td>Title, then one group of Bar rows per question</td><td>Tabs</td></tr>
@@ -4382,8 +4603,12 @@ img, table, pre { max-width: 100%; }
 <li><strong>Most used first.</strong> On Home, open bags come before history, because the usual visit is to log the next cup of a bag already open.</li>
 <li><strong>A section with nothing in it is left out</strong>, unless it is the reason the page exists. Then it shows an Empty state.</li>
 <li><strong>A coffee's figure in a list</strong> is its verdict, or its average until it has one.</li>
+<li><strong>A verdict belongs to a bag.</strong> A coffee bought again has one verdict per bag, each on its own bag's row. The coffee itself shows the newest of them, on its label and in lists; nothing is averaged across bags. A coffee with no bags, one only ever had at a café, keeps a single verdict of its own.</li>
+<li><strong>A bag's row ends in its verdict</strong>, the way a cup's row ends in its rating, with a dash until it has one. Once the bag has cups, its small line gives their count and average: "Opened Dec 1 · 3 cups · average 8.2".</li>
+<li><strong>Not rated yet covers both.</strong> On Home it lists cups with no rating, then finished bags with no verdict.</li>
 <li><strong>A list narrows with chips.</strong> Under the Coffees search, Flavor chips filter to want to try, buy again, open bags, and 8 and up. Roaster, country and process are found by the search.</li>
 <li><strong>Nothing sits in a top corner that is used every day.</strong> The header's one button is for the occasional thing: add, edit, settings.</li>
+<li><strong>The document takes the page's color on a phone.</strong> Pulling past either end of a page shows <code>surface.page</code>, never the darker stage.</li>
 </ul>
 <h3>Home</h3>
 <div class="example"><div class="kx-demo kx-demo--screen kx-demo--tall" data-demo-tabs>
@@ -4554,10 +4779,11 @@ img, table, pre { max-width: 100%; }
 <p>Four main screens and a Log button, always at the bottom.</p>
 <h3>Where everything lives</h3>
 <table><thead><tr><th>Screen</th><th>Reached from</th><th>Bottom bar</th></tr></thead><tbody>
-<tr><td>Home</td><td>The Home tab</td><td>Tabs</td></tr>
+<tr><td>Home</td><td>The Home tab, or the app's icon</td><td>Tabs</td></tr>
 <tr><td>Coffees</td><td>The Coffees tab</td><td>Tabs</td></tr>
 <tr><td>A coffee</td><td>A row in Coffees or Insights</td><td>Tabs, Coffees current</td></tr>
 <tr><td>A bag</td><td>A row on its coffee's page</td><td>Tabs, Coffees current</td></tr>
+<tr><td>A bag's verdict</td><td>The bag's page, finishing the bag, or Home's Not rated yet</td><td>Save bar</td></tr>
 <tr><td>A cup</td><td>A row on Home or in a Cup history</td><td>Tabs</td></tr>
 <tr><td>Places</td><td>The Places tab</td><td>Tabs</td></tr>
 <tr><td>A place</td><td>A row in Places</td><td>Tabs, Places current</td></tr>
@@ -4568,12 +4794,19 @@ img, table, pre { max-width: 100%; }
 <h3>Rules</h3>
 <ul>
 <li><strong>The tab bar stays</strong> on every screen that is not a form, with the tab you came through still lit.</li>
-<li><strong>Back goes up one level</strong>, and its name says where: "Back to Coffees". The browser's own Back works too, because every screen has its own address.</li>
+<li><strong>The header stays</strong> at the top of every screen, so Back is always in reach. See Page header.</li>
+<li><strong>Back goes up one level</strong>, and its name says where: "Back to Coffees". Every screen has its own address.</li>
+<li><strong>Back means back.</strong> When the page Back names is the one you came from, pressing it steps back through the phone's history instead of adding to it. So the arrow and the phone's own gesture (a swipe from the left edge on iPhone, the back gesture on Android) do the same thing, and the page you return to is as you left it, scrolled where it was. Arriving any other way, Back is an ordinary link to the page above.</li>
+<li><strong>A form is closed, not gone back from.</strong> Its way out is an X. Saving a form puts the next page in its place in the history, so going back never lands on a form already saved.</li>
+<li><strong>A page you return to is current.</strong> Going back shows the kept page at once. If anything was saved in the meantime, it loads again so it never shows old news.</li>
+<li><strong>The current tab goes to the top.</strong> Pressing the tab you are on scrolls its page back to the top.</li>
 <li><strong>Log is one tap from anywhere.</strong> From a bag on Home or from a coffee's page it goes straight to the cup form for that coffee. From anywhere else it asks "What are you drinking?" in a Sheet: your open bags, "Something at a café", or "A new coffee".</li>
 <li><strong>The top corners hold the occasional things</strong>: Add on a list, Edit on a page, the gear on Home. Nothing used every day lives there.</li>
 <li><strong>Destructive actions hide one level down</strong>, in the More menu of the thing's own page, and always ask first.</li>
 <li><strong>After a form is saved</strong> you return to the screen you started from.</li>
 <li><strong>Moving shows where you went.</strong> The tab bar holds still between screens; a page under the one you were on slides in from the right, Back slides it away, and a form rises from the bottom and drops away when you leave it. See Motion, "Moving between screens".</li>
+<li><strong>The phone's own gesture has its own motion.</strong> When the phone animates a back gesture itself, Dialed adds nothing on top.</li>
+<li><strong>From the home screen.</strong> On Android, a long press on Dialed's icon offers Log a cup and Add a coffee.</li>
 </ul>
 <h3>Starting a cup from Log</h3>
 <div class="example"><div class="kx-demo kx-demo--card kx-demo--phone">
@@ -4712,7 +4945,7 @@ img, table, pre { max-width: 100%; }
 <tr><td><code>audit.mjs</code></td><td>No raw colors, no primitive tokens, and every control declares its cursor</td></tr>
 </tbody></table>
 <h2 id="gov-versioning">Versioning</h2>
-<p>The spec has one version number, kept here. <strong>Current: 1.2.0</strong></p>
+<p>The spec has one version number, kept here. <strong>Current: 1.3.0</strong></p>
 <ul>
 <li><strong>Major</strong>: a principle, the palette or a typeface changes, or a component is removed.</li>
 <li><strong>Minor</strong>: a component, a token or a pattern is added.</li>
@@ -4720,6 +4953,7 @@ img, table, pre { max-width: 100%; }
 </ul>
 <h2 id="gov-changelog">Changelog</h2>
 <ul>
+<li>2026-12-11 — 1.3.0 — Approved by David from rendered options, to make Dialed feel like an app on a phone. The Page header stays at the top and takes a veil (<code>surface.veil</code>, <code>size.bar-blur</code>) once the page scrolls under it, with a late title on a coffee's page. A Sheet has a grabber (<code>size.grabber</code>), follows a finger dragged down, and slides away however it closes; opened by touch it shows no focus ring. A form's way out is the X. Back steps back through the phone's history, a saved form leaves none behind, and a page returned to is kept and current. The current tab scrolls to the top. Controls take no long-press preview or text selection, a double tap never zooms, and a form cannot be pulled to reload. A tick under the thumb on steps, ratings, switches and Save where the phone allows. A verdict now belongs to a bag: each bag's row ends in its own, the Cup history gains a bag line, the cup form gains "The bag" row, and Home's Not rated yet lists finished bags with none. Add a coffee leads with Photos, and a coffee you have had before becomes a new bag.</li>
 <li>2026-12-07 — 1.2.0 — Approved by David from rendered options: moving between screens (the tab bar holds still and its marker glides, tabs fade through, deeper pages slide in from the right, forms rise and drop away); a saved cup's row is lit while its toast shows; the Log word sits <code>space.xs</code> below the disc in the tabs' color; a list stacks among text fields and stays in a row among steppers; Other on a list takes a name. The tab marker is now an element (<code>kx-tabbar__marker</code>) so it can glide.</li>
 <li>2026-12-06 — 1.1.0 — Approved by David after the build: filter chips on the Coffees list, the cup form's More flavors field, and the When group on a cup's edit page. The app icon is the Coffee label's rule and diamond in its frame.</li>
 <li>2026-12-06 — 1.0.0 — First complete spec: principles, tokens, foundations, 26 components, patterns, voice and accessibility.</li>
@@ -4756,6 +4990,35 @@ img, table, pre { max-width: 100%; }
   };
   const pad2 = (n) => String(n).padStart(2, '0');
   const digitsOnly = (s) => /^\d+$/.test(s);
+
+  // ---------- touch ----------
+  // iOS shows a control's pressed look only while something on the page listens for
+  // touches. This listener does nothing else.
+  document.addEventListener('touchstart', () => {}, { passive: true });
+
+  // A long press in Chrome on Android opens its link menu, and no CSS turns that off. It
+  // is stopped for controls pressed with a finger. A mouse keeps its right-click, and a
+  // photo keeps the phone's own menu, which is how a picture is saved.
+  let fingerDown = false;
+  document.addEventListener('pointerdown', (e) => { fingerDown = e.pointerType === 'touch'; }, true);
+  document.addEventListener('contextmenu', (e) => {
+    if (!fingerDown || !e.target.closest) return;
+    if (e.target.closest('a[class*="kx-"]:not(.kx-thumb), button[class*="kx-"], label[class*="kx-"], .kx-tabbar')) e.preventDefault();
+  });
+
+  // Pressing a control and moving never picks it up as a link to drop somewhere else.
+  // (A photo can still be dragged out.)
+  document.addEventListener('dragstart', (e) => {
+    if (e.target.closest && e.target.closest('a[class*="kx-"]:not(.kx-thumb), .kx-tabbar, dialog.kx-sheet')) e.preventDefault();
+  });
+
+  // A tick under the thumb where the phone allows one: a step, a rating, a switch, Save.
+  // Android vibrates briefly (not on silent). iOS has no vibration for web pages; there a
+  // real switch gets the system's own tick, which is why the switch input says `switch`.
+  const TICK_MS = 10;
+  const tick = () => {
+    try { if (navigator.vibrate) navigator.vibrate(TICK_MS); } catch (_) { /* no vibration here */ }
+  };
 
   // ---------- stepper ----------
   // <div class="kx-stepper" data-format="number|time|dotted" data-step data-min data-max
@@ -4879,6 +5142,7 @@ img, table, pre { max-width: 100%; }
     const btn = e.target.closest('.kx-stepper__btn');
     if (!btn || btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
     stepBy(btn.closest('.kx-stepper'), Number(btn.dataset.stepDir) > 0 ? 1 : -1);
+    tick();
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
@@ -4967,6 +5231,7 @@ img, table, pre { max-width: 100%; }
   document.addEventListener('change', (e) => {
     const rating = e.target.closest && e.target.closest('.kx-rating');
     if (rating) paintRating(rating);
+    if (e.isTrusted && (rating || (e.target.matches && e.target.matches('.kx-switch > input')))) tick();
   });
   document.addEventListener('click', (e) => {
     const clear = e.target.closest('[data-rating-clear]');
@@ -4997,6 +5262,7 @@ img, table, pre { max-width: 100%; }
     }
     const btn = e.submitter && e.submitter.closest('.kx-btn');
     if (btn) btn.setAttribute('aria-busy', 'true');
+    if (btn && btn.closest('.kx-savebar')) tick();
   }, true);
   // The request is over, whether it worked or not: the form can be sent again.
   document.addEventListener('htmx:afterRequest', () => clearBusy(document));
@@ -5004,17 +5270,23 @@ img, table, pre { max-width: 100%; }
   window.addEventListener('pageshow', () => clearBusy(document));
 
   // ---------- sheet ----------
-  // A <dialog class="kx-sheet">, opened as a modal: the browser keeps focus inside it,
-  // closes it on Esc and hands focus back to whatever opened it. Anything with
-  // data-sheet-open="its id" opens it; anything inside with data-sheet-close closes it;
-  // so does a press on the dimmed page behind, which arrives as a click on the dialog itself.
+  // A <dialog class="kx-sheet">, opened as a modal: the browser keeps focus inside it and
+  // hands focus back to whatever opened it. Anything with data-sheet-open="its id" opens
+  // it; anything inside with data-sheet-close closes it; so do Esc, a press on the dimmed
+  // page behind, and, at the bottom edge of a phone, dragging it down. However it closes,
+  // it slides away first.
   //
   // A sheet of options is a chooser. It belongs to a picker row and a hidden field:
   //   <button class="kx-picker" data-sheet-open="ID"> … <span data-picker-text>V60 02</span>
   //   <input type="hidden" name="brewer_id" value="1" data-picker-input="ID">
   // Choosing an option writes its value to the field and its words to the row, then closes.
   const pickerField = (sheet) => document.querySelector('[data-picker-input="' + sheet.id + '"]');
-  const openSheet = (sheet) => {
+  // True while the sheet sits at the bottom edge (below breakpoint.regular), not mid-screen.
+  const atBottomEdge = () => {
+    const regular = getComputedStyle(document.documentElement).getPropertyValue('--breakpoint-regular').trim() || '600px';
+    return !window.matchMedia('(min-width: ' + regular + ')').matches;
+  };
+  const openSheet = (sheet, byPointer) => {
     if (!sheet || !sheet.showModal || sheet.open) return;
     // Show what is currently chosen, in case the last visit ended without choosing.
     const field = pickerField(sheet);
@@ -5022,9 +5294,35 @@ img, table, pre { max-width: 100%; }
       sheet.querySelectorAll('.kx-option > input').forEach((input) => { input.checked = input.value === field.value; });
     }
     sheet.showModal();
-    // The browser focuses the first thing in the sheet; in a chooser, start on the current choice.
+    // A sheet too tall for the screen scrolls, and then it is not dragged.
+    sheet.toggleAttribute('data-scrolls', sheet.scrollHeight > sheet.clientHeight + 1);
     const current = sheet.querySelector('.kx-option > input:checked');
-    if (current) current.focus();
+    if (byPointer) {
+      // Opened with a finger or a mouse: focus rests on the sheet itself, so no ring is
+      // drawn around whatever happens to come first in it. Tab still starts inside.
+      sheet.tabIndex = -1;
+      sheet.focus({ preventScroll: true });
+      if (current) current.closest('.kx-option').scrollIntoView({ block: 'center' });
+    } else if (current) {
+      // Opened from the keyboard: in a chooser, start on the current choice.
+      current.focus();
+    }
+  };
+  // Closing marks the sheet as leaving, lets it slide away, then closes the dialog.
+  const closeSheet = (sheet) => {
+    if (!sheet || !sheet.open || sheet.hasAttribute('data-leaving')) return;
+    sheet.setAttribute('data-leaving', '');
+    let closed = false;
+    const finish = () => {
+      if (closed) return;
+      closed = true;
+      sheet.removeEventListener('animationend', onEnd);
+      sheet.removeAttribute('data-leaving');
+      sheet.close();
+    };
+    const onEnd = (e) => { if (e.target === sheet) finish(); };
+    sheet.addEventListener('animationend', onEnd);
+    setTimeout(finish, 400);   // in case no animation runs
   };
   const chooseOption = (input) => {
     const sheet = input.closest('dialog');
@@ -5037,7 +5335,7 @@ img, table, pre { max-width: 100%; }
     document.querySelectorAll('[data-sheet-open="' + sheet.id + '"] [data-picker-text]').forEach((el) => {
       el.textContent = words ? words.textContent : input.value;
     });
-    sheet.close();
+    closeSheet(sheet);
   };
   // An arrow key moves through the options without choosing; the browser reports each
   // move as a click, so those clicks are told apart from a real press.
@@ -5050,18 +5348,116 @@ img, table, pre { max-width: 100%; }
       chooseOption(input);
     }
   });
+  // The click that ends a drag belongs to the drag, not to whatever was under the finger.
+  let dragJustEnded = false;
   document.addEventListener('click', (e) => {
     const wasArrow = arrowMove;
     arrowMove = false;
+    if (dragJustEnded && e.target.closest && e.target.closest('dialog.kx-sheet')) {
+      e.preventDefault();
+      return;
+    }
     const opener = e.target.closest('[data-sheet-open]');
-    if (opener) { openSheet(document.getElementById(opener.dataset.sheetOpen)); return; }
+    if (opener) { openSheet(document.getElementById(opener.dataset.sheetOpen), e.detail > 0); return; }
     const closer = e.target.closest('[data-sheet-close]');
-    if (closer) { const sheet = closer.closest('dialog'); if (sheet) sheet.close(); return; }
+    if (closer) { closeSheet(closer.closest('dialog')); return; }
     if (e.target.matches && e.target.matches('.kx-sheet .kx-option > input')) {
       if (!wasArrow) chooseOption(e.target);
       return;
     }
-    if (e.target.matches && e.target.matches('dialog.kx-sheet')) e.target.close();
+    // A press on the dimmed page arrives as a click on the dialog, outside its own box.
+    if (e.target.matches && e.target.matches('dialog.kx-sheet')) {
+      const box = e.target.getBoundingClientRect();
+      const inside = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+      if (!inside) closeSheet(e.target);
+    }
+  });
+  // A page's own script can ask for a sheet by sending it this event.
+  document.addEventListener('kx-sheet-open', (e) => {
+    if (e.target.matches && e.target.matches('dialog.kx-sheet')) openSheet(e.target, true);
+  });
+  // A page the browser keeps for Back must not come back with a sheet still open on it.
+  window.addEventListener('pagehide', () => {
+    document.querySelectorAll('dialog.kx-sheet[open]').forEach((sheet) => {
+      sheet.removeAttribute('data-leaving');
+      sheet.close();
+    });
+  });
+  // Esc closes it the same way, sliding.
+  document.addEventListener('cancel', (e) => {
+    if (!e.target.matches || !e.target.matches('dialog.kx-sheet')) return;
+    e.preventDefault();
+    closeSheet(e.target);
+  }, true);
+
+  // Dragging a sheet down. It follows the finger; let go past a third of its height, or
+  // with a quick flick, and it goes; otherwise it settles back. Only a sheet at the bottom
+  // edge that does not scroll is dragged, and nothing depends on it: Cancel is always there.
+  const DRAG_START = 8;        // px a finger moves before the sheet follows, so a tap stays a tap
+  const FLICK = 0.5;           // px per ms that counts as a flick
+  let drag = null;
+  const settle = (sheet, away) => {
+    sheet.removeAttribute('data-dragging');
+    sheet.setAttribute('data-settling', '');
+    sheet.style.transform = away ? 'translateY(100%)' : '';
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      sheet.removeEventListener('transitionend', onEnd);
+      sheet.removeAttribute('data-settling');
+      if (away) { sheet.style.transform = ''; sheet.close(); }
+    };
+    // Only the sheet's own move ends the settling: a row's wash fading inside it also
+    // reports a transition's end, and must not cut the move short.
+    const onEnd = (e) => { if (e.target === sheet && e.propertyName === 'transform') finish(); };
+    sheet.addEventListener('transitionend', onEnd);
+    setTimeout(finish, 400);   // in case no transition runs
+  };
+  document.addEventListener('pointerdown', (e) => {
+    const sheet = e.target.closest && e.target.closest('dialog.kx-sheet[open]');
+    if (!sheet || sheet.hasAttribute('data-scrolls') || sheet.hasAttribute('data-leaving') || !atBottomEdge()) return;
+    drag = { sheet, id: e.pointerId, y: e.clientY, t: e.timeStamp, dy: 0, moved: false };
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = e.clientY - drag.y;
+    if (!drag.moved) {
+      if (dy < DRAG_START) return;
+      drag.moved = true;
+      // An arrival or a settling still under way would hold the sheet against the finger.
+      drag.sheet.getAnimations().forEach((a) => a.finish());
+      drag.sheet.removeAttribute('data-settling');
+      drag.sheet.setAttribute('data-dragging', '');
+      try { drag.sheet.setPointerCapture(e.pointerId); } catch (_) { /* the pointer is already gone */ }
+    }
+    drag.dy = Math.max(0, dy);
+    drag.sheet.style.transform = 'translateY(' + drag.dy + 'px)';
+  });
+  const endDrag = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { sheet, dy, moved, t } = drag;
+    drag = null;
+    if (!moved) return;
+    dragJustEnded = true;
+    setTimeout(() => { dragJustEnded = false; }, 50);
+    const flick = dy / Math.max(1, e.timeStamp - t) > FLICK;
+    settle(sheet, e.type === 'pointerup' && (dy > sheet.offsetHeight / 3 || (flick && dy > DRAG_START * 3)));
+  };
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', endDrag);
+
+  // ---------- tab bar: the current tab takes you to the top ----------
+  // Pressing the tab you are already on scrolls its page back to the top, as tab bars do.
+  // On a page deeper in that tab, the tab is still a link to the tab's first page.
+  document.addEventListener('click', (e) => {
+    const tab = e.target.closest && e.target.closest('.kx-tabbar__tab[aria-current="page"]');
+    if (!tab || tab.closest('[data-demo-tabs]')) return;
+    const to = new URL(tab.getAttribute('href'), window.location.href);
+    if (to.hash || to.pathname !== window.location.pathname || to.search !== window.location.search) return;
+    e.preventDefault();
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
   });
 
   // ---------- toast ----------

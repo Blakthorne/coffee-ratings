@@ -2,6 +2,7 @@
 // page is written in terms of rows, groups and fields instead of class names. They add
 // no styling of their own: design/interactive/components.css is the only stylesheet.
 import type { Child } from 'hono/jsx';
+import { createContext, useContext } from 'hono/jsx';
 
 export type IconName =
   | 'add'
@@ -35,19 +36,42 @@ export function Icon(props: { name: IconName; size?: 'sm' | 'lg' }) {
 // ---------- page header ----------
 export type Back = { href: string; label: string };
 
-export function Header(props: { title?: string; wordmark?: boolean; back?: Back; action?: Child }) {
+/**
+ * Which fixed bar the page ends in. renderPage sets it; the header reads it, because the
+ * way out of a form is an X (a form rises over the page and closes) and everywhere else
+ * it is the Back arrow.
+ */
+export const PageBar = createContext<'tabs' | 'save' | 'none'>('none');
+
+/**
+ * `late` names a page whose own heading is further down (a coffee's name is on its
+ * label): it shows in the header only once that heading has scrolled under it, and is
+ * hidden from assistive technology, which has the real heading.
+ */
+export function Header(props: {
+  title?: string;
+  wordmark?: boolean;
+  back?: Back;
+  action?: Child;
+  late?: string;
+}) {
+  const closes = useContext(PageBar) === 'save';
   const cls = props.back ? 'kx-header kx-header--back' : 'kx-header';
   return (
     <header class={cls}>
       {props.back && (
         <a class="kx-btn kx-btn--ghost kx-btn--icon" href={props.back.href} aria-label={props.back.label}>
-          <Icon name="back" />
+          <Icon name={closes ? 'close' : 'back'} />
         </a>
       )}
       {props.title ? (
         <h1 class={props.wordmark ? 'kx-header__title kx-header__title--wordmark' : 'kx-header__title'}>
           {props.title}
         </h1>
+      ) : props.late ? (
+        <p class="kx-header__title kx-header__title--late" aria-hidden="true">
+          {props.late}
+        </p>
       ) : (
         <span class="kx-header__space" />
       )}
@@ -92,12 +116,13 @@ export function Rows(props: { children?: Child }) {
   return <ul class="kx-card kx-rows">{props.children}</ul>;
 }
 
-export function Figure(props: { value: string | null; label?: string }) {
+/** `label` names the number for a screen reader; `empty` says what a dash stands for. */
+export function Figure(props: { value: string | null; label?: string; empty?: string }) {
   if (props.value === null) {
     return (
       <span class="kx-figure" data-empty>
         <span aria-hidden="true">&ndash;</span>
-        <span class="kx-vh">Not rated</span>
+        <span class="kx-vh">{props.empty ?? 'Not rated'}</span>
       </span>
     );
   }

@@ -121,12 +121,57 @@ describe('coffees', () => {
     expect(bags[0]).toMatchObject({ sizeG: null, unitCount: 8 });
   });
 
-  it('refuses the same coffee twice from one roaster', async () => {
+  it('adds a new bag when a coffee you have comes again', async () => {
+    const { post, request, db } = await testApp();
+    await post('/coffees', { roaster: 'North Lantern', name: 'Hambela', country: 'ET' });
+    const res = await post('/coffees', {
+      roaster: 'north lantern',
+      name: 'hambela',
+      country: 'KE',
+      process: 'natural',
+      notes: 'blueberry, jasmine',
+      roast_date: '2026-12-03',
+      size: '250',
+    });
+    // One coffee, two bags, and the new bag is the one lit on the coffee's page.
+    expect(res.headers.get('Location')).toBe('/coffees/1?done=coffee-again&saved=%2Fbags%2F2');
+    const coffees = await db.selectFrom('coffees').selectAll().execute();
+    expect(coffees).toHaveLength(1);
+    // What the coffee already said stays; what it was missing is filled in.
+    expect(coffees[0]).toMatchObject({ name: 'Hambela', country: 'ET', process: 'natural' });
+    const bags = await db.selectFrom('bags').selectAll().orderBy('id').execute();
+    expect(bags.map((b) => [b.coffeeId, b.roastDate, b.sizeG])).toEqual([
+      [1, null, null],
+      [1, '2026-12-03', 250],
+    ]);
+    const page = await html(await request(res.headers.get('Location') ?? ''));
+    expect(page).toContain("You've had this one before. New bag added.");
+    expect(page).toContain('data-saved="/bags/2"');
+    expect(page).toContain('blueberry');
+  });
+
+  it('goes straight to a cup of the new bag when logging a coffee you have', async () => {
     const { post } = await testApp();
     await post('/coffees', { roaster: 'North Lantern', name: 'Hambela' });
-    const res = await post('/coffees', { roaster: 'north lantern', name: 'hambela' });
+    const res = await post('/coffees?then=cup', { roaster: 'North Lantern', name: 'Hambela' });
+    expect(res.headers.get('Location')).toBe('/cups/new?bag=2');
+  });
+
+  it('says so when a coffee you have is put on the want-to-try list again', async () => {
+    const { post, db } = await testApp();
+    await post('/coffees', { roaster: 'North Lantern', name: 'Hambela' });
+    const res = await post('/coffees', { roaster: 'north lantern', name: 'hambela', want_to_try: '1' });
     expect(res.status).toBe(422);
     expect(await html(res)).toContain('You already have hambela from north lantern.');
+    expect(await db.selectFrom('bags').selectAll().execute()).toHaveLength(1);
+  });
+
+  it('asks for a photo of the bag first', async () => {
+    const { request } = await testApp();
+    const page = await html(await request('/coffees/new'));
+    expect(page).toContain('Snap the bag first.');
+    expect(page.indexOf('data-photo-upload')).toBeGreaterThan(0);
+    expect(page.indexOf('data-photo-upload')).toBeLessThan(page.indexOf('for="f-roaster"'));
   });
 
   it('opens the add form, not a coffee called "new"', async () => {
@@ -264,7 +309,7 @@ describe('bags', () => {
     const res = await post('/coffees/1/bags', { roast_date: '2026-12-01', size: '340', price: '19' });
     expect(res.headers.get('Location')).toBe('/bags/2?done=bag-added');
     const fin = await post('/bags/1/finish', {});
-    expect(fin.headers.get('Location')).toBe('/coffees/1/verdict?back=%2Fcoffees%2F1&done=bag-finished');
+    expect(fin.headers.get('Location')).toBe('/bags/1/verdict?back=%2Fcoffees%2F1&done=bag-finished');
     const first = await db.selectFrom('bags').selectAll().where('id', '=', 1).executeTakeFirstOrThrow();
     expect(first.finishedOn).toBe('2026-12-06');
     const page = await html(await request('/coffees/1'));

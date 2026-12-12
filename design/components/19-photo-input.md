@@ -31,6 +31,8 @@ donts:
 ## Use When
 On the cup, coffee and place forms, for a picture of the bag, the cup or the café.
 
+On Add a coffee it comes first, above the coffee's name: the bag is in your hand, and most of what the form asks is printed on it. On the other forms it comes last.
+
 ## Anatomy
 A row of square thumbnails, `size.thumb` on a side, ending in a dashed **Add** tile. Each thumbnail has a remove button in its top corner.
 

@@ -2,6 +2,7 @@
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
 import { goTo } from '../../auth/middleware.ts';
+import { showAverage, showRating } from '../../domain/rating.ts';
 import { showCount, showMoney, showMoneyInput } from '../../domain/units.ts';
 import type { AppEnv } from '../../env.ts';
 import { formatDate, formatDay, nowString } from '../../time/time.ts';
@@ -12,9 +13,13 @@ import {
   ButtonLink,
   DeleteSheet,
   Facts,
+  Figure,
   Group,
   Header,
   HeaderButton,
+  Row,
+  RowEndIcon,
+  Rows,
   Sheet,
   SheetCancel,
   SheetRow,
@@ -64,6 +69,27 @@ export function bagSub(b: BagLike, today: string): string {
       ? showMoney(b.priceCents, b.priceCurrency)
       : null;
   return [when, bagSize(b), price].filter(Boolean).join(' · ');
+}
+
+/**
+ * A bag's second line in its coffee's list. Once it has cups, what they add up to matters
+ * more than what it cost: "Opened Dec 1 · 3 cups · average 8.2".
+ */
+export function bagCupsSub(b: BagLike & Pick<BagRow, 'cups' | 'avgRating'>, today: string): string {
+  if (b.cups === 0) return bagSub(b, today);
+  const when = b.finishedOn
+    ? `Finished ${formatDay(b.finishedOn, today, { lower: true })}`
+    : b.openedOn
+      ? `Opened ${formatDay(b.openedOn, today, { lower: true })}`
+      : 'Not opened yet';
+  const average = b.avgRating === null ? null : `average ${showAverage(b.avgRating)}`;
+  return [when, showCount(b.cups, 'cup', 'cups'), average].filter(Boolean).join(' · ');
+}
+
+/** A bag's verdict as the figure a row ends in; a dash until it has one. */
+export function BagVerdict(props: { bag: Pick<BagRow, 'verdictRating'> }) {
+  const r = props.bag.verdictRating;
+  return <Figure value={r === null ? null : showRating(r)} label="Verdict" empty="No verdict yet" />;
 }
 
 export const bagRoutes = new Hono<AppEnv>();
@@ -261,6 +287,7 @@ bagRoutes.get('/bags/:id', async (c) => {
   const { bag, coffee } = found;
   const today = c.var.today;
   const extras = await bagExtras(c, bag);
+  const hasVerdict = bag.verdictRating !== null || !!bag.verdictNotes;
   return renderPage(
     c,
     {
@@ -304,9 +331,30 @@ bagRoutes.get('/bags/:id', async (c) => {
               ],
               ['From', bag.boughtFrom],
               ['Cups', bag.cups ? String(bag.cups) : null],
+              ['Average', bag.avgRating === null ? null : showAverage(bag.avgRating)],
+              ['Best', bag.bestRating === null ? null : showRating(bag.bestRating)],
               ['Notes', bag.notes],
             ]}
           />
+        </Group>
+        <Group title="Verdict" note={hasVerdict ? 'Tap to change it.' : undefined}>
+          <Rows>
+            {hasVerdict ? (
+              <Row
+                href={`/bags/${bag.id}/verdict`}
+                title={bag.verdictNotes ? firstLine(bag.verdictNotes) : 'Your verdict'}
+                sub={coffee.buyAgain ? `Would buy again: ${coffee.buyAgain}` : undefined}
+                end={<BagVerdict bag={bag} />}
+              />
+            ) : (
+              <Row
+                href={`/bags/${bag.id}/verdict`}
+                title="Give this bag a verdict"
+                sub="Your rating for the whole bag, and whether to buy it again"
+                end={<RowEndIcon icon="next" />}
+              />
+            )}
+          </Rows>
         </Group>
         {!bag.finishedOn && (
           <div class="kx-stack kx-stack--sm">
@@ -356,12 +404,17 @@ bagRoutes.post('/bags/:id/finish', async (c) => {
   return goTo(c, await afterFinish(c, found.coffee.id, bag.id));
 });
 
-/** Finishing a bag is the moment for a verdict on the coffee. */
-async function afterFinish(_c: Context<AppEnv>, coffeeId: number, _bagId: number): Promise<string> {
+/** Finishing a bag is the moment for its verdict. */
+async function afterFinish(_c: Context<AppEnv>, coffeeId: number, bagId: number): Promise<string> {
   return withToast(
-    `/coffees/${coffeeId}/verdict?back=${encodeURIComponent(`/coffees/${coffeeId}`)}`,
+    `/bags/${bagId}/verdict?back=${encodeURIComponent(`/coffees/${coffeeId}`)}`,
     'bag-finished',
   );
+}
+
+/** The first line of a note, for a row's title. The whole note is on the verdict's own form. */
+function firstLine(note: string): string {
+  return note.split('\n')[0]?.trim() || 'Your verdict';
 }
 
 bagRoutes.post('/bags/:id/delete', async (c) => {

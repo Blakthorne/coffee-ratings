@@ -4,7 +4,7 @@ One column, built for a phone and centered on anything wider.
 
 ### The page
 - `kx-page` is the column: never wider than `size.column`, with `space.md` gutters and `space.lg` between groups.
-- Top to bottom: the Page header, a Banner if there is one, the content, and one fixed bar.
+- Top to bottom: the Page header, a Banner if there is one, the content, and one fixed bar. The header stays at the top while the rest scrolls under it.
 - The bar is the Tab bar on every screen you browse and the Save bar on every form. Never both, never neither.
 - The page pads its end, so the last thing on it scrolls clear of the bar and of the Log button.
 - On a wide screen the column centers on `surface.stage`. No page uses a second column yet.
@@ -15,8 +15,10 @@ One column, built for a phone and centered on anything wider.
 |---|---|---|
 | Home | Wordmark and gear, Open bags, Not rated yet, Recent cups | Tabs |
 | Coffees | Title and Add, search, filter chips, the list | Tabs |
-| A coffee | Back and Edit, Coffee label, photos, About, Bags, one Cup history per brew family | Tabs |
-| Cup form | Back and title, the "next time" note, compact Coffee label, Recipe, How was it, Notes, Photos; When on an edit | Save |
+| A coffee | Back and Edit, Coffee label, photos, About, Bags (each ending in its verdict), one Cup history per brew family | Tabs |
+| A bag | Back, title and More, its facts (with the average and best of its own cups), Verdict, Log a cup and Finish, its cups | Tabs |
+| Add a coffee | Close and title, Photos, The coffee, Your bag | Save |
+| Cup form | Close and title, the "next time" note, compact Coffee label, Recipe, How was it, Notes, Photos; When on an edit | Save |
 | Places | Title and Add, Favorites, Want to visit, Visited | Tabs |
 | A place | Back, title and Edit, About, photos, Cups here | Tabs |
 | Insights | Title, then one group of Bar rows per question | Tabs |
@@ -27,8 +29,12 @@ One column, built for a phone and centered on anything wider.
 - **Most used first.** On Home, open bags come before history, because the usual visit is to log the next cup of a bag already open.
 - **A section with nothing in it is left out**, unless it is the reason the page exists. Then it shows an Empty state.
 - **A coffee's figure in a list** is its verdict, or its average until it has one.
+- **A verdict belongs to a bag.** A coffee bought again has one verdict per bag, each on its own bag's row. The coffee itself shows the newest of them, on its label and in lists; nothing is averaged across bags. A coffee with no bags, one only ever had at a café, keeps a single verdict of its own.
+- **A bag's row ends in its verdict**, the way a cup's row ends in its rating, with a dash until it has one. Once the bag has cups, its small line gives their count and average: "Opened Dec 1 · 3 cups · average 8.2".
+- **Not rated yet covers both.** On Home it lists cups with no rating, then finished bags with no verdict.
 - **A list narrows with chips.** Under the Coffees search, Flavor chips filter to want to try, buy again, open bags, and 8 and up. Roaster, country and process are found by the search.
 - **Nothing sits in a top corner that is used every day.** The header's one button is for the occasional thing: add, edit, settings.
+- **The document takes the page's color on a phone.** Pulling past either end of a page shows `surface.page`, never the darker stage.
 
 ### Home
 ```html render

@@ -13,6 +13,45 @@
     true,
   );
 
+  // ---------- a page brought back shows what is true now ----------
+  // The browser keeps a page you leave, so going back shows it at once, scrolled where
+  // you left it. If anything was saved in the meantime the kept page is out of date, so
+  // it loads again. Every form sent bumps a counter; a page remembers the count it was
+  // made at and compares when it is brought back.
+  const CHANGED = 'kx-changed';
+  const changes = () => {
+    try {
+      return sessionStorage.getItem(CHANGED) || '0';
+    } catch (_) {
+      return '0';
+    }
+  };
+  const madeAt = changes();
+  document.addEventListener(
+    'submit',
+    () => {
+      try {
+        sessionStorage.setItem(CHANGED, String(Number(changes()) + 1));
+      } catch (_) {
+        // no storage: a kept page may show a moment of old news until it is next loaded
+      }
+    },
+    true,
+  );
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted && changes() !== madeAt) window.location.reload();
+  });
+
+  // ---------- a saved form leaves no trace behind it ----------
+  // The server answers a saved form with the page to show next. That page takes the
+  // form's place in the history, so going back never reopens a form already saved.
+  document.addEventListener('htmx:beforeOnLoad', (e) => {
+    const to = e.detail?.xhr?.getResponseHeader('HX-Redirect');
+    if (!to) return;
+    e.preventDefault();
+    window.location.replace(to);
+  });
+
   // ---------- the toast's key leaves the address ----------
   // After a save the page arrives as ?done=cup-saved (and &saved=/cups/42, the row to
   // light) so it can show its toast; a reload must not show it again.
@@ -283,6 +322,28 @@
     e.preventDefault();
     const leave = sheet.querySelector('[data-leave]');
     if (leave) leave.setAttribute('href', back.getAttribute('href'));
-    sheet.showModal();
+    sheet.dispatchEvent(new CustomEvent('kx-sheet-open', { bubbles: true }));
+  });
+
+  // ---------- Back goes back ----------
+  // The header's Back (the X on a form) names the page above this one. When that is the
+  // page you came from, pressing it steps back through the history instead of adding to
+  // it, so the arrow and the phone's own back gesture agree, and the page comes back as
+  // you left it. Arriving any other way (a link from elsewhere, a fresh start) it is an
+  // ordinary link. Registered after the handler above, which may have asked first.
+  const cameFrom = () => {
+    const nav = window.navigation;
+    if (!nav?.currentEntry || typeof nav.entries !== 'function') return null;
+    const before = nav.entries()[nav.currentEntry.index - 1];
+    return before?.url ? new URL(before.url).pathname : null;
+  };
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const back = e.target.closest?.('.kx-header--back > a[href]:first-child, #leave-sheet a[data-leave]');
+    if (!back) return;
+    const to = new URL(back.getAttribute('href'), window.location.href);
+    if (to.origin !== window.location.origin || cameFrom() !== to.pathname) return;
+    e.preventDefault();
+    window.history.back();
   });
 })();

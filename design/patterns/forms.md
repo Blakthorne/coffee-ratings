@@ -10,9 +10,10 @@ Every form is one column of grouped rows that ends in the Save bar.
 - **Filled in for you.** Recipe numbers start from your last cup of this bag on this brewer. Rating, flavors and notes always start empty.
 - **Nothing is marked required or optional.** Almost everything is optional, and the two things a cup needs (a bag and a brewer) arrive already chosen.
 - **Save is always there.** It is never disabled. Checking happens when you press it.
-- **Leaving.** Back with nothing changed just leaves. Back with changes asks first, in a Sheet.
-- **After saving** you land back where you came from, and a Toast confirms it. A saved cup's row is lit there while the toast shows.
-- **Coming and going.** A form rises from the bottom over the page you were on and drops away when you save or go Back. See Motion, "Moving between screens".
+- **Leaving.** A form's way out is the X at the top left. With nothing changed it just closes. With changes it asks first, in a Sheet.
+- **After saving** you land back where you came from, and a Toast confirms it. A saved cup's row is lit there while the toast shows. The saved form is gone from the phone's history: going back never reopens it.
+- **Coming and going.** A form rises from the bottom over the page you were on and drops away when you save or close it. See Motion, "Moving between screens".
+- **Nothing reloads under your thumb.** On a form, pulling down past the top does not refresh the page, so what you typed is never lost that way.
 
 ### When something needs fixing
 - The form comes back with everything you entered still in it.
@@ -30,10 +31,17 @@ Every form is one column of grouped rows that ends in the Save bar.
 | Capsule | Drink, Iced, Water or milk |
 | At a café | Place, Drink, Milk, Iced, Coffee if known, Price |
 
-Every cup then has the same three groups: **How was it** (Rating, Extraction, Strength, Flavors), **Notes** (Notes, Next time) and **Photos**.
+Every cup then has the same three groups: **How was it** (Rating, The bag, Extraction, Strength, Flavors), **Notes** (Notes, Next time) and **Photos**.
+
+- **The bag** is the verdict on the whole bag, kept beside the rating of this cup so that judging the coffee is as routine as judging the cup. It is a Stepper in half points. It starts at the bag's verdict as you last left it; on a bag with none it is empty, and the first press starts from the average of the bag's cups (7.0 with no rated cup). It is saved with the cup. Left empty, the verdict stays as it was.
 
 - Under the flavor chips, which start with the roaster's notes, a **More flavors** text field takes any other flavor by name.
 - A new cup is logged for now. On a cup's edit page a fourth group, **When** (Day and Time rows), follows Photos.
+
+### Adding a coffee
+- **Photos lead.** The Photo input is the first group, with the line "Snap the bag first. Most of what is asked below is printed on it." Then The coffee, then Your bag.
+- **A coffee you have had before becomes a new bag.** The same roaster and the same name (capitals aside) is the same coffee. Saving adds a bag to it and lands on the coffee's page with "You've had this one before. New bag added." and the new bag's row lit. The photo joins the coffee's photos, and a country, process or roaster's notes it was missing are filled in; what it already says is left alone.
+- Only when no bag would be added (Want to try is on) does the form come back, saying the coffee is already there.
 
 ### Keyboards
 - Weights and temperatures ask for the decimal pad; times ask for the number pad.
@@ -46,7 +54,7 @@ Every cup then has the same three groups: **How was it** (Rating, Extraction, St
   <div class="kx-demo__scroll">
     <form class="kx-page kx-page--save" data-demo-request="1800">
       <header class="kx-header kx-header--back">
-        <a class="kx-btn kx-btn--ghost kx-btn--icon" href="#p-forms" aria-label="Back to Home"><span class="kx-icon kx-icon--back" aria-hidden="true"></span></a>
+        <a class="kx-btn kx-btn--ghost kx-btn--icon" href="#p-forms" aria-label="Back to Home"><span class="kx-icon kx-icon--close" aria-hidden="true"></span></a>
         <p class="kx-header__title">Log a cup</p>
       </header>
       <div class="kx-page__body">
@@ -136,6 +144,14 @@ Every cup then has the same three groups: **How was it** (Rating, Extraction, St
                 <div class="kx-rating__foot">
                   <label class="kx-tile kx-rating__half"><input type="checkbox" name="pt-rating-half" value="1" disabled><span>+ ½</span></label>
                   <button class="kx-btn kx-btn--ghost" type="button" data-rating-clear hidden>Clear</button>
+                </div>
+              </div>
+              <div class="kx-field kx-field--row">
+                <label class="kx-field__label" for="pt-bag-verdict">The bag<small>Verdict so far</small></label>
+                <div class="kx-stepper" data-format="number" data-step="0.5" data-min="1.0" data-max="10.0" data-default="8.0">
+                  <button class="kx-stepper__btn" type="button" data-step-dir="-1" aria-label="Lower verdict"><span class="kx-icon kx-icon--less" aria-hidden="true"></span></button>
+                  <label class="kx-stepper__value"><input class="kx-stepper__input" id="pt-bag-verdict" name="pt-bag-verdict" value="8.5" inputmode="decimal" autocomplete="off"></label>
+                  <button class="kx-stepper__btn" type="button" data-step-dir="1" aria-label="Higher verdict"><span class="kx-icon kx-icon--add" aria-hidden="true"></span></button>
                 </div>
               </div>
               <div class="kx-field">

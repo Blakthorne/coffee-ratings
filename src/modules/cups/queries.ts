@@ -236,6 +236,7 @@ export async function cupById(db: Db, id: number): Promise<CupDetail | undefined
 
 export type HistoryCup = {
   id: number;
+  bagId: number | null;
   drankOn: string;
   drankTime: string | null;
   brewerId: number;
@@ -256,7 +257,7 @@ export type HistoryCup = {
 /** A coffee's home cups, newest first, for its dial-in history. Café cups never appear. */
 export async function homeCupsOfCoffee(db: Db, coffeeId: number): Promise<HistoryCup[]> {
   const r = await sql<HistoryCup>`
-    select u.id, u.drank_on, u.drank_time, u.brewer_id, br.name as brewer_name, u.family, u.grind_text,
+    select u.id, u.bag_id, u.drank_on, u.drank_time, u.brewer_id, br.name as brewer_name, u.family, u.grind_text,
       u.dose_dg, u.water_dg, u.yield_dg, u.time_s, u.drink, u.drink_other, u.rating, u.extraction, u.next_time
     from cups u join brewers br on br.id = u.brewer_id
     where u.coffee_id = ${coffeeId} and u.kind = 'home'

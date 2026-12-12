@@ -265,6 +265,7 @@ export async function loadCupContext(
     values.flavor = tasted;
     values.photo = await photosOf(db, { cupId: cup.id });
   }
+  values.bag_verdict = bag.verdictRating === null ? '' : showRating(bag.verdictRating);
   const flavors = await flavorChoices(db, coffee.id, tasted);
   const figures = await coffeeFigures(db, coffee.id);
   const back = safeBack(want.back ?? (cup ? `/cups/${cup.id}` : '/'));
@@ -298,6 +299,24 @@ export async function loadCupContext(
 }
 
 const COUNT_WORDS = ['', 'first', 'first two', 'first three', 'first four', 'first five', 'first six'];
+
+/**
+ * Where the bag's verdict stepper starts when the bag has none yet: the average of its
+ * cups so far, to the nearest half, or 7.0 for a bag with no rated cup.
+ */
+function verdictStart(bag: Pick<BagRow, 'avgRating'>): string {
+  return bag.avgRating === null ? '7.0' : showRating(Math.round(bag.avgRating));
+}
+
+/** "8.5" or "8" to half-points; null when it is not a step on the scale. Blank is undefined. */
+export function parseBagVerdict(raw: string): number | null | undefined {
+  const text = raw.trim();
+  if (text === '') return undefined;
+  const m = /^(10|[1-9])(?:[.,]([05]))?$/.exec(text);
+  if (!m) return null;
+  const rating = Number(m[1]) * 2 + (m[2] === '5' ? 1 : 0);
+  return rating > 20 ? null : rating;
+}
 
 export function cupFormPage(c: Context<AppEnv>, ctx: CupContext, form: FormState, status = 200) {
   const { family, brewer, grinder, notation } = ctx;
@@ -518,6 +537,23 @@ export function cupFormPage(c: Context<AppEnv>, ctx: CupContext, form: FormState
           <div class="kx-card kx-card--pad">
             <div class="kx-stack kx-stack--lg">
               <RatingInput form={form} />
+              {/* The verdict on the whole bag, beside the rating of this cup: it starts
+                  where it was left and is saved with the cup. Left empty, it stays as it is. */}
+              <StepperField
+                form={form}
+                name="bag_verdict"
+                label="The bag"
+                small="Verdict so far"
+                attrs={{
+                  'data-format': 'number',
+                  'data-step': '0.5',
+                  'data-min': '1.0',
+                  'data-max': '10.0',
+                  'data-default': verdictStart(ctx.bag),
+                }}
+                less="Lower verdict"
+                more="Higher verdict"
+              />
               <Tiles
                 form={form}
                 name="extraction"
@@ -656,7 +692,9 @@ export function parseCup(
   values: Values,
   ctx: Pick<CupContext, 'family' | 'grinder' | 'notation'>,
   unit: TempUnit,
-): { ok: true; data: CupData } | { ok: false; errors: Record<string, string> } {
+):
+  | { ok: true; data: CupData; bagVerdict: number | undefined }
+  | { ok: false; errors: Record<string, string> } {
   const parsed = check(cupSchema(ctx.family, unit), withoutStrayOthers(values, ['drink', 'milk']));
   const errors: Record<string, string> = parsed.ok ? {} : (parsed.errors as Record<string, string>);
   const has = (f: Parameters<typeof hasField>[1]) => hasField(ctx.family, f);
@@ -693,6 +731,8 @@ export function parseCup(
   if (raw('rating') === '10' && (raw('rating_half') === '1' || raw('rating_half') === 'on')) {
     errors.rating = '10 is the top of the scale, so it has no half.';
   }
+  const bagVerdict = parseBagVerdict(raw('bag_verdict'));
+  if (bagVerdict === null) errors.bag_verdict = 'Try a number from 1 to 10 in halves, like 8.5.';
   if (Object.keys(errors).length > 0 || !parsed.ok) {
     return { ok: false, errors: Object.keys(errors).length ? errors : { _form: 'Something needs a look.' } };
   }
@@ -700,6 +740,7 @@ export function parseCup(
   const rating = d.rating === null ? null : ratingFromParts(d.rating, d.rating_half);
   return {
     ok: true,
+    bagVerdict: bagVerdict ?? undefined,
     data: {
       drankOn: d.drank_on as string,
       drankTime: d.drank_time,

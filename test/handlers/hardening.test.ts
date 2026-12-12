@@ -29,6 +29,15 @@ describe('security headers', () => {
     }
   });
 
+  it('lets the browser keep a page for Back, but never reuse one without asking', async () => {
+    const { request } = await testApp();
+    for (const path of ['/', '/coffees', '/coffees/new']) {
+      // no-cache: ask the server every time. Not no-store, which would stop the browser
+      // from keeping the page it just left, so Back could not show it at once.
+      expect((await request(path)).headers.get('Cache-Control'), path).toBe('private, no-cache');
+    }
+  });
+
   it('adds HSTS only on https', async () => {
     const plain = await testApp({ signedIn: false });
     expect((await plain.request('/sign-in')).headers.get('Strict-Transport-Security')).toBeNull();

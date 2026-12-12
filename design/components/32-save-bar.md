@@ -43,7 +43,7 @@ A raised bar fixed to the bottom of the screen, holding one full-width primary b
   <div class="kx-demo__scroll">
     <form class="kx-page kx-page--save" data-demo-request="1800">
       <header class="kx-header kx-header--back">
-        <a class="kx-btn kx-btn--ghost kx-btn--icon" href="#c-32-save-bar" aria-label="Back to Home"><span class="kx-icon kx-icon--back" aria-hidden="true"></span></a>
+        <a class="kx-btn kx-btn--ghost kx-btn--icon" href="#c-32-save-bar" aria-label="Back to Home"><span class="kx-icon kx-icon--close" aria-hidden="true"></span></a>
         <p class="kx-header__title">Log a cup</p>
       </header>
       <div class="kx-page__body">

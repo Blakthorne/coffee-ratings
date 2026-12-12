@@ -191,6 +191,14 @@ async function saveCup(c: Context<AppEnv>, cup: CupDetail | null) {
   if (!ctx.bag.openedOn) {
     await c.var.db.updateTable('bags').set({ openedOn: d.drankOn }).where('id', '=', ctx.bag.id).execute();
   }
+  // The bag's verdict, when the form's row was moved. Left empty, the verdict stays as it was.
+  if (parsed.bagVerdict !== undefined && parsed.bagVerdict !== ctx.bag.verdictRating) {
+    await c.var.db
+      .updateTable('bags')
+      .set({ verdictRating: parsed.bagVerdict, updatedAt: nowString(c.var.clock) })
+      .where('id', '=', ctx.bag.id)
+      .execute();
+  }
   const back = cup ? safeBack(String(values.back ?? `/cups/${id}`)) : ctx.back;
   return goTo(c, withToast(back, cup ? 'cup-updated' : 'cup-saved', `/cups/${id}`));
 }

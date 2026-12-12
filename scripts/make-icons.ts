@@ -1,7 +1,7 @@
 // Draws the app icon and writes every size the phones and browsers ask for into
 // public/icons/. The mark is the Coffee label's rule and diamond, inside the label's
 // frame, in Dialed's own colors read from design/tokens.css. Run: pnpm tsx scripts/make-icons.ts
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
 import { ROOT } from '../src/paths.ts';
@@ -40,4 +40,27 @@ await sharp(square).resize(180, 180).png().toFile(out('apple-touch-icon.png'));
 await sharp(square).resize(192, 192).png().toFile(out('icon-192.png'));
 await sharp(square).resize(512, 512).png().toFile(out('icon-512.png'));
 await sharp(maskable).resize(512, 512).png().toFile(out('icon-maskable-512.png'));
+
+// The two shortcuts a long press on the icon offers on Android (public/manifest.webmanifest):
+// each is one of the design system's own icons on a disc. Log a cup is the Log button
+// itself, the plus on crema; Add a coffee is the Coffees icon on the page's color.
+function shortcut(icon: string, disc: string, mark: string): Buffer {
+  const path = /<path d="([^"]+)"/.exec(
+    readFileSync(resolve(ROOT, 'design/icons', `${icon}.svg`), 'utf8'),
+  )?.[1];
+  if (!path) throw new Error(`design/icons/${icon}.svg has no path`);
+  // The icon's own 256-unit drawing, at half the disc's width, in its middle.
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <circle cx="256" cy="256" r="256" fill="${disc}"/>
+  <path transform="translate(128 128)" fill="${mark}" d="${path}"/>
+</svg>`);
+}
+await sharp(shortcut('add', crema, tokenValue('color-action-primary-text')))
+  .resize(192, 192)
+  .png()
+  .toFile(out('shortcut-log.png'));
+await sharp(shortcut('coffees', ground, tokenValue('color-text-primary')))
+  .resize(192, 192)
+  .png()
+  .toFile(out('shortcut-coffee.png'));
 console.log('Wrote public/icons/');

@@ -152,12 +152,25 @@ export type BagRow = {
   unitCount: number | null;
   boughtFrom: string | null;
   notes: string | null;
+  /** The verdict on this bag as a whole, in half-points like a cup's rating. */
+  verdictRating: number | null;
+  verdictNotes: string | null;
   cups: number;
+  /** The average and the best of this bag's own rated cups, in half-points. */
+  avgRating: number | null;
+  bestRating: number | null;
 };
 
+/** What a bag's own cups add up to, beside the bag's columns. */
+const BAG_FIGURES = sql`
+  (select count(*) from cups u where u.bag_id = b.id) as cups,
+  (select avg(u.rating) from cups u where u.bag_id = b.id and u.rating is not null) as avg_rating,
+  (select max(u.rating) from cups u where u.bag_id = b.id and u.rating is not null) as best_rating`;
+
+/** A coffee's bags: the open ones first, then the newest. */
 export async function bagsOfCoffee(db: Db, coffeeId: number): Promise<BagRow[]> {
   const r = await sql<BagRow>`
-    select b.*, (select count(*) from cups u where u.bag_id = b.id) as cups
+    select b.*, ${BAG_FIGURES}
     from bags b where b.coffee_id = ${coffeeId}
     order by b.finished_on is not null, coalesce(b.opened_on, b.purchased_on, b.roast_date, substr(b.created_at, 1, 10)) desc, b.id desc`.execute(
     db,
@@ -166,11 +179,22 @@ export async function bagsOfCoffee(db: Db, coffeeId: number): Promise<BagRow[]> 
 }
 
 export async function bagById(db: Db, id: number): Promise<BagRow | undefined> {
-  const r = await sql<BagRow>`
-    select b.*, (select count(*) from cups u where u.bag_id = b.id) as cups from bags b where b.id = ${id}`.execute(
-    db,
-  );
+  const r = await sql<BagRow>`select b.*, ${BAG_FIGURES} from bags b where b.id = ${id}`.execute(db);
   return r.rows[0];
+}
+
+export type BagAwaitingVerdict = { id: number; coffeeName: string; finishedOn: string };
+
+/** Finished bags that were drunk from and never given a verdict, the latest finished first. */
+export async function bagsAwaitingVerdict(db: Db, limit: number): Promise<BagAwaitingVerdict[]> {
+  const r = await sql<BagAwaitingVerdict>`
+    select b.id, c.name as coffee_name, b.finished_on
+    from bags b join coffees c on c.id = b.coffee_id
+    where b.finished_on is not null and b.verdict_rating is null
+      and exists (select 1 from cups u where u.bag_id = b.id)
+    order by b.finished_on desc, b.id desc
+    limit ${limit}`.execute(db);
+  return r.rows;
 }
 
 /** The roaster with this name (ignoring case), created if it is new. */

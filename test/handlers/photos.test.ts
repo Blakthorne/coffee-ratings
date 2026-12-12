@@ -87,6 +87,35 @@ describe('photos', () => {
     expect((await db.selectFrom('photos').select('sha256').execute()).map((r) => r.sha256)).toEqual([a]);
   });
 
+  it('keeps a photo taken while adding a coffee, and one more when the coffee comes again', async () => {
+    const { upload, post, request, db } = await photoApp();
+    const shot = async (background: string) =>
+      (
+        (await (
+          await upload(
+            await sharp({ create: { width: 400, height: 300, channels: 3, background } })
+              .jpeg()
+              .toBuffer(),
+          )
+        ).json()) as { sha: string }
+      ).sha;
+    const front = await shot('#884422');
+    await post('/coffees', { roaster: 'North Lantern', name: 'Hambela', photo: [front] });
+    const shas = async () =>
+      (await db.selectFrom('photos').select(['coffeeId', 'sha256']).orderBy('position').execute()).map(
+        (r) => [r.coffeeId, r.sha256],
+      );
+    expect(await shas()).toEqual([[1, front]]);
+    expect(await (await request('/coffees/1')).text()).toContain(`/photos/${front}-thumb.jpg`);
+    // The same coffee bought again: the new bag's photo joins the first, which is kept.
+    const next = await shot('#224488');
+    await post('/coffees', { roaster: 'North Lantern', name: 'Hambela', photo: [next] });
+    expect(await shas()).toEqual([
+      [1, front],
+      [1, next],
+    ]);
+  });
+
   it('sweeps uploads that were never attached, after a day', async () => {
     const { upload, photosDir, db } = await photoApp();
     const sha = (

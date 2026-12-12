@@ -1,5 +1,6 @@
 // The Cup history (design/components/24-cup-history.md): on a coffee's page, one table
-// per brew family answering "what did I use last time, and what worked best?"
+// per brew family answering "what did I use last time, and what worked best?" When the
+// coffee has been bought more than once, a line names the bag each run of cups came from.
 import { type Family, isFamily } from '../../domain/families.ts';
 import { DRINK_LABELS, EXTRACTION_LABELS, FAMILY_LABELS, labelOrOther } from '../../domain/labels.ts';
 import { showRating } from '../../domain/rating.ts';
@@ -35,7 +36,12 @@ function bestId(cups: HistoryCup[]): number | null {
   return best?.id ?? null;
 }
 
-export function CupHistories(props: { cups: HistoryCup[]; today: string }) {
+/** What a bag is called in a history, and its verdict as shown (null until it has one). */
+export type BagMark = { title: string; verdict: string | null };
+
+export function CupHistories(props: { cups: HistoryCup[]; today: string; bags?: Map<number, BagMark> }) {
+  // Bags are only named when there is more than one to tell apart.
+  const severalBags = new Set(props.cups.map((c) => c.bagId)).size > 1;
   const families = new Map<Family, HistoryCup[]>();
   for (const c of props.cups) {
     const f: Family = isFamily(c.family) ? c.family : 'other';
@@ -58,7 +64,11 @@ export function CupHistories(props: { cups: HistoryCup[]; today: string }) {
                 <span>Rating</span>
               </div>
               <ul class="kx-history__list">
-                {cups.map((c) => {
+                {cups.map((c, i) => {
+                  const mark =
+                    severalBags && c.bagId !== null && c.bagId !== cups[i - 1]?.bagId
+                      ? props.bags?.get(c.bagId)
+                      : undefined;
                   const cap = [
                     formatDate(c.drankOn, props.today),
                     brewers.size === 1 ? null : c.brewerName,
@@ -68,6 +78,12 @@ export function CupHistories(props: { cups: HistoryCup[]; today: string }) {
                     .join(' · ');
                   return (
                     <li>
+                      {mark && (
+                        <div class="kx-history__bag">
+                          <span>{mark.title}</span>
+                          <span>{mark.verdict === null ? 'No verdict yet' : `Verdict ${mark.verdict}`}</span>
+                        </div>
+                      )}
                       <a
                         class={c.id === best ? 'kx-history__row kx-history__row--best' : 'kx-history__row'}
                         href={`/cups/${c.id}`}

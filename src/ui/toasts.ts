@@ -8,6 +8,7 @@ const TOASTS: Record<string, string> = {
   'cup-updated': 'Cup updated.',
   'cup-deleted': 'Cup deleted.',
   'coffee-added': 'Coffee added.',
+  'coffee-again': "You've had this one before. New bag added.",
   'coffee-updated': 'Coffee updated.',
   'coffee-deleted': 'Coffee deleted.',
   'bag-added': 'Bag added.',

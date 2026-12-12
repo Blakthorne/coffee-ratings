@@ -28,7 +28,9 @@ donts:
   - "Never use crema for the chosen number. The figure is crema; the chosen tile is cream."
 ---
 ## Use When
-Once on every cup form, and once for a coffee's final verdict. Nowhere else: a rating is always this control.
+Once on every cup form, for the cup, and once on a verdict's own form, for a bag. A rating is first given with this control.
+
+The one other place a rating can change is the cup form's "The bag" row: a Stepper that nudges the bag's verdict by half a point, saved with the cup. It moves a verdict; this control gives one.
 
 ## Anatomy
 - **Head**: the label on the left and the figure on the right, in the display face. An unrated cup shows a dash.
