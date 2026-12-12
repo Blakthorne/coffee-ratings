@@ -26,41 +26,109 @@ async function setup() {
 }
 
 describe('verdicts', () => {
-  it('asks for a verdict when a bag is finished', async () => {
+  it("asks for the bag's verdict when it is finished", async () => {
     const { post, request } = await setup();
     const res = await post('/bags/1/finish', {});
     const to = res.headers.get('Location') ?? '';
-    expect(to).toBe('/coffees/1/verdict?back=%2Fcoffees%2F1&done=bag-finished');
+    expect(to).toBe('/bags/1/verdict?back=%2Fcoffees%2F1&done=bag-finished');
     const page = await html(await request(to));
     expect(page).toContain('Your verdict');
     expect(page).toContain('Bag finished.');
-    expect(page).toContain('Average 7.5');
+    // The label line is about this bag: when it was opened or roasted, and its own cups.
+    expect(page).toContain('Best 7.5 · Average 7.5');
   });
 
-  it('saves a verdict, which then leads in lists and on the label', async () => {
+  it("saves a bag's verdict, which the coffee then shows in lists and on its label", async () => {
     const { post, request, db } = await setup();
-    const res = await post('/coffees/1/verdict?back=%2Fcoffees%2F1', {
+    const res = await post('/bags/1/verdict?back=%2Fcoffees%2F1', {
       rating: '8',
       rating_half: '1',
       buy_again: 'yes',
       verdict_notes: 'Jammy and loud. Brilliant at 0.8.1.',
     });
     expect(res.headers.get('Location')).toBe('/coffees/1?done=verdict-saved');
+    const bag = await db.selectFrom('bags').selectAll().where('id', '=', 1).executeTakeFirstOrThrow();
+    expect(bag).toMatchObject({ verdictRating: 17, verdictNotes: 'Jammy and loud. Brilliant at 0.8.1.' });
+    // The database copies the newest bag's verdict to the coffee.
     const coffee = await db.selectFrom('coffees').selectAll().where('id', '=', 1).executeTakeFirstOrThrow();
     expect(coffee).toMatchObject({ verdictRating: 17, buyAgain: 'yes' });
     const page = await html(await request('/coffees/1'));
     expect(page).toMatch(/<div class="kx-label__verdict"><dt>Verdict<\/dt><dd>8\.5<\/dd><\/div>/);
     expect(page).toContain('Buy again');
-    expect(page).toContain('Jammy and loud.');
+    // The bag's row ends in its verdict, and the average of its cups moves to the small line.
+    expect(page).toMatch(
+      /Opened Tuesday · 1 cup · average 7\.5[\s\S]*?<span class="kx-vh">Verdict <\/span>8\.5/,
+    );
+    const bagPage = await html(await request('/bags/1'));
+    expect(bagPage).toContain('Jammy and loud. Brilliant at 0.8.1.');
+    expect(bagPage).toContain('Would buy again: yes');
     const list = await html(await request('/coffees'));
     expect(list).toMatch(/Hambela Natural[\s\S]*?<span class="kx-vh">Rating <\/span>8\.5/);
   });
 
   it('keeps 10 as the top', async () => {
     const { post } = await setup();
-    const res = await post('/coffees/1/verdict', { rating: '10', rating_half: '1' });
+    const res = await post('/bags/1/verdict', { rating: '10', rating_half: '1' });
     expect(res.status).toBe(422);
     expect(await html(res)).toContain('10 is the top of the scale, so it has no half.');
+  });
+
+  it("keeps each bag's verdict apart, and shows the newest on the coffee", async () => {
+    const { post, request, db, sqlite } = await setup();
+    sqlite.exec(`
+      insert into bags (id, coffee_id, roast_date, opened_on) values (3, 1, '2026-12-03', '2026-12-05');
+      insert into cups (kind, drank_on, coffee_id, bag_id, brewer_id, family, rating)
+        values ('home', '2026-12-06', 1, 3, 1, 'pour_over', 12);`);
+    await post('/bags/1/verdict', { rating: '8', rating_half: '1' });
+    await post('/bags/3/verdict', { rating: '6' });
+    const verdictOf = async () =>
+      (await db.selectFrom('coffees').select('verdictRating').where('id', '=', 1).executeTakeFirstOrThrow())
+        .verdictRating;
+    expect(await verdictOf()).toBe(12);
+    const page = await html(await request('/coffees/1'));
+    expect(page).toMatch(/<div class="kx-label__verdict"><dt>Verdict<\/dt><dd>6\.0<\/dd><\/div>/);
+    expect(page).toMatch(/Roasted Dec 3[\s\S]*?<span class="kx-vh">Verdict <\/span>6\.0/);
+    expect(page).toMatch(/Opened Tuesday[\s\S]*?<span class="kx-vh">Verdict <\/span>8\.5/);
+    // The cup history names the bag each run of cups came from.
+    expect(page).toContain(
+      '<div class="kx-history__bag"><span>Roasted Dec 3</span><span>Verdict 6.0</span></div>',
+    );
+    // Taking the newest verdict back leaves the coffee showing the one before it.
+    await post('/bags/3/verdict', { rating: '' });
+    expect(await verdictOf()).toBe(17);
+    expect(await html(await request('/coffees/1'))).toContain('<span>No verdict yet</span>');
+  });
+
+  it('names no bag in the history of a coffee bought once', async () => {
+    const { request } = await setup();
+    expect(await html(await request('/coffees/1'))).not.toContain('kx-history__bag');
+  });
+
+  it("sends a coffee's verdict address to the bag in hand", async () => {
+    const { request } = await setup();
+    const res = await request('/coffees/1/verdict');
+    expect(res.status).toBe(303);
+    expect(res.headers.get('Location')).toBe('/bags/1/verdict?back=%2Fcoffees%2F1');
+  });
+
+  it('lets a coffee with no bags keep a verdict of its own', async () => {
+    const { post, request, db } = await setup();
+    expect((await request('/coffees/3/verdict')).status).toBe(200);
+    const res = await post('/coffees/3/verdict', { rating: '7', buy_again: 'maybe' });
+    expect(res.headers.get('Location')).toBe('/coffees/3?done=verdict-saved');
+    const coffee = await db.selectFrom('coffees').selectAll().where('id', '=', 3).executeTakeFirstOrThrow();
+    expect(coffee).toMatchObject({ verdictRating: 14, buyAgain: 'maybe', wantToTry: 0 });
+  });
+
+  it('lists a finished bag with no verdict beside the cups not rated yet', async () => {
+    const { post, request } = await setup();
+    const home = await html(await request('/'));
+    expect(home).toContain('Not rated yet');
+    expect(home).toMatch(
+      /href="\/bags\/2\/verdict\?back=\/"[\s\S]*?Kiamabara AA[\s\S]*?The bag you finished Nov 20 · no verdict yet/,
+    );
+    await post('/bags/2/verdict', { rating: '9' });
+    expect(await html(await request('/'))).not.toContain('no verdict yet');
   });
 });
 

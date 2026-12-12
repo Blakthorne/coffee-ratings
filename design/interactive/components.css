@@ -542,6 +542,12 @@ a.kx-row:active, button.kx-row:active { background: var(--color-action-pressed-w
   text-transform: uppercase; line-height: var(--line-height-snug); color: var(--color-text-subtle); }
 .kx-history__head > :last-child, .kx-history__row > .kx-figure { text-align: right; }
 .kx-history__list { margin: 0; padding: 0; list-style: none; }
+/* When a coffee has been bought more than once, a quiet line names the bag each run of
+   cups came from, with that bag's verdict at its end. */
+.kx-history__bag { display: flex; justify-content: space-between; gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-md); background: var(--color-surface-subtle); color: var(--color-text-secondary);
+  font-size: var(--font-size-caption); font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-wide); text-transform: uppercase; }
 .kx-history__list > li + li { border-top: var(--border-width-hairline) solid var(--color-border-subtle); }
 .kx-history__row { align-items: baseline; padding-top: var(--space-sm); padding-bottom: var(--space-sm);
   color: var(--color-text-primary); text-decoration: none;

@@ -118,6 +118,36 @@ describe('the cup form', () => {
     expect(page).not.toMatch(/name="rating" value="9" checked/);
   });
 
+  it("carries the bag's verdict on the form and saves it with the cup", async () => {
+    const { post, request, db } = await setup();
+    const verdict = async () =>
+      (await db.selectFrom('bags').select('verdictRating').where('id', '=', 1).executeTakeFirstOrThrow())
+        .verdictRating;
+    const blank = await html(await request('/cups/new?bag=1'));
+    expect(blank).toContain('The bag<small>Verdict so far</small>');
+    // No verdict and no cups yet: the stepper is empty and would start from 7.0.
+    expect(blank).toMatch(/data-default="7\.0"[\s\S]*?name="bag_verdict" value=""/);
+    await post('/cups', { ...pourOver, bag_verdict: '8.5' });
+    expect(await verdict()).toBe(17);
+    // The next cup starts from the verdict as it was left, and the coffee shows it.
+    expect(await html(await request('/cups/new?bag=1'))).toContain('name="bag_verdict" value="8.5"');
+    expect(await html(await request('/coffees/1'))).toMatch(/<dt>Verdict<\/dt><dd>8\.5<\/dd>/);
+    // Left empty, the verdict stays as it is.
+    await post('/cups', { ...pourOver, bag_verdict: '' });
+    expect(await verdict()).toBe(17);
+    await post('/cups', { ...pourOver, bag_verdict: '9' });
+    expect(await verdict()).toBe(18);
+  });
+
+  it("says what a bag's verdict can be when it is off the scale", async () => {
+    const { post } = await setup();
+    for (const bad of ['11', '8.3', 'great']) {
+      const res = await post('/cups', { ...pourOver, bag_verdict: bad });
+      expect(res.status, bad).toBe(422);
+      expect(await html(res)).toContain('Try a number from 1 to 10 in halves, like 8.5.');
+    }
+  });
+
   it('labels a grind that came from another coffee', async () => {
     const { post, request } = await setup();
     await post('/cups', pourOver);

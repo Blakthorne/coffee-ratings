@@ -43,6 +43,8 @@ dataRoutes.get('/settings/export.json', (c) => {
     exportedAt: clock.now().toString(),
     units: {
       rating: 'whole half-points: 2 is 1.0, 20 is 10.0',
+      verdict_rating:
+        "on bags, that bag's verdict; on coffees, a copy of its newest bag's (its own when it has no bags)",
       '*_dg': 'tenths of a gram',
       '*_dc': 'tenths of a degree Celsius',
       '*_s': 'seconds',

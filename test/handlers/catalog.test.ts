@@ -264,7 +264,7 @@ describe('bags', () => {
     const res = await post('/coffees/1/bags', { roast_date: '2026-12-01', size: '340', price: '19' });
     expect(res.headers.get('Location')).toBe('/bags/2?done=bag-added');
     const fin = await post('/bags/1/finish', {});
-    expect(fin.headers.get('Location')).toBe('/coffees/1/verdict?back=%2Fcoffees%2F1&done=bag-finished');
+    expect(fin.headers.get('Location')).toBe('/bags/1/verdict?back=%2Fcoffees%2F1&done=bag-finished');
     const first = await db.selectFrom('bags').selectAll().where('id', '=', 1).executeTakeFirstOrThrow();
     expect(first.finishedOn).toBe('2026-12-06');
     const page = await html(await request('/coffees/1'));

@@ -116,12 +116,13 @@ export function Rows(props: { children?: Child }) {
   return <ul class="kx-card kx-rows">{props.children}</ul>;
 }
 
-export function Figure(props: { value: string | null; label?: string }) {
+/** `label` names the number for a screen reader; `empty` says what a dash stands for. */
+export function Figure(props: { value: string | null; label?: string; empty?: string }) {
   if (props.value === null) {
     return (
       <span class="kx-figure" data-empty>
         <span aria-hidden="true">&ndash;</span>
-        <span class="kx-vh">Not rated</span>
+        <span class="kx-vh">{props.empty ?? 'Not rated'}</span>
       </span>
     );
   }

@@ -64,7 +64,7 @@ import {
 import { renderPage } from '../../ui/layout.tsx';
 import { notFoundPage } from '../../ui/pages.tsx';
 import { withToast } from '../../ui/toasts.ts';
-import { bagSub, bagTitle } from './bags.tsx';
+import { BagVerdict, bagCupsSub, bagTitle } from './bags.tsx';
 import { coffeeExtras } from './extras.tsx';
 import {
   bagsOfCoffee,
@@ -238,7 +238,7 @@ async function coffeePage(c: Context<AppEnv>) {
   ]
     .filter(Boolean)
     .join(', ');
-  const extras = await coffeeExtras(c, id, figures.cupCount);
+  const extras = await coffeeExtras(c, id, figures.cupCount, bags);
   const about: [string, string | null][] = [
     ['Variety', varieties.join(', ') || null],
     ['Producer', coffee.producer],
@@ -277,7 +277,12 @@ async function coffeePage(c: Context<AppEnv>) {
         <Group title="Bags">
           <Rows>
             {bags.map((b) => (
-              <Row href={`/bags/${b.id}`} title={bagTitle(b, today)} sub={bagSub(b, today)} end={bagEnd(b)} />
+              <Row
+                href={`/bags/${b.id}`}
+                title={bagTitle(b, today)}
+                sub={bagCupsSub(b, today)}
+                end={<BagVerdict bag={b} />}
+              />
             ))}
             <Row href={`/coffees/${id}/bags/new`} title="Add a bag" end={<RowEndIcon icon="add" />} />
           </Rows>
@@ -289,15 +294,6 @@ async function coffeePage(c: Context<AppEnv>) {
         )}
       </main>
     </>,
-  );
-}
-
-function bagEnd(b: { finishedOn: string | null }) {
-  if (b.finishedOn) return undefined;
-  return (
-    <span class="kx-row__end">
-      <span class="kx-tag">open</span>
-    </span>
   );
 }
 
