@@ -1,8 +1,10 @@
 // Coffees: the list, a coffee's page, adding one with its first bag in one form, and
 // editing every detail.
 import { type Context, Hono } from 'hono';
+import { sql } from 'kysely';
 import { z } from 'zod';
 import { goTo } from '../../auth/middleware.ts';
+import type { Db } from '../../db/client.ts';
 import {
   CAFFEINE_LABELS,
   COUNTRIES,
@@ -337,6 +339,10 @@ async function addPage(c: Context<AppEnv>, form: FormState, then: string | null,
       <Header title="Add a coffee" back={back} />
       <main class="kx-page__body">
         <ErrorSummary form={form} what="this coffee" />
+        {/* Photos lead: the bag is in your hand, and most of what follows is printed on it. */}
+        <Group title="Photos" note="Snap the bag first. Most of what is asked below is printed on it.">
+          <PhotoInput form={form} alt={String(form.values.name || 'The coffee')} />
+        </Group>
         <Group title="The coffee">
           <div class="kx-card kx-rows">
             <TextField
@@ -446,38 +452,89 @@ coffeeRoutes.post('/coffees', async (c) => {
   if (!parsed.ok) return addPage(c, { values, errors: parsed.errors }, then, 422);
   const d = parsed.data;
   const { db, today, settings } = c.var;
+  const alreadyHave = () =>
+    addPage(
+      c,
+      {
+        values,
+        errors: { name: `You already have ${d.name} from ${d.roaster}. Add a bag to it instead.` },
+      },
+      then,
+      422,
+    );
   let coffeeId: number;
   let bagId: number | null = null;
+  let again = false;
   try {
     const result = await db.transaction().execute(async (trx) => {
       const roasterId = await findOrCreateRoaster(trx, d.roaster);
-      const coffee = await trx
-        .insertInto('coffees')
-        .values({
-          roasterId,
-          name: d.name,
-          form: d.comes_as ?? 'beans',
-          country: d.country,
-          process: d.process,
-          processOther: d.process_other,
-          wantToTry: d.want_to_try ? 1 : 0,
-        })
-        .returning('id')
-        .executeTakeFirstOrThrow();
+      const wantsBag = !d.want_to_try || then === 'cup';
+      // The same roaster and the same name is a coffee you have had before: this is a new
+      // bag of it, not a second coffee. (Names compare without regard to capitals.)
+      const known = await trx
+        .selectFrom('coffees')
+        .select(['id', 'country', 'process'])
+        .where('roasterId', '=', roasterId)
+        .where('name', '=', d.name)
+        .orderBy(sql`harvest is not null`)
+        .orderBy('id', 'desc')
+        .executeTakeFirst();
+      // On the want-to-try list no bag is added, so there would be nothing new to keep.
+      if (known && !wantsBag) return null;
+      let id: number;
+      if (known) {
+        id = known.id;
+        // What the coffee was missing is filled in; what it already says is left alone.
+        await trx
+          .updateTable('coffees')
+          .set({
+            ...(known.country === null && d.country ? { country: d.country } : {}),
+            ...(known.process === null && d.process
+              ? { process: d.process, processOther: d.process_other }
+              : {}),
+            wantToTry: 0,
+            updatedAt: nowString(c.var.clock),
+          })
+          .where('id', '=', id)
+          .execute();
+      } else {
+        const coffee = await trx
+          .insertInto('coffees')
+          .values({
+            roasterId,
+            name: d.name,
+            form: d.comes_as ?? 'beans',
+            country: d.country,
+            process: d.process,
+            processOther: d.process_other,
+            wantToTry: d.want_to_try ? 1 : 0,
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        id = coffee.id;
+      }
       const flavors = await flavorIds(trx, splitList(d.notes));
-      if (flavors.length) {
+      const hasNotes =
+        known &&
+        (await trx
+          .selectFrom('coffeeFlavors')
+          .select('flavorId')
+          .where('coffeeId', '=', id)
+          .limit(1)
+          .executeTakeFirst());
+      if (flavors.length && !hasNotes) {
         await trx
           .insertInto('coffeeFlavors')
-          .values(flavors.map((flavorId) => ({ coffeeId: coffee.id, flavorId })))
+          .values(flavors.map((flavorId) => ({ coffeeId: id, flavorId })))
           .execute();
       }
       let bag: { id: number } | null = null;
-      if (!d.want_to_try || then === 'cup') {
-        const capsules = d.comes_as === 'capsule';
+      if (wantsBag) {
+        const capsules = (known ? await coffeeForm(trx, id) : d.comes_as) === 'capsule';
         bag = await trx
           .insertInto('bags')
           .values({
-            coffeeId: coffee.id,
+            coffeeId: id,
             roastDate: d.roast_date,
             openedOn: d.opened ? today : null,
             purchasedOn: today,
@@ -489,27 +546,36 @@ coffeeRoutes.post('/coffees', async (c) => {
           .returning('id')
           .executeTakeFirstOrThrow();
       }
-      return { coffeeId: coffee.id, bagId: bag?.id ?? null };
+      return { coffeeId: id, bagId: bag?.id ?? null, again: !!known };
     });
+    if (!result) return alreadyHave();
     coffeeId = result.coffeeId;
     bagId = result.bagId;
+    again = result.again;
   } catch (err) {
-    if (isUniqueError(err)) {
-      return addPage(
-        c,
-        {
-          values,
-          errors: { name: `You already have ${d.name} from ${d.roaster}. Add a bag to it instead.` },
-        },
-        then,
-        422,
-      );
-    }
+    if (isUniqueError(err)) return alreadyHave();
     throw err;
   }
+  // The photos taken on the form join the coffee's own; none it already has is dropped.
+  const taken = many(values, 'photo');
+  if (taken.length) {
+    const had = again ? await photosOf(db, { coffeeId }) : [];
+    await syncPhotos(db, c.var.config.photosDir, { coffeeId }, [...had, ...taken]);
+  }
   if (then === 'cup' && bagId) return goTo(c, `/cups/new?bag=${bagId}`);
-  return goTo(c, withToast(`/coffees/${coffeeId}`, 'coffee-added'));
+  return goTo(
+    c,
+    again && bagId
+      ? withToast(`/coffees/${coffeeId}`, 'coffee-again', `/bags/${bagId}`)
+      : withToast(`/coffees/${coffeeId}`, 'coffee-added'),
+  );
 });
+
+/** Whether a coffee comes as beans or capsules, which decides how its bag's size is kept. */
+async function coffeeForm(db: Db, id: number): Promise<string> {
+  const row = await db.selectFrom('coffees').select('form').where('id', '=', id).executeTakeFirstOrThrow();
+  return row.form;
+}
 
 // ---------- editing a coffee ----------
 const editSchema = z
