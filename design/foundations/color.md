@@ -16,6 +16,7 @@ Dark is the only theme. Every token has one value.
 | `surface.card` | roast.10 | The coffee label, grouped rows, lists |
 | `surface.raised` | roast.9 | The tab bar, the save bar, sheets, toasts |
 | `surface.subtle` | cream at 4.5% | A quiet inset fill, on page or card |
+| `surface.veil` | roast.11 at 90% | The header's fill once the page scrolls under it, over a blur of `size.bar-blur` |
 
 The steps between surfaces are small by intent (1.08–1.13:1). A hairline (`border.subtle`) always marks the edge, so a surface never relies on its fill alone.
 

@@ -32,5 +32,7 @@ Layout uses these steps only; no raw pixel values.
 | `size.control-sm` | 36px | Read-only chips and dense desktop contexts; not a touch target on its own |
 | `size.target-min` | 24px | The WCAG 2.2 floor (SC 2.5.8), and the height of a Tag |
 | `size.thumb` | 88px | A photo thumbnail, and the add-photo tile beside it |
+| `size.grabber` | 36px | The width of the grabber at the top of a sheet |
+| `size.bar-blur` | 18px | How far the header's veil blurs what scrolls under it |
 | `size.phone` | 390px | The phone width every screen is designed and checked at |
 | `size.column` | 560px | The widest the app's one column grows |

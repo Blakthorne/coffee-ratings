@@ -34,10 +34,12 @@ A row: the label on the left and the track on the right. The whole row is the ta
 ## Behavior
 - The row is `size.row-min` tall and can be tapped anywhere.
 - The thumb slides and the track changes color over `duration.base`. Nothing else moves.
+- Flipping it gives a tick under the thumb where the phone allows one. See Motion, "A tick under the thumb".
 - An optional second line under the label explains what on means.
 
 ## Accessibility
 - A native checkbox with `role="switch"`, so it is announced as on or off.
+- It also carries the `switch` attribute. Safari then treats it as a real switch and gives it the phone's own tick when it is flipped. Other browsers ignore the attribute.
 - The label is the checkbox's own `label`. Space toggles it.
 - On and off differ by the thumb's position as well as by color.
 - The focus ring is drawn around the track.
@@ -45,16 +47,16 @@ A row: the label on the left and the track on the right. The whole row is the ta
 ```html render
 <div class="kx-demo kx-demo--card kx-demo--phone">
   <p class="kx-demo__note">On a card</p>
-  <label class="kx-switch"><span class="kx-switch__label">Iced</span><input type="checkbox" role="switch" name="ex-iced"><span class="kx-switch__track" aria-hidden="true"></span></label>
-  <label class="kx-switch"><span class="kx-switch__label">Decaf</span><input type="checkbox" role="switch" name="ex-decaf" checked><span class="kx-switch__track" aria-hidden="true"></span></label>
-  <label class="kx-switch"><span class="kx-switch__label">Want to try<small>Shows this coffee on the want-to-try list</small></span><input type="checkbox" role="switch" name="ex-want"><span class="kx-switch__track" aria-hidden="true"></span></label>
+  <label class="kx-switch"><span class="kx-switch__label">Iced</span><input type="checkbox" role="switch" switch name="ex-iced"><span class="kx-switch__track" aria-hidden="true"></span></label>
+  <label class="kx-switch"><span class="kx-switch__label">Decaf</span><input type="checkbox" role="switch" switch name="ex-decaf" checked><span class="kx-switch__track" aria-hidden="true"></span></label>
+  <label class="kx-switch"><span class="kx-switch__label">Want to try<small>Shows this coffee on the want-to-try list</small></span><input type="checkbox" role="switch" switch name="ex-want"><span class="kx-switch__track" aria-hidden="true"></span></label>
 </div>
 ```
 
 ```html render
 <div class="kx-demo kx-demo--phone">
   <p class="kx-demo__note">Disabled, off and on</p>
-  <label class="kx-switch"><span class="kx-switch__label">Blend</span><input type="checkbox" role="switch" name="ex-blend-off" disabled><span class="kx-switch__track" aria-hidden="true"></span></label>
-  <label class="kx-switch"><span class="kx-switch__label">Favorite<small>Only visited places can be favorites</small></span><input type="checkbox" role="switch" name="ex-fav-off" checked disabled><span class="kx-switch__track" aria-hidden="true"></span></label>
+  <label class="kx-switch"><span class="kx-switch__label">Blend</span><input type="checkbox" role="switch" switch name="ex-blend-off" disabled><span class="kx-switch__track" aria-hidden="true"></span></label>
+  <label class="kx-switch"><span class="kx-switch__label">Favorite<small>Only visited places can be favorites</small></span><input type="checkbox" role="switch" switch name="ex-fav-off" checked disabled><span class="kx-switch__track" aria-hidden="true"></span></label>
 </div>
 ```

@@ -4,17 +4,17 @@ The words Dialed uses, what each means, and the rules that hold between them. Th
 
 ## Things
 
-| Word        | Meaning                                                                                                                                                                                                    |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Roaster** | Who sells a coffee.                                                                                                                                                                                        |
-| **Coffee**  | One coffee from one roaster (and harvest). The thing an opinion is formed about.                                                                                                                           |
-| **Bag**     | One purchase of a coffee: roast date, size, price. A Cometeer sleeve is a bag counted in capsules. A bag is open until it has a finished date.                                                             |
-| **Cup**     | One coffee drunk and rated. Brewed **at home** (a bag, a brewer, recipe numbers) or ordered **at a café** (a place and a drink).                                                                           |
-| **Brewer**  | A brewing device. Belongs to a **brew family**: pour-over, immersion, espresso, capsule or other. The family decides which recipe fields a cup has.                                                        |
-| **Grinder** | A grinder, with its own **notation**: a plain number with a step (21, 5.5) or dotted places (0.8.1). A re-zeroed or re-burred grinder is a new grinder, because its numbers no longer mean the same thing. |
-| **Recipe**  | A named starting point for a cup.                                                                                                                                                                          |
-| **Place**   | A café, roastery or shop.                                                                                                                                                                                  |
-| **Verdict** | The rating set by hand for a whole coffee, usually when a bag is finished, with **buy again** (yes, maybe, no).                                                                                            |
+| Word        | Meaning                                                                                                                                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Roaster** | Who sells a coffee.                                                                                                                                                                                          |
+| **Coffee**  | One coffee from one roaster (and harvest). The thing an opinion is formed about.                                                                                                                             |
+| **Bag**     | One purchase of a coffee: roast date, size, price. A Cometeer sleeve is a bag counted in capsules. A bag is open until it has a finished date.                                                               |
+| **Cup**     | One coffee drunk and rated. Brewed **at home** (a bag, a brewer, recipe numbers) or ordered **at a café** (a place and a drink).                                                                             |
+| **Brewer**  | A brewing device. Belongs to a **brew family**: pour-over, immersion, espresso, capsule or other. The family decides which recipe fields a cup has.                                                          |
+| **Grinder** | A grinder, with its own **notation**: a plain number with a step (21, 5.5) or dotted places (0.8.1). A re-zeroed or re-burred grinder is a new grinder, because its numbers no longer mean the same thing.   |
+| **Recipe**  | A named starting point for a cup.                                                                                                                                                                            |
+| **Place**   | A café, roastery or shop.                                                                                                                                                                                    |
+| **Verdict** | The rating set by hand for a whole bag of a coffee, with a note. Each bag has its own, so a coffee bought again keeps them apart. **Buy again** (yes, maybe, no) is asked with it and belongs to the coffee. |
 
 ## The rating scale
 
@@ -34,7 +34,17 @@ Stored as whole half-points, 2 (1.0) to 20 (10.0).
 
 - **Best**: the highest-rated cup of it.
 - **Average**: the average of its rated home cups.
-- **Verdict**: set by hand. In a list, a coffee's figure is its verdict, or its average until it has one.
+- **Verdict**: set by hand, bag by bag. The coffee shows its newest bag's verdict; nothing is averaged across bags. In a list, a coffee's figure is its verdict, or its average until it has one.
+
+## A bag's figures
+
+- **Verdict**: what the whole bag was worth. Given from the bag's page, when the bag is finished, or on the cup form, where it can be nudged with each cup.
+- **Average** and **Best**: of that bag's own rated cups.
+- A coffee with no bags (one only ever had at a café) keeps one verdict of its own.
+
+## The same coffee again
+
+The same roaster and the same name is the same coffee, capitals aside. Adding it again adds a bag to the coffee already there.
 
 ## Taste
 

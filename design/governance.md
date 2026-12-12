@@ -30,13 +30,14 @@ sh design/check.sh
 | `audit.mjs` | No raw colors, no primitive tokens, and every control declares its cursor |
 
 ## Versioning
-The spec has one version number, kept here. **Current: 1.2.0**
+The spec has one version number, kept here. **Current: 1.3.0**
 
 - **Major**: a principle, the palette or a typeface changes, or a component is removed.
 - **Minor**: a component, a token or a pattern is added.
 - **Patch**: a fix that changes nothing you would see.
 
 ## Changelog
+- 2026-12-11 — 1.3.0 — Approved by David from rendered options, to make Dialed feel like an app on a phone. The Page header stays at the top and takes a veil (`surface.veil`, `size.bar-blur`) once the page scrolls under it, with a late title on a coffee's page. A Sheet has a grabber (`size.grabber`), follows a finger dragged down, and slides away however it closes; opened by touch it shows no focus ring. A form's way out is the X. Back steps back through the phone's history, a saved form leaves none behind, and a page returned to is kept and current. The current tab scrolls to the top. Controls take no long-press preview or text selection, a double tap never zooms, and a form cannot be pulled to reload. A tick under the thumb on steps, ratings, switches and Save where the phone allows. A verdict now belongs to a bag: each bag's row ends in its own, the Cup history gains a bag line, the cup form gains "The bag" row, and Home's Not rated yet lists finished bags with none. Add a coffee leads with Photos, and a coffee you have had before becomes a new bag.
 - 2026-12-07 — 1.2.0 — Approved by David from rendered options: moving between screens (the tab bar holds still and its marker glides, tabs fade through, deeper pages slide in from the right, forms rise and drop away); a saved cup's row is lit while its toast shows; the Log word sits `space.xs` below the disc in the tabs' color; a list stacks among text fields and stays in a row among steppers; Other on a list takes a name. The tab marker is now an element (`kx-tabbar__marker`) so it can glide.
 - 2026-12-06 — 1.1.0 — Approved by David after the build: filter chips on the Coffees list, the cup form's More flavors field, and the When group on a cup's edit page. The app icon is the Coffee label's rule and diamond in its frame.
 - 2026-12-06 — 1.0.0 — First complete spec: principles, tokens, foundations, 26 components, patterns, voice and accessibility.

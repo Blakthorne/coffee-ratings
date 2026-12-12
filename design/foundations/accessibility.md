@@ -14,8 +14,10 @@ The baseline is **WCAG 2.2 Level AA**. These are the rules every screen must mee
 - Everything works from the keyboard. Tab reaches every control, Enter and Space activate, arrow keys move within a group, Esc closes a sheet.
 - There is one focus ring: 2px crema, 2px clear of the control, or just inside it on a full-width row. It is never removed.
 - A touch target is at least `size.touch-min` (44px), well above the 24px floor. The one exception is a link inside a sentence.
-- Nothing needs a drag, a long press, a hover or two fingers. Every stepper also accepts typing.
-- Motion is short and can be turned off. With reduced motion, transitions and the sheet's slide happen at once; only spinners keep turning.
+- Nothing needs a drag, a long press, a hover or two fingers. Every stepper also accepts typing, and a sheet that can be dragged down also closes with Cancel, Esc and a tap outside it.
+- Controls do not select as text and open no link preview on a long press. Everything meant to be read can still be selected and copied.
+- Motion is short and can be turned off. With reduced motion, transitions and the sheet's slide happen at once, the header's veil appears at once instead of fading, and the current tab jumps to the top without scrolling; only spinners keep turning.
+- A tick under the thumb is never the only sign that something happened.
 - Nothing is timed except a toast, which waits while it is touched or focused and never carries anything essential.
 - Focus is looked after. A sheet takes focus and hands it back; a form that returns with problems puts focus on the first one.
 

@@ -48,7 +48,7 @@ A raised bar fixed to the bottom of the screen, with five equal places:
 - A tab takes the hover and pressed washes. Log brightens on hover and gives slightly when pressed.
 - On a wide screen the bar is as wide as the column, not the window.
 - On a page under a tab, that tab stays current. A coffee's page keeps Coffees lit, and tapping it goes back to the list.
-- On a main screen, tapping the current tab goes to the top.
+- On a main screen, tapping the current tab scrolls the page back to its top, as tab bars do. It does not load the page again.
 - Log starts a cup with whatever is on screen already chosen: from a coffee's page, that coffee.
 
 ## Accessibility

@@ -66,7 +66,7 @@ To gather things that belong together: the recipe numbers of a cup, the list of 
           <button class="kx-stepper__btn" type="button" data-step-dir="1" aria-label="Coarser grind"><span class="kx-icon kx-icon--add" aria-hidden="true"></span></button>
         </div>
       </div>
-      <label class="kx-switch"><span class="kx-switch__label">Iced</span><input type="checkbox" role="switch" name="ex-card-iced"><span class="kx-switch__track" aria-hidden="true"></span></label>
+      <label class="kx-switch"><span class="kx-switch__label">Iced</span><input type="checkbox" role="switch" switch name="ex-card-iced"><span class="kx-switch__track" aria-hidden="true"></span></label>
       <button class="kx-picker" type="button">
         <span class="kx-picker__label">Brewer</span>
         <span class="kx-picker__value"><span>V60 02</span><span class="kx-icon kx-icon--next" aria-hidden="true"></span></span>

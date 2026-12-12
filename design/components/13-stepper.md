@@ -29,6 +29,10 @@ donts:
 ## Use When
 For every number in a recipe: dose, water, yield, time, temperature, grind. Most cups repeat the last one with a small change, and a nudge is faster than typing.
 
+Also for a bag's verdict on the cup form ("The bag, verdict so far"): it is given once and then nudged by half a point as the bag goes on, which is what a stepper is for.
+
+Each step gives a tick under the thumb where the phone allows one. See Motion, "A tick under the thumb".
+
 ## Anatomy
 A well holding three parts in a row: a **minus** button, the **value** (a text field with its unit beside it), and a **plus** button. Each button is `size.control-md` square. The value area is a `label` around the field, so a tap anywhere on it lands in the field.
 

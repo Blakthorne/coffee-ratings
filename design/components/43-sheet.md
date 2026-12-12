@@ -2,7 +2,7 @@
 name: Sheet
 purpose: The one pop-up. It rises from the bottom edge for a menu, a list to choose from, or a question.
 variants: [menu, chooser, question]
-states: [closed, open, hover, focus, pressed, chosen]
+states: [closed, open, dragged, leaving, hover, focus, pressed, chosen]
 sizes: [md]
 tokens:
   surface: color.surface.raised
@@ -18,7 +18,10 @@ tokens:
   destructive: color.action.destructive-text
   radius: radius.surface
   row-height: size.row-min
+  grabber: color.border.control
+  grabber-width: size.grabber
   arrive: duration.slow
+  leave: duration.base
   layer: z.modal
 relationships:
   - "A menu holds List rows that act. A chooser holds options and belongs to a Picker row."
@@ -28,7 +31,8 @@ donts:
   - "Never open a sheet from a sheet. One pop-up at a time."
   - "Never put a form with more than one field in a sheet. That is a page."
   - "Never ask a question for something that can be undone. Do it, and offer Undo in a toast."
-  - "Never leave a sheet without a way out in words. Every sheet has Cancel or its equal."
+  - "Never leave a sheet without a way out in words. Every sheet has Cancel or its equal, so nothing depends on dragging it."
+  - "Never close a sheet in a blink. It leaves the way it came."
   - "Never use a sheet to say something. A sheet is for choosing or deciding."
 ---
 ## Use When
@@ -37,7 +41,7 @@ donts:
 - **Question**: confirming something that cannot be undone. Deleting a cup.
 
 ## Anatomy
-A raised panel with rounded top corners, fixed to the bottom of the screen over a dimmed page.
+A raised panel with rounded top corners, fixed to the bottom of the screen over a dimmed page. At its top edge sits a grabber: a short pill, `size.grabber` wide, that says the sheet can be pulled down.
 
 - **Menu**: rows edge to edge, each a word and an icon, then Cancel. A destructive row is red.
 - **Chooser**: a title, then one row per option. The current one carries a check. Then Cancel.
@@ -45,16 +49,22 @@ A raised panel with rounded top corners, fixed to the bottom of the screen over 
 
 ## Behavior
 - It slides up over `duration.slow` while the page behind dims. The page does not scroll while it is open.
-- It closes on Cancel, on a tap on the dimmed page, or on Esc. Closing it without choosing changes nothing.
+- It closes on Cancel, on a tap on the dimmed page, on Esc, or by dragging it down. Closing it without choosing changes nothing.
+- However it closes, it slides back down over `duration.base` while the page brightens.
+- **Dragging**: put a finger anywhere on the sheet and pull down. The sheet follows the finger exactly. Let go past a third of its height, or with a quick flick, and it goes; otherwise it settles back. It cannot be dragged upward.
+- A sheet long enough to scroll is not dragged: there, a finger scrolls the list. It still closes the other ways.
+- Opened with a finger or a mouse, a sheet shows no focus ring: focus rests on the sheet itself. Opened from the keyboard, focus goes to its first control, or in a chooser to the current choice.
 - Choosing an option writes it into the Picker row and closes the sheet.
 - A sheet is never taller than the screen less `space.2xl`. A long list scrolls inside it.
-- From `breakpoint.regular` up it sits in the middle of the screen, with all four corners rounded.
+- From `breakpoint.regular` up it sits in the middle of the screen, with all four corners rounded. There it has no grabber and is not dragged; it fades away when it closes.
 
 ## Accessibility
 - A native `dialog` opened as a modal: focus moves into it and cannot leave, Esc closes it, and focus returns to the button that opened it.
 - Every sheet has a name: its title, or an `aria-label` on a menu.
 - Options are a native radio group. Arrow keys move through them without choosing; Enter or Space chooses.
 - The dimmed page behind is inert to pointer, keyboard and screen reader alike.
+- Dragging is never the only way to close a sheet. Cancel, Esc and the dimmed page all do the same.
+- With reduced motion the sheet appears and leaves at once.
 
 ```html render
 <div class="kx-demo kx-demo--card kx-demo--phone">
