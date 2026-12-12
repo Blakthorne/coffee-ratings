@@ -35,6 +35,7 @@
   --color-surface-sunken: #110B07;
   --color-surface-stage: #0B0806;
   --color-surface-scrim: rgba(0,0,0,.55);
+  --color-surface-veil: rgba(26,19,13,.90);
   --color-text-primary: #F5ECDF;
   --color-text-secondary: #C7B5A1;
   --color-text-subtle: #A8957F;
@@ -131,6 +132,8 @@
   --size-thumb: 88px;
   --size-phone: 390px;
   --size-focus-offset: 2px;
+  --size-bar-blur: 18px;
+  --size-grabber: 36px;
   --shadow-raised: 0 1px 2px 0 rgba(0,0,0,.30);
   --shadow-panel: 0 4px 12px 0 rgba(0,0,0,.36);
   --shadow-overlay: 0 12px 32px 0 rgba(0,0,0,.50);

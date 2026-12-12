@@ -75,10 +75,13 @@ export function createApp(deps: Deps) {
 
   app.use(requireSession);
 
-  // Pages are never cached: every one shows live data.
+  // Every page shows live data, so none is ever reused without asking the server again
+  // (no-cache). It is not no-store: that would also forbid the browser from keeping the
+  // page you just left, and Back would have to load it afresh instead of showing it at
+  // once. A kept page that has gone out of date reloads itself (public/app.js).
   app.use(async (c, next) => {
     await next();
-    if (!c.res.headers.has('Cache-Control')) c.res.headers.set('Cache-Control', 'no-store');
+    if (!c.res.headers.has('Cache-Control')) c.res.headers.set('Cache-Control', 'private, no-cache');
   });
 
   app.route('/', authRoutes(throttle));

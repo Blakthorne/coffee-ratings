@@ -262,6 +262,7 @@ async function coffeePage(c: Context<AppEnv>) {
     <>
       <Header
         back={{ href: '/coffees', label: 'Back to Coffees' }}
+        late={coffee.name}
         action={<HeaderLink href={`/coffees/${id}/edit`} label="Edit this coffee" icon="edit" />}
       />
       <main class="kx-page__body">

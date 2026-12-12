@@ -10,7 +10,7 @@ import { openBags } from '../modules/bags/queries.ts';
 import { formatDay } from '../time/time.ts';
 import { assetUrl, tokenValue } from './assets.ts';
 import { PostForm, SaveBar } from './fields.tsx';
-import { Icon, Sheet, SheetCancel, SheetRow, Toast } from './kit.tsx';
+import { Icon, PageBar, Sheet, SheetCancel, SheetRow, Toast } from './kit.tsx';
 import { savedPath, toastFor } from './toasts.ts';
 
 export type Tab = 'home' | 'coffees' | 'places' | 'insights';
@@ -201,8 +201,10 @@ export async function renderPage(c: Context<AppEnv>, opts: PageOptions, content:
   }
   return c.html(
     <Document title={opts.title}>
-      {column}
-      {opts.extra}
+      <PageBar.Provider value={opts.bar}>
+        {column}
+        {opts.extra}
+      </PageBar.Provider>
     </Document>,
     status as 200,
   );

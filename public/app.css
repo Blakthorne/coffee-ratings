@@ -19,3 +19,12 @@ body > .kx-page {
   flex: 1 0 auto;
   width: 100%;
 }
+/* On a phone the column fills the screen, so the document itself takes the page's color:
+   pulling past either end, and the strip behind the phone's clock, show the same ground
+   as the page instead of the darker stage. (600px is breakpoint.regular.) */
+@media (max-width: 599px) {
+  html,
+  body {
+    background: var(--color-surface-page);
+  }
+}

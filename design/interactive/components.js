@@ -17,6 +17,35 @@
   const pad2 = (n) => String(n).padStart(2, '0');
   const digitsOnly = (s) => /^\d+$/.test(s);
 
+  // ---------- touch ----------
+  // iOS shows a control's pressed look only while something on the page listens for
+  // touches. This listener does nothing else.
+  document.addEventListener('touchstart', () => {}, { passive: true });
+
+  // A long press in Chrome on Android opens its link menu, and no CSS turns that off. It
+  // is stopped for controls pressed with a finger. A mouse keeps its right-click, and a
+  // photo keeps the phone's own menu, which is how a picture is saved.
+  let fingerDown = false;
+  document.addEventListener('pointerdown', (e) => { fingerDown = e.pointerType === 'touch'; }, true);
+  document.addEventListener('contextmenu', (e) => {
+    if (!fingerDown || !e.target.closest) return;
+    if (e.target.closest('a[class*="kx-"]:not(.kx-thumb), button[class*="kx-"], label[class*="kx-"], .kx-tabbar')) e.preventDefault();
+  });
+
+  // Pressing a control and moving never picks it up as a link to drop somewhere else.
+  // (A photo can still be dragged out.)
+  document.addEventListener('dragstart', (e) => {
+    if (e.target.closest && e.target.closest('a[class*="kx-"]:not(.kx-thumb), .kx-tabbar, dialog.kx-sheet')) e.preventDefault();
+  });
+
+  // A tick under the thumb where the phone allows one: a step, a rating, a switch, Save.
+  // Android vibrates briefly (not on silent). iOS has no vibration for web pages; there a
+  // real switch gets the system's own tick, which is why the switch input says `switch`.
+  const TICK_MS = 10;
+  const tick = () => {
+    try { if (navigator.vibrate) navigator.vibrate(TICK_MS); } catch (_) { /* no vibration here */ }
+  };
+
   // ---------- stepper ----------
   // <div class="kx-stepper" data-format="number|time|dotted" data-step data-min data-max
   //      data-default data-bases> holding two .kx-stepper__btn[data-step-dir] and one
@@ -139,6 +168,7 @@
     const btn = e.target.closest('.kx-stepper__btn');
     if (!btn || btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
     stepBy(btn.closest('.kx-stepper'), Number(btn.dataset.stepDir) > 0 ? 1 : -1);
+    tick();
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
@@ -227,6 +257,7 @@
   document.addEventListener('change', (e) => {
     const rating = e.target.closest && e.target.closest('.kx-rating');
     if (rating) paintRating(rating);
+    if (e.isTrusted && (rating || (e.target.matches && e.target.matches('.kx-switch > input')))) tick();
   });
   document.addEventListener('click', (e) => {
     const clear = e.target.closest('[data-rating-clear]');
@@ -257,6 +288,7 @@
     }
     const btn = e.submitter && e.submitter.closest('.kx-btn');
     if (btn) btn.setAttribute('aria-busy', 'true');
+    if (btn && btn.closest('.kx-savebar')) tick();
   }, true);
   // The request is over, whether it worked or not: the form can be sent again.
   document.addEventListener('htmx:afterRequest', () => clearBusy(document));
@@ -264,17 +296,23 @@
   window.addEventListener('pageshow', () => clearBusy(document));
 
   // ---------- sheet ----------
-  // A <dialog class="kx-sheet">, opened as a modal: the browser keeps focus inside it,
-  // closes it on Esc and hands focus back to whatever opened it. Anything with
-  // data-sheet-open="its id" opens it; anything inside with data-sheet-close closes it;
-  // so does a press on the dimmed page behind, which arrives as a click on the dialog itself.
+  // A <dialog class="kx-sheet">, opened as a modal: the browser keeps focus inside it and
+  // hands focus back to whatever opened it. Anything with data-sheet-open="its id" opens
+  // it; anything inside with data-sheet-close closes it; so do Esc, a press on the dimmed
+  // page behind, and, at the bottom edge of a phone, dragging it down. However it closes,
+  // it slides away first.
   //
   // A sheet of options is a chooser. It belongs to a picker row and a hidden field:
   //   <button class="kx-picker" data-sheet-open="ID"> … <span data-picker-text>V60 02</span>
   //   <input type="hidden" name="brewer_id" value="1" data-picker-input="ID">
   // Choosing an option writes its value to the field and its words to the row, then closes.
   const pickerField = (sheet) => document.querySelector('[data-picker-input="' + sheet.id + '"]');
-  const openSheet = (sheet) => {
+  // True while the sheet sits at the bottom edge (below breakpoint.regular), not mid-screen.
+  const atBottomEdge = () => {
+    const regular = getComputedStyle(document.documentElement).getPropertyValue('--breakpoint-regular').trim() || '600px';
+    return !window.matchMedia('(min-width: ' + regular + ')').matches;
+  };
+  const openSheet = (sheet, byPointer) => {
     if (!sheet || !sheet.showModal || sheet.open) return;
     // Show what is currently chosen, in case the last visit ended without choosing.
     const field = pickerField(sheet);
@@ -282,9 +320,35 @@
       sheet.querySelectorAll('.kx-option > input').forEach((input) => { input.checked = input.value === field.value; });
     }
     sheet.showModal();
-    // The browser focuses the first thing in the sheet; in a chooser, start on the current choice.
+    // A sheet too tall for the screen scrolls, and then it is not dragged.
+    sheet.toggleAttribute('data-scrolls', sheet.scrollHeight > sheet.clientHeight + 1);
     const current = sheet.querySelector('.kx-option > input:checked');
-    if (current) current.focus();
+    if (byPointer) {
+      // Opened with a finger or a mouse: focus rests on the sheet itself, so no ring is
+      // drawn around whatever happens to come first in it. Tab still starts inside.
+      sheet.tabIndex = -1;
+      sheet.focus({ preventScroll: true });
+      if (current) current.closest('.kx-option').scrollIntoView({ block: 'center' });
+    } else if (current) {
+      // Opened from the keyboard: in a chooser, start on the current choice.
+      current.focus();
+    }
+  };
+  // Closing marks the sheet as leaving, lets it slide away, then closes the dialog.
+  const closeSheet = (sheet) => {
+    if (!sheet || !sheet.open || sheet.hasAttribute('data-leaving')) return;
+    sheet.setAttribute('data-leaving', '');
+    let closed = false;
+    const finish = () => {
+      if (closed) return;
+      closed = true;
+      sheet.removeEventListener('animationend', onEnd);
+      sheet.removeAttribute('data-leaving');
+      sheet.close();
+    };
+    const onEnd = (e) => { if (e.target === sheet) finish(); };
+    sheet.addEventListener('animationend', onEnd);
+    setTimeout(finish, 400);   // in case no animation runs
   };
   const chooseOption = (input) => {
     const sheet = input.closest('dialog');
@@ -297,7 +361,7 @@
     document.querySelectorAll('[data-sheet-open="' + sheet.id + '"] [data-picker-text]').forEach((el) => {
       el.textContent = words ? words.textContent : input.value;
     });
-    sheet.close();
+    closeSheet(sheet);
   };
   // An arrow key moves through the options without choosing; the browser reports each
   // move as a click, so those clicks are told apart from a real press.
@@ -310,18 +374,116 @@
       chooseOption(input);
     }
   });
+  // The click that ends a drag belongs to the drag, not to whatever was under the finger.
+  let dragJustEnded = false;
   document.addEventListener('click', (e) => {
     const wasArrow = arrowMove;
     arrowMove = false;
+    if (dragJustEnded && e.target.closest && e.target.closest('dialog.kx-sheet')) {
+      e.preventDefault();
+      return;
+    }
     const opener = e.target.closest('[data-sheet-open]');
-    if (opener) { openSheet(document.getElementById(opener.dataset.sheetOpen)); return; }
+    if (opener) { openSheet(document.getElementById(opener.dataset.sheetOpen), e.detail > 0); return; }
     const closer = e.target.closest('[data-sheet-close]');
-    if (closer) { const sheet = closer.closest('dialog'); if (sheet) sheet.close(); return; }
+    if (closer) { closeSheet(closer.closest('dialog')); return; }
     if (e.target.matches && e.target.matches('.kx-sheet .kx-option > input')) {
       if (!wasArrow) chooseOption(e.target);
       return;
     }
-    if (e.target.matches && e.target.matches('dialog.kx-sheet')) e.target.close();
+    // A press on the dimmed page arrives as a click on the dialog, outside its own box.
+    if (e.target.matches && e.target.matches('dialog.kx-sheet')) {
+      const box = e.target.getBoundingClientRect();
+      const inside = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+      if (!inside) closeSheet(e.target);
+    }
+  });
+  // A page's own script can ask for a sheet by sending it this event.
+  document.addEventListener('kx-sheet-open', (e) => {
+    if (e.target.matches && e.target.matches('dialog.kx-sheet')) openSheet(e.target, true);
+  });
+  // A page the browser keeps for Back must not come back with a sheet still open on it.
+  window.addEventListener('pagehide', () => {
+    document.querySelectorAll('dialog.kx-sheet[open]').forEach((sheet) => {
+      sheet.removeAttribute('data-leaving');
+      sheet.close();
+    });
+  });
+  // Esc closes it the same way, sliding.
+  document.addEventListener('cancel', (e) => {
+    if (!e.target.matches || !e.target.matches('dialog.kx-sheet')) return;
+    e.preventDefault();
+    closeSheet(e.target);
+  }, true);
+
+  // Dragging a sheet down. It follows the finger; let go past a third of its height, or
+  // with a quick flick, and it goes; otherwise it settles back. Only a sheet at the bottom
+  // edge that does not scroll is dragged, and nothing depends on it: Cancel is always there.
+  const DRAG_START = 8;        // px a finger moves before the sheet follows, so a tap stays a tap
+  const FLICK = 0.5;           // px per ms that counts as a flick
+  let drag = null;
+  const settle = (sheet, away) => {
+    sheet.removeAttribute('data-dragging');
+    sheet.setAttribute('data-settling', '');
+    sheet.style.transform = away ? 'translateY(100%)' : '';
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      sheet.removeEventListener('transitionend', onEnd);
+      sheet.removeAttribute('data-settling');
+      if (away) { sheet.style.transform = ''; sheet.close(); }
+    };
+    // Only the sheet's own move ends the settling: a row's wash fading inside it also
+    // reports a transition's end, and must not cut the move short.
+    const onEnd = (e) => { if (e.target === sheet && e.propertyName === 'transform') finish(); };
+    sheet.addEventListener('transitionend', onEnd);
+    setTimeout(finish, 400);   // in case no transition runs
+  };
+  document.addEventListener('pointerdown', (e) => {
+    const sheet = e.target.closest && e.target.closest('dialog.kx-sheet[open]');
+    if (!sheet || sheet.hasAttribute('data-scrolls') || sheet.hasAttribute('data-leaving') || !atBottomEdge()) return;
+    drag = { sheet, id: e.pointerId, y: e.clientY, t: e.timeStamp, dy: 0, moved: false };
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = e.clientY - drag.y;
+    if (!drag.moved) {
+      if (dy < DRAG_START) return;
+      drag.moved = true;
+      // An arrival or a settling still under way would hold the sheet against the finger.
+      drag.sheet.getAnimations().forEach((a) => a.finish());
+      drag.sheet.removeAttribute('data-settling');
+      drag.sheet.setAttribute('data-dragging', '');
+      try { drag.sheet.setPointerCapture(e.pointerId); } catch (_) { /* the pointer is already gone */ }
+    }
+    drag.dy = Math.max(0, dy);
+    drag.sheet.style.transform = 'translateY(' + drag.dy + 'px)';
+  });
+  const endDrag = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { sheet, dy, moved, t } = drag;
+    drag = null;
+    if (!moved) return;
+    dragJustEnded = true;
+    setTimeout(() => { dragJustEnded = false; }, 50);
+    const flick = dy / Math.max(1, e.timeStamp - t) > FLICK;
+    settle(sheet, e.type === 'pointerup' && (dy > sheet.offsetHeight / 3 || (flick && dy > DRAG_START * 3)));
+  };
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', endDrag);
+
+  // ---------- tab bar: the current tab takes you to the top ----------
+  // Pressing the tab you are already on scrolls its page back to the top, as tab bars do.
+  // On a page deeper in that tab, the tab is still a link to the tab's first page.
+  document.addEventListener('click', (e) => {
+    const tab = e.target.closest && e.target.closest('.kx-tabbar__tab[aria-current="page"]');
+    if (!tab || tab.closest('[data-demo-tabs]')) return;
+    const to = new URL(tab.getAttribute('href'), window.location.href);
+    if (to.hash || to.pathname !== window.location.pathname || to.search !== window.location.search) return;
+    e.preventDefault();
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
   });
 
   // ---------- toast ----------
