@@ -12,7 +12,7 @@ The words Dialed uses, what each means, and the rules that hold between them. Th
 | **Coffee**  | One coffee from one roaster (and harvest). The thing an opinion is formed about.                                                                                                                             |
 | **Bag**     | One purchase of a coffee: roast date, size, price. A Cometeer sleeve is a bag counted in capsules. A bag is open until it has a finished date.                                                               |
 | **Cup**     | One coffee drunk and rated. Brewed **at home** (a bag, a brewer, recipe numbers) or ordered **at a café** (a place and a drink).                                                                             |
-| **Brewer**  | A brewing device. Belongs to a **brew family**: pour-over, immersion, espresso, capsule or other. The family decides which recipe fields a cup has.                                                          |
+| **Brewer**  | A brewing device. Belongs to a **brew family**: drip machine, pour-over, immersion, espresso, capsule or other. The family decides which recipe fields a cup has.                                            |
 | **Grinder** | A grinder, with its own **notation**: a plain number with a step (21, 5.5) or dotted places (0.8.1). A re-zeroed or re-burred grinder is a new grinder, because its numbers no longer mean the same thing.   |
 | **Recipe**  | A named starting point for a cup.                                                                                                                                                                            |
 | **Place**   | A café, roastery or shop.                                                                                                                                                                                    |
@@ -56,6 +56,7 @@ The same roaster and the same name is the same coffee, capitals aside. Adding it
 ## The cup form
 
 - **Prefill order**: a chosen recipe → the last cup of this bag on this brewer → the last cup on this brewer → the family's defaults. The whole recipe block comes from one source, so the ratio is always one that was actually brewed. Rating, notes and flavors are never prefilled.
+- **Weights and times** (Gear) says whether the form asks for dose, water, yield, time and temperature. Off, those rows are left out and nothing is saved in them, so a cup never holds a number nobody measured. A cup or recipe that already has one keeps it. New diaries start with it off and ask once, with the first brewer.
 - **Grind** is prefilled separately, from the most recent cup on the grinder now chosen, and labelled when it came from a different coffee.
 - **Next time**: a one-line note on a cup. It is shown at the top of the next cup of the same bag.
 
