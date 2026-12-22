@@ -79,10 +79,12 @@ export async function checkPage(page: Page) {
   // (Polled with evaluate: the app's CSP forbids the string evaluation waitForFunction uses.)
   // Two frames first: on a slow machine a change just made may not have been drawn yet, and
   // a fade that has not started looks the same as one that is over.
+  // The header's veil follows the scroll and not the clock, so it is always "running".
   for (let i = 0; i < 100; i += 1) {
     const settled = await page.evaluate<boolean>(
       `new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() =>
-        done(document.getAnimations().every((a) => a.playState !== 'running')))))`,
+        done(document.getAnimations().every((a) =>
+          a.timeline !== document.timeline || a.playState !== 'running')))))`,
     );
     if (settled) break;
     await page.waitForTimeout(20);
