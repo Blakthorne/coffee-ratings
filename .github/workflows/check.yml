@@ -1,6 +1,7 @@
-# The gate on every pull request and every push to main: pnpm check, split over
-# three machines so it finishes sooner. Read-only permissions and no secrets, so a pull
-# request from a fork is safe.
+# The gate on every change: pnpm check, split over three machines so it finishes sooner.
+# It runs on the pull request. After the merge, main runs it again only if it holds
+# something the pull request's own run did not see. Read-only permissions and no secrets,
+# so a pull request from a fork is safe.
 name: check
 
 on:
@@ -19,7 +20,45 @@ env:
   CF_SEND_TELEMETRY: "false"
 
 jobs:
+  # Did this very code already pass on its pull request? Yes when main had nothing the
+  # branch lacked, so that merging changed nothing, and the branch's last commit passed.
+  # Then the jobs below are skipped, the run counts as passed, and the deploy can start.
+  # Anything else, or an answer that did not come, means they all run.
+  already:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      passed: ${{ steps.look.outputs.passed }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          ask() { gh api "repos/$REPO/$1" --jq "$2" || true; }
+          passed=false
+          # A merge has two parents: main as it was, and the branch's last commit.
+          read -r main branch more <<< "$(ask "commits/$COMMIT" '[.parents[].sha] | join(" ")')"
+          if [ -n "$branch" ] && [ -z "$more" ]; then
+            behind=$(ask "compare/$main...$branch" .behind_by)
+            merged=$(ask "git/commits/$COMMIT" .tree.sha)
+            tested=$(ask "git/commits/$branch" .tree.sha)
+            runs=$(ask "actions/workflows/check.yml/runs?head_sha=$branch&event=pull_request&status=success" .total_count)
+            if [ "$behind" = 0 ] && [ -n "$merged" ] && [ "$merged" = "$tested" ] && [ "${runs:-0}" -gt 0 ]; then
+              passed=true
+            fi
+          fi
+          echo "Already passed on its pull request: $passed"
+          echo "passed=$passed" >> "$GITHUB_OUTPUT"
+
   check:
+    needs: already
+    if: ${{ !cancelled() && needs.already.outputs.passed != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -35,6 +74,8 @@ jobs:
       - run: pnpm check:quick
 
   browser:
+    needs: already
+    if: ${{ !cancelled() && needs.already.outputs.passed != 'true' }}
     strategy:
       fail-fast: false
       matrix:
