@@ -108,3 +108,71 @@ A Toast says what happened and leaves: "Saved. Enjoy the cup!" Nothing important
 - **Never says who is on the list.** Someone who is not sees the same words: "If you@example.com is on the list, six digits are on their way."
 - **The passkey offer** and **the invitation** are the blank label with one main button, as on an empty screen: Skip the code next time, then Add a passkey or Not now; A coffee log of your own, then Come in.
 - **Who can sign in** is a list in Settings, for the owner alone. Each person's row leads to a page to send a new invitation or remove them. Removing asks first, in a Sheet, and says that their coffees are kept.
+
+### On the home screen
+Dialed is at its best opened from the home screen, so a friend's phone is offered that on the way in: once, and only in the phone's browser. Each phone gets it where it saves the most signing in.
+
+| Phone | When | What it shows |
+|---|---|---|
+| iPhone | Before signing in, because the home screen app keeps a sign-in of its own | The steps. No page can ask an iPhone to install anything |
+| Android, in Chrome | After signing in and the passkey, because the two share one sign-in | Install Dialed, which opens Chrome's own question. If Chrome isn't ready to ask, the steps |
+
+- Passing on it is remembered on that phone.
+- It never shows on a computer, or in Dialed opened from the home screen.
+- Another browser on Android goes straight in: its menus are not the ones the steps describe.
+
+```html render
+<div class="kx-demo kx-demo--screen kx-demo--short">
+  <p class="kx-demo__note">An iPhone, before signing in</p>
+  <div class="kx-page">
+    <header class="kx-header"><p class="kx-header__title kx-header__title--wordmark">Dialed</p></header>
+    <div class="kx-page__body">
+      <div class="kx-empty">
+        <div class="kx-label kx-label--blank">
+          <div class="kx-label__frame">
+            <p class="kx-label__roaster">Before you sign in</p>
+            <span class="kx-label__rule" aria-hidden="true"><i></i></span>
+            <p class="kx-label__name">Put Dialed on your home screen</p>
+            <p class="kx-label__notes">It opens like an app, and you'll only sign in once.</p>
+          </div>
+        </div>
+      </div>
+      <section class="kx-group">
+        <h4 class="kx-group__title">Three quick steps</h4>
+        <ol class="kx-card kx-rows">
+          <li><div class="kx-row"><span class="kx-row__main"><span class="kx-row__title">Tap <span aria-hidden="true">&bull;&bull;&bull;</span><span class="kx-vh">the three dots</span>, then Share</span><span class="kx-row__sub">Or just Share, if you can see it</span></span><span class="kx-row__end"><span class="kx-icon kx-icon--share" aria-hidden="true"></span></span></div></li>
+          <li><div class="kx-row"><span class="kx-row__main"><span class="kx-row__title">Tap Add to Home Screen</span><span class="kx-row__sub">It's further down the list</span></span><span class="kx-row__end"><span class="kx-icon kx-icon--home-add" aria-hidden="true"></span></span></div></li>
+          <li><div class="kx-row"><span class="kx-row__main"><span class="kx-row__title">Tap Add</span><span class="kx-row__sub">Keep Open as Web App switched on</span></span></div></li>
+        </ol>
+        <p class="kx-group__note">Then open Dialed from there and sign in.</p>
+      </section>
+      <a class="kx-btn kx-btn--secondary kx-btn--block" href="#p-states">Sign in here instead</a>
+    </div>
+  </div>
+</div>
+```
+
+```html render
+<div class="kx-demo kx-demo--screen kx-demo--short">
+  <p class="kx-demo__note">Android, once signed in</p>
+  <div class="kx-page">
+    <header class="kx-header"><p class="kx-header__title kx-header__title--wordmark">Dialed</p></header>
+    <div class="kx-page__body">
+      <div class="kx-empty">
+        <div class="kx-label kx-label--blank">
+          <div class="kx-label__frame">
+            <p class="kx-label__roaster">One last thing</p>
+            <span class="kx-label__rule" aria-hidden="true"><i></i></span>
+            <p class="kx-label__name">Put Dialed on your home screen</p>
+            <p class="kx-label__notes">It opens like an app, and you're already signed in.</p>
+          </div>
+        </div>
+        <div class="kx-stack kx-stack--sm">
+          <button class="kx-btn kx-btn--primary kx-btn--lg kx-btn--block" type="button">Install Dialed</button>
+          <a class="kx-btn kx-btn--ghost kx-btn--block" href="#p-states">Not now</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+```
