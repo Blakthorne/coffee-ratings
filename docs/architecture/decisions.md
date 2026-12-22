@@ -135,3 +135,38 @@ David wants the same coffee bought at different times kept apart, each time with
 
 - **Photos lead the Add a coffee form**, as David chose: the bag is in hand, and most of what the form asks is printed on it. The photo was already possible from Edit; nothing about how photos are stored changed.
 - **A coffee already there becomes a new bag.** Adding a coffee with the same roaster and name used to be refused. It now adds a bag to that coffee and says so. The coffee keeps what it already says; a country, process or roaster's notes it was missing are filled in from the form, and the photo joins its photos. Where two coffees share a name and roaster and differ by harvest, the one with no harvest is taken, or else the newest. Only when no bag would be added (Want to try) is the form still refused.
+
+## 2026-12-21 — Dialed moves to Cloudflare Workers
+
+David wants a few friends to use Dialed over the open internet, at next to no cost, and chose to rewrite it for Cloudflare Workers over putting a tunnel in front of the home server or renting one.
+
+- **One Durable Object per person, with its own SQLite database.** The whole diary schema, its checks and its triggers moved over unchanged, and so did nearly every query, because the database is still SQLite and still private to one app. With one shared database (D1) every table would have needed an owner and every query a filter, and one forgotten filter would show someone else's coffee. Here there is nothing to forget.
+- **Accounts are one more Durable Object**, not D1: one kind of storage, one kind of migration, applied by the app itself as before.
+- **Friends keep diaries of their own** and see nothing of each other's, as David confirmed.
+- **It shares an account that already pays for the Workers Paid plan** ($5 a month, for another site), so Dialed adds nothing to the bill. That plan charges for use past what it includes (10 million requests a month, a million to Durable Objects), which a handful of people cannot approach. David's rule against usage-billed services stands; this is the one place it leans on being far below a limit rather than on a hard stop. Photos are capped at 1 GB a person because R2 is free to 10 GB. Dialed is kept small enough for the free plan, should it ever need an account of its own.
+- **Vite is back**, against the decision of 2026-12-06, because there is now something to bundle and Cloudflare's tools build with it. The client is still served as it is.
+- **Images are re-encoded by Cloudflare Images** instead of sharp, which cannot run on Workers. It may keep some tags or return a file untouched, so Dialed strips a photo's metadata itself as well (`src/photos/jpeg.ts`).
+- **Tests run in two places.** Pages and forms are tested in Node, where the suite takes a second; the Worker, its objects and its bindings on Cloudflare's own runtime. The browser tests run against the built Worker.
+- **The old server's `credentials` and `sessions` tables stay in a diary, empty.** Dropping a table needs David's approval, and nothing reads them.
+
+Search uses `instr` instead of `LIKE`: Cloudflare refuses a `LIKE` pattern over 50 bytes, so a long search would have broken the Coffees page.
+
+## 2026-12-21 — Signing in with a code or a passkey
+
+David ruled out Cloudflare Access and Google. There is no password any more.
+
+- **By invitation.** The owner invites an address under Settings › Who can sign in, and Dialed emails it a link that lets its person in: once, within a week. The link only opens a page with a button, because mail programs open links by themselves to check them. After that, being on the list is what counts. The owner's own address comes from a secret on the Worker. Someone removed is signed out everywhere at once; their diary is kept, and is theirs again if they come back.
+- **Dialed never says whether an address is on the list.** Someone who is not sees the same pages and gets no email. This also means a code that could not be sent is only in the log.
+- **A code, not a sign-in link.** Both prove the same thing, that you can read your email. A link opens in the browser, while Dialed on an iPhone's home screen keeps a sign-in of its own, so a link would sign in the wrong one. A code can be typed anywhere, and phones offer to fill it in.
+- **A code** is six digits, for ten minutes, once, five tries at most, and works only in the browser that asked for it. A person can be sent five in a quarter of an hour and twenty a day. A stranger who knows a friend's address can use those up, and that friend then needs a passkey or some patience; the alternative is letting a stranger fill their inbox.
+- **A passkey** has to be opened by its person (face, fingerprint or screen lock), since it stands in for both the address and the code. It is offered once after signing in with a code. The library is SimpleWebAuthn.
+- **Codes are sent by Cloudflare's own email service**, included in the plan the account is on. A separate sender (Resend) was built first and dropped: it meant another company, another key to keep, and no gain.
+
+## 2026-12-21 — A subdomain of a domain it shares
+
+Dialed gets a subdomain of a domain that is already on Cloudflare and has another site on it. David ruled out moving the DNS of the domain it was on, which production services depend on.
+
+- **Cookies are named with `__Host-`** on https, so a browser takes them only from Dialed's own address and another site on the domain cannot plant one. Forms were already checked against the exact address they came from, not the domain.
+- **The limit on sign-in attempts is in the app** (30 forms a minute from one address), not a rule on the domain, so nothing about the other site changes.
+- **Email comes from Dialed's own subdomain**, set up apart from the other site's.
+- **Logs leave out the query of every address.** It can hold an invitation, or what someone searched for.

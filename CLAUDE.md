@@ -1,6 +1,6 @@
 # coffee-ratings
 
-A personal, single-user web app for logging and rating coffee. Its name in the interface is **Dialed**.
+A personal web app for logging and rating coffee, for David and a few friends he lets in. Each person has a diary of their own, in a database of its own, on Cloudflare Workers. Its name in the interface is **Dialed**.
 
 This file holds the standing rules for work in this repo. Read `docs/architecture/build-plan.md` for where the build stands, `docs/domain.md` for the words, and `docs/development.md` for how to run things.
 

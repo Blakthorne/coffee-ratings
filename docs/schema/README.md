@@ -1,8 +1,8 @@
 # Schema
 
-One SQLite file. The migrations in `db/migrations/` are the source of truth; `src/db/schema.ts` is generated from them (`pnpm codegen`), and `pnpm check` fails if it is stale.
+Two kinds of SQLite database, each inside a Durable Object: one **diary** per person (`db/migrations/`) and one for **accounts** (`db/accounts/`). The migrations are the source of truth; `src/db/schema.ts` and `src/db/accounts-schema.ts` are generated from them (`pnpm codegen`), and `pnpm check` fails if either is stale. No diary table says whose row it is: the database it is in does.
 
-## Tables
+## A diary's tables
 
 | Table                                           | Holds                                                                                                                                                                                                      |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -18,7 +18,18 @@ One SQLite file. The migrations in `db/migrations/` are the source of truth; `sr
 | `cups`                                          | home and café cups in one table                                                                                                                                                                            |
 | `photos`                                        | a photo of exactly one coffee, cup or place, named by its SHA-256                                                                                                                                          |
 | `brew_families`, `processes`, `drinks`, `milks` | lookups, extended by insert                                                                                                                                                                                |
-| `settings`, `credentials`, `sessions`           | units, currency, time zone; the password hash; sign-in sessions                                                                                                                                            |
+| `settings`                                      | units, currency, time zone. `credentials` and `sessions` are left from the single-user server and stay empty                                                                                               |
+
+## Accounts' tables
+
+| Table                | Holds                                                                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `people`             | who may sign in: email, whether they are the owner (exactly one), when they were let go. A number is never used twice: it names a diary |
+| `invitations`        | the link in an invitation, hashed, good once for a week; one per person                                                                 |
+| `sessions`           | signed-in devices, by the SHA-256 of their token                                                                                        |
+| `sign_in_codes`      | emailed codes, hashed, tied to the browser that asked, five tries at most                                                               |
+| `passkeys`           | the public half of each passkey                                                                                                         |
+| `passkey_challenges` | the questions passkeys answer, each good once for five minutes                                                                          |
 
 ## Storage conventions
 
@@ -42,7 +53,7 @@ No floating-point value is ever stored.
 - A grinder's notation cannot change once cups have stored step counts in it (trigger `grinders_format_frozen`).
 - A verdict belongs to a bag (`bags.verdict_rating`, `bags.verdict_notes`), on the same 2–20 scale as a rating. `coffees.verdict_rating` and `coffees.verdict_notes` hold a copy of the newest bag's verdict (newest by opened, purchased or roast date), kept true by the triggers `bags_verdict_updated`, `bags_verdict_inserted` and `bags_verdict_removed`, so lists and filters read one column. A coffee none of whose bags has ever had a verdict is left alone: one with no bags keeps a verdict of its own there.
 - A name typed for Other (`coffees.process_other`; `drink_other` and `milk_other` on `cups` and `recipes`) is there only while its list is on `'other'`, and is 1 to 80 characters. Without one, the choice reads as Other.
-- Foreign keys, WAL and the busy timeout are set per connection in `src/db/client.ts`, never in a migration. After every migration, `pragma foreign_key_check` must be empty.
+- Foreign keys are always on in a Durable Object. Every migration is applied whole or not at all, and `pragma foreign_key_check` must be empty before it counts.
 - Migrations are add-only. A statement that loses data needs `-- destructive-ok: <reason>` and David's approval.
 - `date()` in SQLite normalizes instead of rejecting (`2026-02-30` becomes `2026-03-02`), hence the `x is date(x)` checks.
 - No SQL views: aggregates live in typed query functions.
@@ -55,3 +66,9 @@ No floating-point value is ever stored.
 | `20261206000000_initial`      | The whole schema from the plan, the lookups, and the starter flavor and variety lists                                       |
 | `20261208014636_other_names`  | The name typed when a coffee's process, or a cup's or recipe's drink or milk, is Other                                      |
 | `20261212014359_bag_verdicts` | A verdict on each bag; existing coffee verdicts move to the bag they were given for; triggers copy the newest to the coffee |
+
+Accounts:
+
+| Version                   | What it does           |
+| ------------------------- | ---------------------- |
+| `20261222000000_accounts` | Everything in accounts |
