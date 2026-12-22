@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { testApp } from '../support/app.ts';
+import { testApp, testSignIn } from '../support/app.ts';
 
 async function withData() {
   const t = await testApp();
@@ -16,9 +16,10 @@ async function withData() {
 
 describe('security headers', () => {
   it('sends a strict content security policy and friends on every response', async () => {
-    const { request } = await testApp({ signedIn: false });
-    for (const path of ['/sign-in', '/health', '/manifest.webmanifest']) {
-      const res = await request(path);
+    const [signIn, diary] = [await testSignIn(), await testApp()];
+    const pages = [signIn.request('/sign-in'), signIn.request('/health'), diary.request('/coffees')];
+    for (const res of await Promise.all(pages)) {
+      const path = res.url;
       const csp = res.headers.get('Content-Security-Policy') ?? '';
       expect(csp, path).toContain("script-src 'self'");
       expect(csp).toContain("frame-ancestors 'none'");
@@ -39,15 +40,15 @@ describe('security headers', () => {
   });
 
   it('adds HSTS only on https', async () => {
-    const plain = await testApp({ signedIn: false });
+    const plain = await testSignIn();
     expect((await plain.request('/sign-in')).headers.get('Strict-Transport-Security')).toBeNull();
-    const secure = await testApp({ signedIn: false, env: { PUBLIC_ORIGIN: 'https://coffee.example.com' } });
+    const secure = await testSignIn({ origin: 'https://coffee.example.com' });
     expect((await secure.request('/sign-in')).headers.get('Strict-Transport-Security')).toContain('max-age');
   });
 });
 
 describe('export', () => {
-  it('downloads everything as JSON, without the password or sessions', async () => {
+  it('downloads everything as JSON, and nothing about signing in', async () => {
     const { request } = await withData();
     const res = await request('/settings/export.json');
     expect(res.headers.get('Content-Disposition')).toMatch(
@@ -76,73 +77,7 @@ describe('export', () => {
   });
 });
 
-describe('signed-in devices', () => {
-  it('lists devices and signs out the others', async () => {
-    const { request, post, db } = await testApp();
-    await db
-      .insertInto('sessions')
-      .values([
-        {
-          tokenHash: 'a'.repeat(64),
-          label: 'Safari on iPhone',
-          expiresAt: '2027-12-01T00:00:00.000Z',
-          lastSeenAt: '2026-12-05T14:00:00.000Z',
-        },
-        {
-          tokenHash: 'b'.repeat(64),
-          label: 'Chrome on Android',
-          expiresAt: '2027-12-01T00:00:00.000Z',
-          lastSeenAt: '2026-12-01T14:00:00.000Z',
-        },
-      ])
-      .execute();
-    const page = (await (await request('/settings/sessions')).text()).replace(/&#39;/g, "'");
-    expect(page).toContain('Safari on iPhone');
-    expect(page).toContain('Last used yesterday at 9:00 AM');
-    expect(page).toContain('This device');
-    await post('/settings/sessions/sign-out', { session: 'a'.repeat(64) });
-    expect(await db.selectFrom('sessions').select('tokenHash').execute()).toHaveLength(2);
-    const res = await post('/settings/sessions/sign-out', { session: 'others' });
-    expect(res.headers.get('Location')).toBe('/settings/sessions?done=signed-out-others');
-    expect(await db.selectFrom('sessions').select('tokenHash').execute()).toHaveLength(1);
-  });
-});
-
 describe('fixes from the security review', () => {
-  it('never follows sign-in off the site, even with a tab or a backslash', async () => {
-    const { post } = await testApp({ signedIn: false });
-    for (const next of ['/\t/evil.example', '/\\evil.example', '//evil.example', '/\n/evil.example']) {
-      const res = await post('/sign-in', { password: 'correct horse battery', next });
-      expect(res.headers.get('Location'), JSON.stringify(next)).toBe('/');
-    }
-  });
-
-  it('counts a burst of parallel guesses before checking any of them', async () => {
-    const { post } = await testApp({ signedIn: false });
-    const burst = await Promise.all(Array.from({ length: 10 }, () => post('/sign-in', { password: 'nope' })));
-    const slowed = await Promise.all(burst.map(async (r) => (await r.text()).includes('Too many tries')));
-    expect(slowed.filter(Boolean).length).toBeGreaterThanOrEqual(6);
-    const right = await post('/sign-in', { password: 'correct horse battery' });
-    expect(right.status).toBe(422);
-  });
-
-  it('throttles guesses at the current password too', async () => {
-    const { post } = await testApp();
-    for (let i = 0; i < 4; i += 1)
-      await post('/settings/password', {
-        current: 'nope',
-        password: 'a long new password',
-        again: 'a long new password',
-      });
-    const res = await post('/settings/password', {
-      current: 'correct horse battery',
-      password: 'a long new password',
-      again: 'a long new password',
-    });
-    expect(res.status).toBe(422);
-    expect(await res.text()).toContain('Too many tries');
-  });
-
   it('keeps spreadsheet formulas from running in the CSV', async () => {
     const { request, sqlite } = await withData();
     sqlite.exec(`update cups set notes = '=HYPERLINK("http://evil.example")'`);
@@ -151,10 +86,10 @@ describe('fixes from the security review', () => {
   });
 
   it('refuses an oversized form body', async () => {
-    const { request } = await testApp({ signedIn: false });
+    const { request } = await testSignIn();
     const res = await request('/sign-in', {
       method: 'POST',
-      body: `password=${'x'.repeat(2 * 1024 * 1024)}`,
+      body: `email=${'x'.repeat(2 * 1024 * 1024)}`,
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     });
     expect(res.status).toBe(413);

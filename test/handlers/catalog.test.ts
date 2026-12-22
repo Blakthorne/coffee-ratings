@@ -351,19 +351,4 @@ describe('roasters and settings', () => {
     const s = await db.selectFrom('settings').selectAll().executeTakeFirstOrThrow();
     expect(s).toMatchObject({ temperatureUnit: 'C', currency: 'EUR', timeZone: 'Europe/Lisbon' });
   });
-
-  it('changes the password and signs out other devices', async () => {
-    const { post, db } = await testApp();
-    await db
-      .insertInto('sessions')
-      .values({ tokenHash: 'b'.repeat(64), expiresAt: '2027-12-06T00:00:00.000Z' })
-      .execute();
-    const res = await post('/settings/password', {
-      current: 'correct horse battery',
-      password: 'a brand new password',
-      again: 'a brand new password',
-    });
-    expect(res.headers.get('Location')).toBe('/settings?done=password-changed');
-    expect(await db.selectFrom('sessions').selectAll().execute()).toHaveLength(1);
-  });
 });

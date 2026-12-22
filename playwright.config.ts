@@ -1,8 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// The built server against a throwaway database, in the two phones Dialed is used on:
+// The built Worker against a throwaway database, in the two phones Dialed is used on:
 // an iPhone (WebKit, as Safari) and an Android phone (Chromium, as Chrome).
-const PORT = 4320;
+// E2E_PORT lets the two phones run side by side, each with a server and data of its own.
+const PORT = Number(process.env.E2E_PORT ?? 4320);
 
 export default defineConfig({
   testDir: 'test/e2e',
