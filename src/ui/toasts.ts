@@ -24,6 +24,7 @@ const TOASTS: Record<string, string> = {
   'recipe-saved': 'Recipe saved.',
   'recipe-deleted': 'Recipe deleted.',
   'settings-saved': 'Settings saved.',
+  'password-saved': 'Password saved. Your other devices are signed out.',
   'passkey-added': 'Passkey added.',
   'passkey-removed': 'Passkey removed.',
   'invitation-sent': 'Invitation sent.',

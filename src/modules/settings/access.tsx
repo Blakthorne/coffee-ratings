@@ -1,4 +1,4 @@
-// Who can get into Dialed: your passkeys, the devices you are signed in on and, for the
+// Who can get into Dialed: your password, your passkeys, the devices you are signed in on and, for the
 // owner, the list of people who may sign in. All of it belongs to accounts, not to the
 // diary; these pages only show it and ask for changes.
 import { type Context, Hono } from 'hono';
@@ -7,12 +7,13 @@ import { deviceLabel } from '../../accounts/cookies.ts';
 import type { Invited, PersonInfo, RegistrationResponseJSON } from '../../accounts/types.ts';
 import type { AppEnv } from '../../env.ts';
 import { formatDay, formatTime, instantToLocal } from '../../time/time.ts';
-import { ErrorSummary, emptyForm, type FormState, TextField } from '../../ui/fields.tsx';
+import { ErrorSummary, emptyForm, type FormState, PostForm, TextField } from '../../ui/fields.tsx';
 import { check, readForm, requiredText } from '../../ui/form.ts';
 import {
   AndroidStep,
-  canComeAfterSignIn,
   HOME_SCREEN_TITLE,
+  IPhoneStep,
+  phoneForStep,
   rememberOffered,
 } from '../../ui/home-screen.tsx';
 import { paramId } from '../../ui/http.ts';
@@ -31,6 +32,7 @@ import {
 } from '../../ui/kit.tsx';
 import { renderPage } from '../../ui/layout.tsx';
 import { notFoundPage } from '../../ui/pages.tsx';
+import { NewPassword } from '../../ui/passwords.tsx';
 import { goTo, safeNext, siteOf } from '../../ui/requests.ts';
 import { withToast } from '../../ui/toasts.ts';
 
@@ -113,6 +115,119 @@ accessRoutes.post('/settings/sessions/sign-out', async (c) => {
     await accounts.endSession(who.personId, which);
   }
   return goTo(c, '/settings/sessions');
+});
+
+// ---------- your password ----------
+const typed = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+async function passwordPage(c: Context<AppEnv>, form: FormState, status = 200) {
+  const { accounts, who } = c.var;
+  const { changedAt, needsCurrent } = await accounts.passwordOf(who.personId, who.session);
+  const title = changedAt ? 'Change password' : 'Choose a password';
+  return renderPage(
+    c,
+    {
+      title,
+      bar: 'save',
+      form: { action: '/settings/password', save: changedAt ? 'Change password' : 'Save password' },
+    },
+    <>
+      <Header title={title} back={toSettings} />
+      <main class="kx-page__body">
+        <ErrorSummary form={form} what="your new password" />
+        <Group note="Every other device is signed out when it changes.">
+          <div class="kx-card kx-rows">
+            {needsCurrent && (
+              <TextField
+                form={form}
+                name="current"
+                label="Current password"
+                type="password"
+                autocomplete="current-password"
+              />
+            )}
+            <NewPassword form={form} label="New password" email={who.email} />
+          </div>
+        </Group>
+      </main>
+    </>,
+    status,
+  );
+}
+
+accessRoutes.get('/settings/password', (c) => passwordPage(c, emptyForm()));
+
+accessRoutes.post('/settings/password', async (c) => {
+  const { accounts, who } = c.var;
+  const values = await readForm(c);
+  const refused = await accounts.choosePassword(who.personId, who.session, siteOf(c), {
+    current: typed(values.current),
+    password: typed(values.password),
+  });
+  if (refused) {
+    return passwordPage(c, { values: {}, errors: { [refused.field]: refused.message } }, 422);
+  }
+  return goTo(c, withToast('/settings', 'password-saved'));
+});
+
+/**
+ * Offered on the way in, after an invitation or a code. Someone with no password is asked
+ * once, and can pass on it for good; someone with one may have needed the code because they
+ * have forgotten it.
+ */
+async function newPasswordPage(c: Context<AppEnv>, form: FormState, next: string, status = 200) {
+  const { accounts, who } = c.var;
+  const { changedAt, needsCurrent } = await accounts.passwordOf(who.personId, who.session);
+  if (needsCurrent) return goTo(c, '/settings/password');
+  if (!changedAt) await accounts.passwordOffered(who.personId);
+  const title = changedAt ? 'Choose a new password' : 'Choose a password';
+  return renderPage(
+    c,
+    { title, bar: 'none' },
+    <>
+      <Header title="Dialed" wordmark />
+      <main class="kx-page__body">
+        <BlankLabel
+          caps="You're in"
+          line={title}
+          help={
+            changedAt
+              ? 'If the old one has slipped your mind, pick another. Every other device is signed out.'
+              : 'You can sign in with it next time. Or skip this, and have a code emailed whenever you need one.'
+          }
+          action={
+            <PostForm action="/password/new" class="kx-stack">
+              <input type="hidden" name="next" value={next} />
+              <NewPassword form={form} label="New password" email={who.email} />
+              <button class="kx-btn kx-btn--primary kx-btn--lg kx-btn--block" type="submit">
+                Save password
+              </button>
+              <ButtonLink href={next} variant="ghost">
+                Not now
+              </ButtonLink>
+            </PostForm>
+          }
+        />
+      </main>
+    </>,
+    status,
+  );
+}
+
+accessRoutes.get('/password/new', (c) => newPasswordPage(c, emptyForm(), safeNext(c.req.query('next'))));
+
+accessRoutes.post('/password/new', async (c) => {
+  const { accounts, who } = c.var;
+  const values = await readForm(c);
+  const next = safeNext(typed(values.next));
+  const refused = await accounts.choosePassword(who.personId, who.session, siteOf(c), {
+    current: '',
+    password: typed(values.password),
+  });
+  if (refused) {
+    return newPasswordPage(c, { values: {}, errors: { [refused.field]: refused.message } }, next, 422);
+  }
+  return goTo(c, next);
 });
 
 // ---------- passkeys ----------
@@ -218,11 +333,26 @@ accessRoutes.get('/passkeys/new', (c) => {
   );
 });
 
-/** Offered once on an Android phone, last of all on the way in. */
-accessRoutes.get('/home-screen', (c) => {
+/**
+ * Offered once, last of all on the way in: on an Android phone, and on an iPhone after an
+ * invitation. An iPhone remembers it only once it is passed on (`here`), so that someone who
+ * went to look at the Share button still finds the steps.
+ */
+accessRoutes.get('/home-screen', async (c) => {
   const next = safeNext(c.req.query('next'));
-  if (!canComeAfterSignIn(c)) return c.redirect(next, 303);
-  rememberOffered(c);
+  const phone = phoneForStep(c);
+  const passedOn = c.req.query('here') !== undefined;
+  if (phone && (phone === 'android' || passedOn)) rememberOffered(c);
+  if (!phone || passedOn) return c.redirect(next, 303);
+  if (phone === 'iphone') {
+    const onward = `/home-screen?next=${encodeURIComponent(next)}&here`;
+    const { changedAt } = await c.var.accounts.passwordOf(c.var.who.personId, c.var.who.session);
+    return renderPage(
+      c,
+      { title: HOME_SCREEN_TITLE, bar: 'none', homeScreen: next },
+      <IPhoneStep onward={onward} invited={{ hasPassword: changedAt !== null }} />,
+    );
+  }
   return renderPage(
     c,
     { title: HOME_SCREEN_TITLE, bar: 'none', homeScreen: next },

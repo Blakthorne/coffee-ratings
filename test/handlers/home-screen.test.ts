@@ -37,14 +37,30 @@ describe('the home screen step on an iPhone', () => {
     expect(await see('/sign-in')).toContain('Email a code');
   });
 
-  it('comes before an invitation that still works, and leads back to it', async () => {
+  it('comes after an invitation instead, until it is passed on', async () => {
     const t = await testSignIn({ clock: movableClock() });
     await t.accounts.invite(1, 'friend@example.com', SITE);
     const link = t.invitations[0]?.link ?? '';
     const see = async (path: string) => words(await t.request(path, { headers: on('safari') }));
     expect(await see('/sign-in/invitation?token=made-up')).toContain('This invitation has run out');
-    expect(await see(link)).toContain(BEFORE);
-    expect(await see(`${link}&here`)).toContain("It's for friend@example.com");
+    expect(await see(link)).toContain("It's for friend@example.com");
+    const token = new URL(link).searchParams.get('token') ?? '';
+    const res = await t.post('/sign-in/invitation', { token }, on('safari'));
+    expect(res.headers.get('Location')).toBe('/password/new?next=%2Fhome-screen');
+
+    // The step itself is a page of their diary, now that they are in.
+    const diary = await testApp();
+    const look = (path: string) => diary.request(path, { headers: on('safari') });
+    const step = await words(await look('/home-screen'));
+    expect(step).toContain('Tap Add to Home Screen');
+    expect(step).toContain("You'll sign in once more there, with a code sent to your email.");
+    expect(step).toContain('href="/home-screen?next=%2F&amp;here"');
+    expect(diary.jar.has('dialed_home_screen')).toBe(false);
+    await diary.post('/settings/password', { password: 'two sugars' });
+    expect(await words(await look('/home-screen'))).toContain('with the password you just chose.');
+    const passed = await look('/home-screen?next=%2Fcoffees&here');
+    expect(passed.headers.get('Location')).toBe('/coffees');
+    expect(diary.jar.has('dialed_home_screen')).toBe(true);
   });
 
   it('shows in any browser with a Share button, and nowhere else', async () => {
@@ -57,35 +73,39 @@ describe('the home screen step on an iPhone', () => {
 
   it('is behind someone already signed in', async () => {
     const t = await testSignIn();
-    await t.post('/sign-in', { email: OWNER });
+    await t.post('/sign-in/email', { email: OWNER });
     await t.post('/sign-in/code', { code: t.sent[0]?.code ?? '' });
     const res = await t.request('/sign-in?next=/places', { headers: on('safari') });
     expect(res.headers.get('Location')).toBe('/places');
   });
 });
 
+/** Where a code leads: a password and a passkey are offered, in that order, before `next`. */
+const offers = (next: string) => {
+  const passkey = next === '/' ? '/passkeys/new' : `/passkeys/new?next=${encodeURIComponent(next)}`;
+  return `/password/new?next=${encodeURIComponent(passkey)}`;
+};
+
 describe('the home screen step on Android', () => {
   async function codeOn(phone: keyof typeof PHONES, next: string, jar: Record<string, string> = {}) {
     const t = await testSignIn();
     for (const [name, value] of Object.entries(jar)) t.jar.set(name, value);
-    await t.post('/sign-in', { email: OWNER, next }, on(phone));
+    await t.post('/sign-in/email', { email: OWNER, next }, on(phone));
     const res = await t.post('/sign-in/code', { code: t.sent[0]?.code ?? '', next }, on(phone));
     return res.headers.get('Location');
   }
 
-  it('comes after the passkey, on the way to the page asked for', async () => {
-    expect(await codeOn('chrome', '/coffees')).toBe(
-      `/passkeys/new?next=${encodeURIComponent('/home-screen?next=%2Fcoffees')}`,
-    );
-    expect(await codeOn('chrome', '/')).toBe('/passkeys/new?next=%2Fhome-screen');
-    expect(await codeOn('chrome', '/home-screen')).toBe('/passkeys/new?next=%2Fhome-screen');
+  it('comes after the password and the passkey, on the way to the page asked for', async () => {
+    expect(await codeOn('chrome', '/coffees')).toBe(offers('/home-screen?next=%2Fcoffees'));
+    expect(await codeOn('chrome', '/')).toBe(offers('/home-screen'));
+    expect(await codeOn('chrome', '/home-screen')).toBe(offers('/home-screen'));
   });
 
   it('is left out where Chrome could not do it, or once it has been offered', async () => {
     for (const phone of ['samsung', 'edgeOnAndroid', 'insideAnotherAndroidApp', 'safari', 'mac'] as const) {
-      expect(await codeOn(phone, '/'), phone).toBe('/passkeys/new');
+      expect(await codeOn(phone, '/'), phone).toBe(offers('/'));
     }
-    expect(await codeOn('chrome', '/', { dialed_home_screen: '1' })).toBe('/passkeys/new');
+    expect(await codeOn('chrome', '/', { dialed_home_screen: '1' })).toBe(offers('/'));
   });
 
   it('comes after an invitation too', async () => {
@@ -95,7 +115,7 @@ describe('the home screen step on Android', () => {
     expect(await words(await t.request(link, { headers: on('chrome') }))).toContain('Come in');
     const token = new URL(link).searchParams.get('token') ?? '';
     const res = await t.post('/sign-in/invitation', { token }, on('chrome'));
-    expect(res.headers.get('Location')).toBe('/passkeys/new?next=%2Fhome-screen');
+    expect(res.headers.get('Location')).toBe('/password/new?next=%2Fhome-screen');
   });
 
   it('leads on to the page asked for, never off the site, and is remembered', async () => {

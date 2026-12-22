@@ -15,13 +15,13 @@ cp .dev.vars.example .dev.vars   # put your address in OWNER_EMAIL
 pnpm dev                         # http://localhost:5173
 ```
 
-Sign in with that address. In development the code is printed in the terminal instead of being emailed. The data lives in `.wrangler/` (git-ignored); delete the folder to start over.
+Type that address and press **Email a code instead**. In development the code is printed in the terminal instead of being emailed. You can then choose a password. The data lives in `.wrangler/` (git-ignored); delete the folder to start over.
 
 ## How a request travels
 
 1. **Static files** (`/assets`, `/icons`, the manifest) are served by Cloudflare itself. `build/assets.ts` gathers them, straight from `design/` and `public/`.
 2. **The Worker** (`src/worker.ts`) gets everything else. It asks who is signed in and passes the request on.
-3. **Accounts** (`src/accounts/`) is one Durable Object: the people, their codes, passkeys and sessions, and the sign-in pages.
+3. **Accounts** (`src/accounts/`) is one Durable Object: the people, their passwords, codes, passkeys and sessions, and the sign-in pages.
 4. **A diary** (`src/diary.ts`) is one Durable Object per person, named by their number, with a SQLite database of its own. It runs the whole app (`src/app.ts`) for that person.
 
 Photos are in an R2 bucket, in a folder per person. Backups are in another ([backup-restore.md](runbooks/backup-restore.md)).
@@ -64,7 +64,7 @@ public/               app.js, passkeys.js, home-screen.js, app.css, the manifest
 scripts/              check, guards, codegen, icons, the browser tests, deploy
 src/
   worker.ts diary.ts app.ts
-  accounts/           people, codes, passkeys, sessions, the sign-in pages
+  accounts/           people, passwords, codes, passkeys, sessions, the sign-in pages
   backup/             the one file format for export, backup and restore
   db/                 Kysely on a Durable Object, migrations, generated types
   domain/             pure rules: grind notation, units, rating, brew families, labels

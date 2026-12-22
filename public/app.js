@@ -66,6 +66,9 @@
   // ---------- first pass over a page ----------
   const init = (root) => {
     applyShowIf(root);
+    root.querySelectorAll('[data-show-password][hidden]').forEach((el) => {
+      el.hidden = false;
+    });
     // The device's time zone, so the first sign-in can set it.
     root.querySelectorAll('[data-local-tz]').forEach((input) => {
       try {
@@ -90,6 +93,28 @@
   document.addEventListener('change', (e) => {
     if (e.target.name) applyShowIf(document);
   });
+
+  // ---------- showing a password ----------
+  // The switch names the field it shows. The field is a password again by the time it is
+  // sent, so a password manager knows it for one and offers to keep it.
+  const showPassword = (el, shown) => {
+    const field = document.getElementById(el.dataset.showPassword);
+    if (field) field.type = shown ? 'text' : 'password';
+  };
+  document.addEventListener('change', (e) => {
+    const el = e.target.closest?.('[data-show-password]');
+    if (el) showPassword(el, e.target.checked);
+  });
+  document.addEventListener(
+    'submit',
+    (e) => {
+      e.target.querySelectorAll('[data-show-password]').forEach((el) => {
+        showPassword(el, false);
+        el.querySelector('input').checked = false;
+      });
+    },
+    true,
+  );
 
   // ---------- a switch that takes effect at once ----------
   // <form data-at-once> is sent as soon as something in it changes. If it does not get

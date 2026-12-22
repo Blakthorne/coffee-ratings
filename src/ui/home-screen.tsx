@@ -2,6 +2,8 @@
 // home screen"). Each phone gets it where it saves the most signing in:
 //   - An iPhone keeps the home screen app's sign-in apart from the browser's, so the step
 //     comes before signing in. No page can ask an iPhone to install anything: it is steps.
+//     An invitation is the exception. It comes first, so that whoever chooses a password has
+//     it to sign in with there.
 //   - Chrome on Android shares one sign-in between the two, so the step comes after. There a
 //     button opens Chrome's own question, once Chrome is ready to ask it.
 // It is offered once on each phone. public/home-screen.js does what only a browser can.
@@ -40,14 +42,21 @@ export function comesBeforeSignIn(c: Context): boolean {
   return isIPhoneBrowser(agent(c)) && !wasOffered(c);
 }
 
-/** True where the step after signing in can be shown at all. */
-export const canComeAfterSignIn = (c: Context): boolean => isAndroidChrome(agent(c));
+/** Which phone's step can be shown to someone signed in, if either can. */
+export function phoneForStep(c: Context): 'iphone' | 'android' | null {
+  if (isAndroidChrome(agent(c))) return 'android';
+  return isIPhoneBrowser(agent(c)) ? 'iphone' : null;
+}
 
 /** Where to go after signing in: by way of the step, on an Android phone not yet offered it. */
 export function byWayOfHomeScreen(c: Context, next: string): string {
-  if (!canComeAfterSignIn(c) || wasOffered(c) || next.startsWith('/home-screen')) return next;
+  if (phoneForStep(c) !== 'android' || wasOffered(c) || next.startsWith('/home-screen')) return next;
   return next === '/' ? '/home-screen' : `/home-screen?next=${encodeURIComponent(next)}`;
 }
+
+/** Where an invitation leads once it is taken up: the step, on a phone not yet offered it. */
+export const afterInvitation = (c: Context): string =>
+  phoneForStep(c) && !wasOffered(c) ? '/home-screen' : '/';
 
 export const HOME_SCREEN_TITLE = 'Put Dialed on your home screen';
 
@@ -59,16 +68,23 @@ function Steps(props: { note?: string; children?: Child }) {
   );
 }
 
-/** Before signing in, on an iPhone. `onward` is the page they came for. */
-export function IPhoneStep(props: { onward: string }) {
+/**
+ * On an iPhone: before signing in, or once an invitation is taken up (`invited`). `onward`
+ * is the page they came for.
+ */
+export function IPhoneStep(props: { onward: string; invited?: { hasPassword: boolean } }) {
   return (
     <>
       <Header title="Dialed" wordmark />
       <main class="kx-page__body">
         <BlankLabel
-          caps="Before you sign in"
+          caps={props.invited ? 'One last thing' : 'Before you sign in'}
           line={HOME_SCREEN_TITLE}
-          help="It opens like an app, and you'll only sign in once."
+          help={
+            props.invited
+              ? `It opens like an app. You'll sign in once more there, with ${props.invited.hasPassword ? 'the password you just chose' : 'a code sent to your email'}.`
+              : "It opens like an app, and you'll only sign in once."
+          }
         />
         <Steps note="Then open Dialed from there and sign in.">
           <Row
@@ -88,7 +104,13 @@ export function IPhoneStep(props: { onward: string }) {
           />
           <Row title="Tap Add" sub="Keep Open as Web App switched on" />
         </Steps>
-        <ButtonLink href={props.onward}>Sign in here instead</ButtonLink>
+        {props.invited ? (
+          <ButtonLink href={props.onward} variant="ghost">
+            Not now
+          </ButtonLink>
+        ) : (
+          <ButtonLink href={props.onward}>Sign in here instead</ButtonLink>
+        )}
       </main>
     </>
   );

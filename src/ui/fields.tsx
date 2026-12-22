@@ -74,7 +74,8 @@ function Label(props: {
 
 export function TextField(
   props: Common & {
-    type?: 'text' | 'url' | 'date' | 'time' | 'email' | 'search';
+    /** What was typed as a password is never sent back to the page. */
+    type?: 'text' | 'url' | 'date' | 'time' | 'email' | 'search' | 'password';
     inputmode?: 'text' | 'decimal' | 'numeric' | 'url' | 'email';
     placeholder?: string;
     words?: boolean;
@@ -101,7 +102,7 @@ export function TextField(
         id={fid(props.name)}
         name={props.name}
         type={props.type ?? 'text'}
-        value={one(props.form.values, props.name)}
+        value={props.type === 'password' ? undefined : one(props.form.values, props.name)}
         inputmode={props.inputmode}
         placeholder={props.placeholder}
         autocomplete={props.autocomplete ?? 'off'}
@@ -265,6 +266,25 @@ export function Switch(props: { form: FormState; name: string; label: string; sm
         name={props.name}
         value="1"
         checked={v === '1' || v === 'on'}
+      />
+      <span class="kx-switch__track" aria-hidden="true" />
+    </label>
+  );
+}
+
+/**
+ * The switch that shows what is typed in a password field. It takes effect at once and is
+ * never sent. Hidden until public/app.js finds it, since without scripts it could do nothing.
+ */
+export function ShowPassword(props: { field: string }) {
+  return (
+    <label class="kx-switch" data-show-password={fid(props.field)} hidden>
+      <span class="kx-switch__label">Show password</span>
+      <input
+        type="checkbox"
+        // biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox reports its own checked state
+        role="switch"
+        switch
       />
       <span class="kx-switch__track" aria-hidden="true" />
     </label>

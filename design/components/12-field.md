@@ -47,6 +47,7 @@ A group of tiles or chips is labelled by a `span` with the same class, joined to
 ## Behavior
 - Inputs are wells: `surface.sunken` with a `border.control` edge, the same on page and card.
 - The edge brightens on hover. An error doubles the edge inward, so nothing shifts.
+- A password is hidden as it is typed. A form that comes back never brings it along.
 - A textarea grows with what is written, where the browser supports it.
 - A row is at least `size.row-min` tall. Its hint and error take a full row below, so a message never moves the control.
 - Each input asks for the right phone keyboard with `inputmode`, and turns off autocorrect for names.

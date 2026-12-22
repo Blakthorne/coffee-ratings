@@ -36,7 +36,10 @@ export const DIARY_TABLES = [
   'photos',
 ] as const;
 
-/** The accounts worth keeping: not sessions, codes or challenges, which a restore resets. */
+/**
+ * The accounts worth keeping: not sessions, codes or challenges, which a restore resets, and
+ * not passwords, so that no copy of a backup is ever something to guess at.
+ */
 export const ACCOUNT_TABLES = ['people', 'passkeys'] as const;
 
 const UNITS = {

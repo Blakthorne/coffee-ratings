@@ -33,7 +33,7 @@ Every form is one column of grouped rows that ends in the Save bar.
 | At a café | Place, Drink, Milk, Iced, Coffee if known, Price |
 
 - **Weights and times** is one switch, under Gear. Off, the rows that take a scale, a timer or a thermometer are left out: Dose, Water, Yield, Time and Temperature, whatever a family calls them. A French press is then a brewer and how it was. A cup or recipe that already has a number keeps its rows, so nothing saved is lost or stuck.
-- It is off for someone new, who is asked once, with their first brewer.
+- It is off for someone new, who is asked once, with their first brewer. It stands under the brewer in a Measuring group, as it does under Gear, because it goes for every cup and not for that brewer.
 - **Kinds of brewer come with examples** where the name alone may not say enough: Pour-over (V60, Chemex), Immersion (French press, AeroPress), Capsule (Nespresso, Keurig). The examples are only in the list you choose from; everywhere else the kind goes by its name.
 
 Every cup then has the same three groups: **How was it** (Rating, The bag, Extraction, Strength, Flavors), **Notes** (Notes, Next time) and **Photos**.

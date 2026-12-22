@@ -38,6 +38,8 @@ A row: the label on the left and the track on the right. The whole row is the ta
 - An optional second line under the label explains what on means.
 - **On a page with no Save bar** (Weights and times, under Gear) it takes effect as it is flipped, and nothing else says so. If Dialed can't be reached, it goes back to where it was and a Banner says that.
 
+- **Show password** also takes effect as it is flipped, under a field where a password is chosen. It only changes what is on the screen and is never sent, so a form with a Save bar may have it.
+
 ## Accessibility
 - A native checkbox with `role="switch"`, so it is announced as on or off.
 - It also carries the `switch` attribute. Safari then treats it as a real switch and gives it the phone's own tick when it is flipped. Other browsers ignore the attribute.

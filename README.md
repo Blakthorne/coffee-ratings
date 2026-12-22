@@ -6,7 +6,7 @@
 - Every cup rated 1 to 10 in half points; each coffee keeps its best, its average and a verdict.
 - Remembers how each bag was dialed in, per brewer and per grinder, and fills in the next cup from the last.
 - Cafés, named recipes, photos, and a taste profile built from the cups.
-- By invitation: a code by email, or a passkey. Each person's coffee lives in a database only they can reach.
+- By invitation: an email address and a password, a passkey, or a code by email. Each person's coffee lives in a database only they can reach.
 
 The design spec lives in [`design/`](design/) and is the source of truth for every screen. Start with [`docs/development.md`](docs/development.md) to run it, and [`docs/domain.md`](docs/domain.md) for the words.
 

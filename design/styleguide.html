@@ -1332,7 +1332,7 @@ img, table, pre { max-width: 100%; }
 <header class="sg-top">
   <span class="sg-mark">D</span>
   <span class="sg-title"><b>Dialed</b><small>Design specification &amp; style guide</small></span>
-  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>0430a137c693</code></span>
+  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>a953133f80a2</code></span>
 
   <details class="sg-menu"><summary>Contents</summary><nav class="sg-menu-list" aria-label="Contents">
     <a class="top" href="#sg-principles">Principles</a>
@@ -2333,6 +2333,7 @@ img, table, pre { max-width: 100%; }
 <ul>
 <li>Inputs are wells: <code>surface.sunken</code> with a <code>border.control</code> edge, the same on page and card.</li>
 <li>The edge brightens on hover. An error doubles the edge inward, so nothing shifts.</li>
+<li>A password is hidden as it is typed. A form that comes back never brings it along.</li>
 <li>A textarea grows with what is written, where the browser supports it.</li>
 <li>A row is at least <code>size.row-min</code> tall. Its hint and error take a full row below, so a message never moves the control.</li>
 <li>Each input asks for the right phone keyboard with <code>inputmode</code>, and turns off autocorrect for names.</li>
@@ -2905,6 +2906,9 @@ img, table, pre { max-width: 100%; }
 <li>Flipping it gives a tick under the thumb where the phone allows one. See Motion, "A tick under the thumb".</li>
 <li>An optional second line under the label explains what on means.</li>
 <li><strong>On a page with no Save bar</strong> (Weights and times, under Gear) it takes effect as it is flipped, and nothing else says so. If Dialed can't be reached, it goes back to where it was and a Banner says that.</li>
+</ul>
+<ul>
+<li><strong>Show password</strong> also takes effect as it is flipped, under a field where a password is chosen. It only changes what is on the screen and is never sent, so a form with a Save bar may have it.</li>
 </ul>
 <h2>Accessibility</h2>
 <ul>
@@ -4358,7 +4362,7 @@ img, table, pre { max-width: 100%; }
 </tbody></table>
 <ul>
 <li><strong>Weights and times</strong> is one switch, under Gear. Off, the rows that take a scale, a timer or a thermometer are left out: Dose, Water, Yield, Time and Temperature, whatever a family calls them. A French press is then a brewer and how it was. A cup or recipe that already has a number keeps its rows, so nothing saved is lost or stuck.</li>
-<li>It is off for someone new, who is asked once, with their first brewer.</li>
+<li>It is off for someone new, who is asked once, with their first brewer. It stands under the brewer in a Measuring group, as it does under Gear, because it goes for every cup and not for that brewer.</li>
 <li><strong>Kinds of brewer come with examples</strong> where the name alone may not say enough: Pour-over (V60, Chemex), Immersion (French press, AeroPress), Capsule (Nespresso, Keurig). The examples are only in the list you choose from; everywhere else the kind goes by its name.</li>
 </ul>
 <p>Every cup then has the same three groups: <strong>How was it</strong> (Rating, The bag, Extraction, Strength, Flavors), <strong>Notes</strong> (Notes, Next time) and <strong>Photos</strong>.</p>
@@ -4889,7 +4893,7 @@ img, table, pre { max-width: 100%; }
     <a class="kx-tabbar__tab" href="#p-states"><span class="kx-icon kx-icon--lg kx-icon--insights" aria-hidden="true"></span>Insights</a>
   </nav>
 </div></div>
-<p><strong>A first cup at home</strong> goes straight through: the brewer, then the coffee, then the cup, each form's button naming the next ("Save and add your coffee", "Save and log a cup"). The brewer's form opens with a note, "First, what do you make your coffee with? You only need to say this once.", and asks for a name, a kind and Weights and times, nothing else. The X leads Home.</p>
+<p><strong>A first cup at home</strong> goes straight through: the brewer, then the coffee, then the cup, each form's button naming the next ("Save and add your coffee", "Save and log a cup"). The brewer's form opens with a note, "First, what do you make your coffee with? You only need to say this once.", and asks for a name and a kind, then Weights and times in a Measuring group of its own, nothing else. The X leads Home.</p>
 <h3>Loading</h3>
 <ul>
 <li>A page arrives whole. There are no skeletons and no spinner standing in for content.</li>
@@ -4937,16 +4941,69 @@ img, table, pre { max-width: 100%; }
 <p>A Toast says what happened and leaves: "Saved. Enjoy the cup!" Nothing important is only in a toast; the saved cup is also at the top of Recent cups.</p>
 <h3>Signing in</h3>
 <ul>
-<li><strong>One thing at a time.</strong> An email address, then the six digits sent to it. Use a passkey sits under Email a code, and only where the device has passkeys.</li>
-<li><strong>Never says who is on the list.</strong> Someone who is not sees the same words: "If you@example.com is on the list, six digits are on their way."</li>
-<li><strong>The passkey offer</strong> and <strong>the invitation</strong> are the blank label with one main button, as on an empty screen: Skip the code next time, then Add a passkey or Not now; A coffee log of your own, then Come in.</li>
+<li><strong>An email address and a password</strong>, and one main button, Sign in. Under it, the two ways in that need no password: Use a passkey, only where the device has passkeys, and Email a code instead, which carries over the address already typed. A code is also the way back in for someone who has forgotten their password.</li>
+<li><strong>Never says who is on the list.</strong> Someone who is not sees the same words: "That email and password don't go together", "If you@example.com is on the list, six digits are on their way."</li>
+<li><strong>A password that has to wait</strong> says for how long, and that a code works now.</li>
+<li><strong>Nobody has to have a password.</strong> It is offered on the way in, after an invitation or a code, always with Not now. Someone who passes on it is not asked again, and signs in with codes for as long as they like. Someone who has one is offered a new one after a code, in case that is why they needed it.</li>
+<li><strong>Choosing a password</strong> is one field, never two, with what it needs as its hint and a Show password switch under it. It is the same on the way in and in Settings. A password that will not do says why in a sentence, and the field comes back empty.</li>
+<li><strong>The invitation</strong>, <strong>the password offer</strong> and <strong>the passkey offer</strong> are the blank label with what they offer under it: A coffee log of your own, then Come in; Choose a password, then Save password or Not now; Skip the code next time, then Add a passkey or Not now. After a code the password comes first, then the passkey.</li>
 <li><strong>Who can sign in</strong> is a list in Settings, for the owner alone. Each person's row leads to a page to send a new invitation or remove them. Removing asks first, in a Sheet, and says that their coffees are kept.</li>
 </ul>
+<div class="example"><div class="kx-demo kx-demo--screen kx-demo--short">
+  <p class="kx-demo__note">Signing in, after a miss</p>
+  <div class="kx-page">
+    <header class="kx-header"><p class="kx-header__title kx-header__title--wordmark">Dialed</p></header>
+    <div class="kx-page__body">
+      <div class="kx-stack">
+        <div class="kx-field">
+          <label class="kx-field__label" for="pt-in-email">Email</label>
+          <input class="kx-input" id="pt-in-email" type="email" inputmode="email" value="you@example.com" autocomplete="off">
+        </div>
+        <div class="kx-field">
+          <label class="kx-field__label" for="pt-in-password">Password</label>
+          <input class="kx-input" id="pt-in-password" type="password" autocomplete="off" aria-invalid="true" aria-describedby="pt-in-password-err">
+          <span class="kx-field__error" id="pt-in-password-err"><span class="kx-icon kx-icon--sm kx-icon--warning" aria-hidden="true"></span>That email and password don't go together. Give it another try, or have a code emailed.</span>
+        </div>
+        <button class="kx-btn kx-btn--primary kx-btn--lg kx-btn--block" type="button">Sign in</button>
+        <button class="kx-btn kx-btn--secondary kx-btn--lg kx-btn--block" type="button">Use a passkey</button>
+        <button class="kx-btn kx-btn--ghost kx-btn--block" type="button">Email a code instead</button>
+      </div>
+    </div>
+  </div>
+</div></div>
+<div class="example"><div class="kx-demo kx-demo--screen kx-demo--short">
+  <p class="kx-demo__note">The password offer</p>
+  <div class="kx-page">
+    <header class="kx-header"><p class="kx-header__title kx-header__title--wordmark">Dialed</p></header>
+    <div class="kx-page__body">
+      <div class="kx-empty">
+        <div class="kx-label kx-label--blank">
+          <div class="kx-label__frame">
+            <p class="kx-label__roaster">You're in</p>
+            <span class="kx-label__rule" aria-hidden="true"><i></i></span>
+            <p class="kx-label__name">Choose a password</p>
+            <p class="kx-label__notes">You can sign in with it next time. Or skip this, and have a code emailed whenever you need one.</p>
+          </div>
+        </div>
+        <div class="kx-stack">
+          <div class="kx-field">
+            <label class="kx-field__label" for="pt-new-password">New password</label>
+            <input class="kx-input" id="pt-new-password" type="password" autocomplete="off" aria-describedby="pt-new-password-hint">
+            <span class="kx-field__hint" id="pt-new-password-hint">At least 8 characters. A short sentence works well.</span>
+          </div>
+          <label class="kx-switch"><span class="kx-switch__label">Show password</span><input type="checkbox" role="switch" switch><span class="kx-switch__track" aria-hidden="true"></span></label>
+          <button class="kx-btn kx-btn--primary kx-btn--lg kx-btn--block" type="button">Save password</button>
+          <a class="kx-btn kx-btn--ghost kx-btn--block" href="#p-states">Not now</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></div>
 <h3>On the home screen</h3>
 <p>Dialed is at its best opened from the home screen, so a friend's phone is offered that on the way in: once, and only in the phone's browser. Each phone gets it where it saves the most signing in.</p>
 <table><thead><tr><th>Phone</th><th>When</th><th>What it shows</th></tr></thead><tbody>
-<tr><td>iPhone</td><td>Before signing in, because the home screen app keeps a sign-in of its own</td><td>The steps. No page can ask an iPhone to install anything</td></tr>
-<tr><td>Android, in Chrome</td><td>After signing in and the passkey, because the two share one sign-in</td><td>Install Dialed, which opens Chrome's own question. If Chrome isn't ready to ask, the steps</td></tr>
+<tr><td>iPhone</td><td>Before signing in, because the home screen app keeps a sign-in of its own. After an invitation, so that whoever chooses a password has it to sign in with there</td><td>The steps. No page can ask an iPhone to install anything</td></tr>
+<tr><td>Android, in Chrome</td><td>Last, once signed in, because the two share one sign-in</td><td>Install Dialed, which opens Chrome's own question. If Chrome isn't ready to ask, the steps</td></tr>
 </tbody></table>
 <ul>
 <li>Passing on it is remembered on that phone.</li>
@@ -5031,7 +5088,7 @@ img, table, pre { max-width: 100%; }
 <tr><td><code>audit.mjs</code></td><td>No raw colors, no primitive tokens, and every control declares its cursor</td></tr>
 </tbody></table>
 <h2 id="gov-versioning">Versioning</h2>
-<p>The spec has one version number, kept here. <strong>Current: 1.6.0</strong></p>
+<p>The spec has one version number, kept here. <strong>Current: 1.8.0</strong></p>
 <ul>
 <li><strong>Major</strong>: a principle, the palette or a typeface changes, or a component is removed.</li>
 <li><strong>Minor</strong>: a component, a token or a pattern is added.</li>
@@ -5039,6 +5096,8 @@ img, table, pre { max-width: 100%; }
 </ul>
 <h2 id="gov-changelog">Changelog</h2>
 <ul>
+<li>2026-12-22 — 1.8.0 — Approved by David from rendered options: on a first brewer, Weights and times moves out of the brewer's card into a Measuring group of its own, with a note that it goes for every cup (States, "First run"; Forms). Its second line, there and under Gear, says what turning it on does.</li>
+<li>2026-12-22 — 1.7.0 — Approved by David from rendered screens: an email address and a password lead the way in, with a passkey and a code beside them (States, "Signing in"). A password is offered after an invitation or a code, once, and never asked for; it is changed in Settings. On an iPhone the home screen step follows an invitation. A Switch may show a password. Built from existing components; none was added.</li>
 <li>2026-12-21 — 1.6.0 — Approved by David from rendered options, so friends with little gear can start with a cup. Home on day one is a blank label and Log a cup, in place of the three first steps (States, "First run"); Log offers home or a café until there has been a bag. Drip machine is a brew family, and the kinds of brewer come with examples. Weights and times is a switch under Gear that leaves the measured rows off the cup form; a Switch on a page with no Save bar takes effect as it is flipped. A Cup history without numbers leaves out its empty columns.</li>
 <li>2026-12-21 — 1.5.0 — Approved by David from rendered options: putting Dialed on the home screen, a step on the way in (States, "On the home screen"). A blank label may stand above the steps it introduces, and a screen with no tab bar may have a primary button under it. New icons: share and home-add.</li>
 <li>2026-12-21 — 1.4.0 — Approved by David from rendered screens, for Dialed with a few people in it. Signing in is a pattern now (States): an emailed code or a passkey in place of the password, the passkey offer, the invitation, and Who can sign in. Built from existing components; none was added or changed.</li>

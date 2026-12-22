@@ -28,7 +28,7 @@ pnpm exec cf r2 objects put restore/1.json --bucket-name dialed-diaries --file d
 
 A file that cannot be read back changes nothing: it stays in `restore/`, and the log says why.
 
-`restore/accounts.json` does the same for the list of people and their passkeys. Everyone then signs in again.
+`restore/accounts.json` does the same for the list of people and their passkeys. Passwords are in no backup, so everyone then signs in with a code or a passkey, and chooses a password again.
 
 ## If everything is gone
 

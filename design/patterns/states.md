@@ -53,7 +53,7 @@ Until the first cup, Home shows a blank label and one button. The button opens t
 </div>
 ```
 
-**A first cup at home** goes straight through: the brewer, then the coffee, then the cup, each form's button naming the next ("Save and add your coffee", "Save and log a cup"). The brewer's form opens with a note, "First, what do you make your coffee with? You only need to say this once.", and asks for a name, a kind and Weights and times, nothing else. The X leads Home.
+**A first cup at home** goes straight through: the brewer, then the coffee, then the cup, each form's button naming the next ("Save and add your coffee", "Save and log a cup"). The brewer's form opens with a note, "First, what do you make your coffee with? You only need to say this once.", and asks for a name and a kind, then Weights and times in a Measuring group of its own, nothing else. The X leads Home.
 
 ### Loading
 - A page arrives whole. There are no skeletons and no spinner standing in for content.
@@ -106,18 +106,77 @@ Until the first cup, Home shows a blank label and one button. The button opens t
 A Toast says what happened and leaves: "Saved. Enjoy the cup!" Nothing important is only in a toast; the saved cup is also at the top of Recent cups.
 
 ### Signing in
-- **One thing at a time.** An email address, then the six digits sent to it. Use a passkey sits under Email a code, and only where the device has passkeys.
-- **Never says who is on the list.** Someone who is not sees the same words: "If you@example.com is on the list, six digits are on their way."
-- **The passkey offer** and **the invitation** are the blank label with one main button, as on an empty screen: Skip the code next time, then Add a passkey or Not now; A coffee log of your own, then Come in.
+- **An email address and a password**, and one main button, Sign in. Under it, the two ways in that need no password: Use a passkey, only where the device has passkeys, and Email a code instead, which carries over the address already typed. A code is also the way back in for someone who has forgotten their password.
+- **Never says who is on the list.** Someone who is not sees the same words: "That email and password don't go together", "If you@example.com is on the list, six digits are on their way."
+- **A password that has to wait** says for how long, and that a code works now.
+- **Nobody has to have a password.** It is offered on the way in, after an invitation or a code, always with Not now. Someone who passes on it is not asked again, and signs in with codes for as long as they like. Someone who has one is offered a new one after a code, in case that is why they needed it.
+- **Choosing a password** is one field, never two, with what it needs as its hint and a Show password switch under it. It is the same on the way in and in Settings. A password that will not do says why in a sentence, and the field comes back empty.
+- **The invitation**, **the password offer** and **the passkey offer** are the blank label with what they offer under it: A coffee log of your own, then Come in; Choose a password, then Save password or Not now; Skip the code next time, then Add a passkey or Not now. After a code the password comes first, then the passkey.
 - **Who can sign in** is a list in Settings, for the owner alone. Each person's row leads to a page to send a new invitation or remove them. Removing asks first, in a Sheet, and says that their coffees are kept.
+
+```html render
+<div class="kx-demo kx-demo--screen kx-demo--short">
+  <p class="kx-demo__note">Signing in, after a miss</p>
+  <div class="kx-page">
+    <header class="kx-header"><p class="kx-header__title kx-header__title--wordmark">Dialed</p></header>
+    <div class="kx-page__body">
+      <div class="kx-stack">
+        <div class="kx-field">
+          <label class="kx-field__label" for="pt-in-email">Email</label>
+          <input class="kx-input" id="pt-in-email" type="email" inputmode="email" value="you@example.com" autocomplete="off">
+        </div>
+        <div class="kx-field">
+          <label class="kx-field__label" for="pt-in-password">Password</label>
+          <input class="kx-input" id="pt-in-password" type="password" autocomplete="off" aria-invalid="true" aria-describedby="pt-in-password-err">
+          <span class="kx-field__error" id="pt-in-password-err"><span class="kx-icon kx-icon--sm kx-icon--warning" aria-hidden="true"></span>That email and password don't go together. Give it another try, or have a code emailed.</span>
+        </div>
+        <button class="kx-btn kx-btn--primary kx-btn--lg kx-btn--block" type="button">Sign in</button>
+        <button class="kx-btn kx-btn--secondary kx-btn--lg kx-btn--block" type="button">Use a passkey</button>
+        <button class="kx-btn kx-btn--ghost kx-btn--block" type="button">Email a code instead</button>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+```html render
+<div class="kx-demo kx-demo--screen kx-demo--short">
+  <p class="kx-demo__note">The password offer</p>
+  <div class="kx-page">
+    <header class="kx-header"><p class="kx-header__title kx-header__title--wordmark">Dialed</p></header>
+    <div class="kx-page__body">
+      <div class="kx-empty">
+        <div class="kx-label kx-label--blank">
+          <div class="kx-label__frame">
+            <p class="kx-label__roaster">You're in</p>
+            <span class="kx-label__rule" aria-hidden="true"><i></i></span>
+            <p class="kx-label__name">Choose a password</p>
+            <p class="kx-label__notes">You can sign in with it next time. Or skip this, and have a code emailed whenever you need one.</p>
+          </div>
+        </div>
+        <div class="kx-stack">
+          <div class="kx-field">
+            <label class="kx-field__label" for="pt-new-password">New password</label>
+            <input class="kx-input" id="pt-new-password" type="password" autocomplete="off" aria-describedby="pt-new-password-hint">
+            <span class="kx-field__hint" id="pt-new-password-hint">At least 8 characters. A short sentence works well.</span>
+          </div>
+          <label class="kx-switch"><span class="kx-switch__label">Show password</span><input type="checkbox" role="switch" switch><span class="kx-switch__track" aria-hidden="true"></span></label>
+          <button class="kx-btn kx-btn--primary kx-btn--lg kx-btn--block" type="button">Save password</button>
+          <a class="kx-btn kx-btn--ghost kx-btn--block" href="#p-states">Not now</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+```
 
 ### On the home screen
 Dialed is at its best opened from the home screen, so a friend's phone is offered that on the way in: once, and only in the phone's browser. Each phone gets it where it saves the most signing in.
 
 | Phone | When | What it shows |
 |---|---|---|
-| iPhone | Before signing in, because the home screen app keeps a sign-in of its own | The steps. No page can ask an iPhone to install anything |
-| Android, in Chrome | After signing in and the passkey, because the two share one sign-in | Install Dialed, which opens Chrome's own question. If Chrome isn't ready to ask, the steps |
+| iPhone | Before signing in, because the home screen app keeps a sign-in of its own. After an invitation, so that whoever chooses a password has it to sign in with there | The steps. No page can ask an iPhone to install anything |
+| Android, in Chrome | Last, once signed in, because the two share one sign-in | Install Dialed, which opens Chrome's own question. If Chrome isn't ready to ask, the steps |
 
 - Passing on it is remembered on that phone.
 - It never shows on a computer, or in Dialed opened from the home screen.

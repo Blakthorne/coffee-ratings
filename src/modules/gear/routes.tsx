@@ -31,14 +31,17 @@ export const gearRoutes = new Hono<AppEnv>();
 
 const FAMILY_OPTIONS = FAMILIES.map((f) => ({ value: f, label: FAMILY_CHOICES[f] }));
 
-/** The one switch for whether the cup form asks for numbers: here, and on a first brewer. */
+/**
+ * The one switch for whether the cup form asks for numbers: here, and on a first brewer. It
+ * is about every cup, so it is always in a Measuring group, never among a brewer's own rows.
+ */
 function WeightsSwitch(props: { form: FormState }) {
   return (
     <Switch
       form={props.form}
       name="weights_and_times"
       label="Weights and times"
-      small="Grams, time and temperature"
+      small="Cups ask for grams, time and temperature"
     />
   );
 }
@@ -190,7 +193,7 @@ async function brewerPage(
         {first && onward && (
           <Banner>First, what do you make your coffee with? You only need to say this once.</Banner>
         )}
-        <Group note={first ? 'You can change this any time under Gear.' : undefined}>
+        <Group>
           <div class="kx-card kx-rows">
             <TextField form={form} name="name" label="Name" words placeholder="V60 02" maxlength={80} />
             <SelectField
@@ -214,13 +217,22 @@ async function brewerPage(
                 small="Put-away gear is left out of the cup form"
               />
             )}
-            {/* Asked once, with the first brewer. The hidden field says it was asked, since a
-                switch that is off sends nothing. */}
-            {first && <WeightsSwitch form={form} />}
-            {first && <input type="hidden" name="asked_weights" value="1" />}
           </div>
         </Group>
         {!onward && <TextArea form={form} name="notes" label="Notes" rows={2} />}
+        {/* Asked once, with the first brewer. The hidden field says it was asked, since a
+            switch that is off sends nothing. */}
+        {first && (
+          <Group
+            title="Measuring"
+            note="This goes for every cup, whatever you make it with. You can change it any time under Gear."
+          >
+            <div class="kx-card kx-rows">
+              <WeightsSwitch form={form} />
+            </div>
+            <input type="hidden" name="asked_weights" value="1" />
+          </Group>
+        )}
       </main>
     </>,
     status,
