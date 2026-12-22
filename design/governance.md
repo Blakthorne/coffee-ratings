@@ -30,13 +30,14 @@ sh design/check.sh
 | `audit.mjs` | No raw colors, no primitive tokens, and every control declares its cursor |
 
 ## Versioning
-The spec has one version number, kept here. **Current: 1.6.0**
+The spec has one version number, kept here. **Current: 1.7.0**
 
 - **Major**: a principle, the palette or a typeface changes, or a component is removed.
 - **Minor**: a component, a token or a pattern is added.
 - **Patch**: a fix that changes nothing you would see.
 
 ## Changelog
+- 2026-12-22 — 1.7.0 — Approved by David from rendered screens: an email address and a password lead the way in, with a passkey and a code beside them (States, "Signing in"). A password is offered after an invitation or a code, once, and never asked for; it is changed in Settings. On an iPhone the home screen step follows an invitation. A Switch may show a password. Built from existing components; none was added.
 - 2026-12-21 — 1.6.0 — Approved by David from rendered options, so friends with little gear can start with a cup. Home on day one is a blank label and Log a cup, in place of the three first steps (States, "First run"); Log offers home or a café until there has been a bag. Drip machine is a brew family, and the kinds of brewer come with examples. Weights and times is a switch under Gear that leaves the measured rows off the cup form; a Switch on a page with no Save bar takes effect as it is flipped. A Cup history without numbers leaves out its empty columns.
 - 2026-12-21 — 1.5.0 — Approved by David from rendered options: putting Dialed on the home screen, a step on the way in (States, "On the home screen"). A blank label may stand above the steps it introduces, and a screen with no tab bar may have a primary button under it. New icons: share and home-add.
 - 2026-12-21 — 1.4.0 — Approved by David from rendered screens, for Dialed with a few people in it. Signing in is a pattern now (States): an emailed code or a passkey in place of the password, the passkey offer, the invitation, and Who can sign in. Built from existing components; none was added or changed.
