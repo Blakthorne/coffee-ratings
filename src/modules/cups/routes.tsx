@@ -1,6 +1,5 @@
 // Logging, viewing, editing and deleting a cup brewed at home.
 import { type Context, Hono } from 'hono';
-import { goTo } from '../../auth/middleware.ts';
 import type { Family } from '../../domain/families.ts';
 import {
   DRINK_LABELS,
@@ -40,6 +39,7 @@ import {
 } from '../../ui/kit.tsx';
 import { renderPage } from '../../ui/layout.tsx';
 import { notFoundPage } from '../../ui/pages.tsx';
+import { goTo } from '../../ui/requests.ts';
 import { withToast } from '../../ui/toasts.ts';
 import { flavorIds } from '../catalog/queries.ts';
 import { cupTitle } from './describe.ts';
@@ -186,7 +186,7 @@ async function saveCup(c: Context<AppEnv>, cup: CupDetail | null) {
     id = created.id;
   }
   await saveFlavors(c, id, flavors);
-  await syncPhotos(c.var.db, c.var.config.photosDir, { cupId: id }, many(values, 'photo'));
+  await syncPhotos(c.var.db, c.var.photos, { cupId: id }, many(values, 'photo'));
   // A bag that gets a cup is open, if nobody said so.
   if (!ctx.bag.openedOn) {
     await c.var.db.updateTable('bags').set({ openedOn: d.drankOn }).where('id', '=', ctx.bag.id).execute();

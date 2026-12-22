@@ -2,7 +2,6 @@
 // the rest.
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
-import { goTo } from '../../auth/middleware.ts';
 import { COUNTRIES, isCountry } from '../../domain/labels.ts';
 import type { AppEnv } from '../../env.ts';
 import { nowString } from '../../time/time.ts';
@@ -19,6 +18,7 @@ import { backTo, isUniqueError, paramId } from '../../ui/http.ts';
 import { Group, Header } from '../../ui/kit.tsx';
 import { renderPage } from '../../ui/layout.tsx';
 import { notFoundPage } from '../../ui/pages.tsx';
+import { goTo } from '../../ui/requests.ts';
 import { withToast } from '../../ui/toasts.ts';
 
 export const roasterRoutes = new Hono<AppEnv>();

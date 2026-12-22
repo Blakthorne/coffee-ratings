@@ -1,7 +1,6 @@
 // Bags: one purchase of a coffee. A bag is open until it has a finished date.
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
-import { goTo } from '../../auth/middleware.ts';
 import { showAverage, showRating } from '../../domain/rating.ts';
 import { showCount, showMoney, showMoneyInput } from '../../domain/units.ts';
 import type { AppEnv } from '../../env.ts';
@@ -26,6 +25,7 @@ import {
 } from '../../ui/kit.tsx';
 import { renderPage } from '../../ui/layout.tsx';
 import { notFoundPage } from '../../ui/pages.tsx';
+import { goTo } from '../../ui/requests.ts';
 import { withToast } from '../../ui/toasts.ts';
 import { bagExtras } from './bag-extras.tsx';
 import { type BagRow, bagById, coffeeById } from './queries.ts';

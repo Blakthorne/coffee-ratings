@@ -2,7 +2,6 @@
 // have; a grinder's notation decides how its grind is typed and stepped.
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
-import { goTo } from '../../auth/middleware.ts';
 import { FAMILIES, type Family } from '../../domain/families.ts';
 import { exampleGrind, notationOf, parseBases, parseStep, stepText } from '../../domain/grind.ts';
 import { FAMILY_LABELS } from '../../domain/labels.ts';
@@ -23,6 +22,7 @@ import { isTriggerError, isUniqueError, paramId } from '../../ui/http.ts';
 import { Group, Header, Row, RowEndIcon, Rows, Tag } from '../../ui/kit.tsx';
 import { renderPage } from '../../ui/layout.tsx';
 import { notFoundPage } from '../../ui/pages.tsx';
+import { goTo } from '../../ui/requests.ts';
 import { withToast } from '../../ui/toasts.ts';
 
 export const gearRoutes = new Hono<AppEnv>();

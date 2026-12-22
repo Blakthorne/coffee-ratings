@@ -26,6 +26,11 @@ export function instantPlusDays(clock: Clock, days: number): string {
   return instantString(clock.now().add({ hours: days * 24 }));
 }
 
+/** Minutes from now; a negative number is that long ago. */
+export function instantPlusMinutes(clock: Clock, minutes: number): string {
+  return instantString(clock.now().add({ minutes }));
+}
+
 export function isBefore(a: string, b: string): boolean {
   return Temporal.Instant.compare(Temporal.Instant.from(a), Temporal.Instant.from(b)) < 0;
 }
@@ -74,6 +79,12 @@ export function addDays(date: string, days: number): string {
 
 export function daysBetween(from: string, to: string): number {
   return Temporal.PlainDate.from(from).until(Temporal.PlainDate.from(to), { largestUnit: 'days' }).days;
+}
+
+/** The date and hour in UTC of a moment given in milliseconds, as the hourly timer gives it. */
+export function utcMoment(epochMs: number): { date: string; hour: number } {
+  const t = Temporal.Instant.fromEpochMilliseconds(epochMs).toZonedDateTimeISO('UTC');
+  return { date: t.toPlainDate().toString(), hour: t.hour };
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

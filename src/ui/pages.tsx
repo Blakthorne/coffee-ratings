@@ -1,13 +1,12 @@
 // The two pages every app needs and nobody asks for: not found, and something broke.
 import type { Context } from 'hono';
-import type { AppEnv } from '../env.ts';
 import { BlankLabel, ButtonLink, Header } from './kit.tsx';
-import { renderPage } from './layout.tsx';
+import { renderPlainPage } from './layout.tsx';
 
-export function notFoundPage(c: Context<AppEnv>) {
-  return renderPage(
+export function notFoundPage(c: Context) {
+  return renderPlainPage(
     c,
-    { title: 'Not found', bar: 'none' },
+    { title: 'Not found' },
     <>
       <Header back={{ href: '/', label: 'Back to Home' }} />
       <main class="kx-page__body">
@@ -23,10 +22,10 @@ export function notFoundPage(c: Context<AppEnv>) {
   );
 }
 
-export function errorPage(c: Context<AppEnv>) {
-  return renderPage(
+export function errorPage(c: Context) {
+  return renderPlainPage(
     c,
-    { title: 'Something went wrong', bar: 'none' },
+    { title: 'Something went wrong' },
     <>
       <Header back={{ href: '/', label: 'Back to Home' }} />
       <main class="kx-page__body">

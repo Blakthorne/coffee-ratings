@@ -1,71 +1,60 @@
-// Applies db/migrations/*.sql in order. The files and the bookkeeping table follow
-// dbmate's format, so dbmate can create and inspect migrations on the same database.
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { MIGRATIONS_DIR } from '../paths.ts';
-import type { Sqlite } from './client.ts';
+// Applies migration files in order. The files and the bookkeeping table follow dbmate's
+// format, so `pnpm db:new` can create them.
 
 export type Migration = { version: string; name: string; up: string };
 
-export function readMigrations(dir: string = MIGRATIONS_DIR): Migration[] {
-  return readdirSync(dir)
-    .filter((f) => /^\d{14}_[a-z0-9_]+\.sql$/.test(f))
-    .sort()
-    .map((file) => {
-      const text = readFileSync(join(dir, file), 'utf8');
-      const up = /--\s*migrate:up\s*\n([\s\S]*?)(?:--\s*migrate:down|$)/.exec(text)?.[1] ?? '';
-      return { version: file.slice(0, 14), name: file, up };
-    });
+/** The few things migrating needs from a database, whichever kind it is. */
+export type MigrationTarget = {
+  exec(sql: string): void;
+  /** Rows of a query with no parameters. */
+  rows(sql: string): Record<string, unknown>[];
+  /** Runs the work whole or not at all. */
+  atomically(work: () => void): void;
+};
+
+/** Reads migrations from file name → file text, oldest first. Other files are ignored. */
+export function parseMigrations(files: Record<string, string>): Migration[] {
+  return Object.entries(files)
+    .map(([path, text]) => ({ file: path.split('/').pop() ?? '', text }))
+    .filter(({ file }) => /^\d{14}_[a-z0-9_]+\.sql$/.test(file))
+    .sort((a, b) => a.file.localeCompare(b.file))
+    .map(({ file, text }) => ({
+      version: file.slice(0, 14),
+      name: file,
+      up: /--\s*migrate:up\s*\n([\s\S]*?)(?:--\s*migrate:down|$)/.exec(text)?.[1] ?? '',
+    }));
 }
 
-function ensureTable(sqlite: Sqlite): void {
-  sqlite.exec('create table if not exists "schema_migrations" (version varchar(128) primary key)');
-}
-
-export function appliedVersions(sqlite: Sqlite): Set<string> {
-  ensureTable(sqlite);
-  const rows = sqlite.prepare('select version from schema_migrations').all() as { version: string }[];
-  return new Set(rows.map((r) => r.version));
-}
-
-export function pendingMigrations(sqlite: Sqlite, dir?: string): Migration[] {
-  const applied = appliedVersions(sqlite);
-  return readMigrations(dir).filter((m) => !applied.has(m.version));
+export function appliedVersions(target: MigrationTarget): Set<string> {
+  target.exec('create table if not exists "schema_migrations" (version text primary key)');
+  return new Set(target.rows('select version from schema_migrations').map((r) => String(r.version)));
 }
 
 export class MigrationError extends Error {}
 
 /**
- * Brings the database up to date. Each migration runs in its own transaction. Afterwards
- * every foreign key is checked, because a migration's own connection may not enforce them.
+ * Brings the database up to date and returns what was applied. Each migration is applied
+ * whole or not at all, with every foreign key checked before it counts.
  */
-export function migrate(sqlite: Sqlite, dir?: string): string[] {
-  const pending = pendingMigrations(sqlite, dir);
+export function migrate(target: MigrationTarget, migrations: Migration[]): string[] {
+  const applied = appliedVersions(target);
+  const pending = migrations.filter((m) => !applied.has(m.version));
   for (const m of pending) {
-    sqlite.transaction(() => {
-      sqlite.exec(m.up);
-      sqlite.prepare('insert into schema_migrations (version) values (?)').run(m.version);
-    })();
-  }
-  const broken = sqlite.prepare('pragma foreign_key_check').all();
-  if (broken.length > 0) {
-    throw new MigrationError(`foreign_key_check found ${broken.length} broken references`);
+    target.atomically(() => {
+      target.exec(m.up);
+      target.exec(`insert into schema_migrations (version) values ('${m.version}')`);
+      const broken = target.rows('pragma foreign_key_check').length;
+      if (broken > 0) throw new MigrationError(`${m.name} left ${broken} broken references`);
+    });
   }
   return pending.map((m) => m.name);
 }
 
-/** Copies the database aside and checks the copy, before a migration touches it. */
-export async function snapshot(sqlite: Sqlite, destDir: string, stamp: string): Promise<string> {
-  mkdirSync(destDir, { recursive: true });
-  const dest = join(destDir, `coffee_${stamp}_pre-migrate.db`);
-  await sqlite.backup(dest);
-  const Database = (await import('better-sqlite3')).default;
-  const copy = new Database(dest, { readonly: true });
-  try {
-    const result = copy.pragma('integrity_check', { simple: true });
-    if (result !== 'ok') throw new MigrationError(`snapshot integrity_check said: ${String(result)}`);
-  } finally {
-    copy.close();
-  }
-  return dest;
+/** A Durable Object's own database, as something to migrate. */
+export function durableTarget(storage: DurableObjectStorage): MigrationTarget {
+  return {
+    exec: (sql) => void storage.sql.exec(sql),
+    rows: (sql) => storage.sql.exec(sql).toArray(),
+    atomically: (work) => storage.transactionSync(work),
+  };
 }
