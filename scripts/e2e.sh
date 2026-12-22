@@ -3,6 +3,7 @@
 # its own empty database, on each of the two phones. Needs `pnpm build:e2e` first.
 #   sh scripts/e2e.sh             as many parts at a time as the machine has room for
 #   E2E_JOBS=2 sh scripts/e2e.sh  or say how many
+#   sh scripts/e2e.sh pixel       one phone only
 set -eu
 cd "$(dirname "$0")/.."
 # Shared by every part, each of which runs this script again.
@@ -56,7 +57,7 @@ jobs=${E2E_JOBS:-$(room)}
 echo "Running $jobs parts at a time."
 
 port=4320
-for phone in iphone pixel; do
+for phone in ${1:-iphone pixel}; do
   echo "$parts" | while read -r specs; do
     port=$((port + 1))
     [ "$phone" = pixel ] && offset=10 || offset=0
