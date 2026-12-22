@@ -1,17 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { checkPage, PASSWORD, signIn } from './support.ts';
-
-test('sign-in page is clean and says so kindly when the password is wrong', async ({ page }) => {
-  await page.goto('/sign-in');
-  await checkPage(page);
-  await page.getByLabel('Password').fill('not it');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByText("That password didn't match. Give it another try.")).toBeVisible();
-  await expect(page.getByLabel('Password')).toBeFocused();
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL('/');
-});
+import { checkPage, signIn } from './support.ts';
 
 // The browser tests share one database, so Home may or may not be empty here; the
 // first-run steps themselves are covered by the handler tests.

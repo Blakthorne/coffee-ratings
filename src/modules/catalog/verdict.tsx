@@ -5,7 +5,6 @@
 // ever had at a café, keeps a single verdict of its own.
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
-import { goTo } from '../../auth/middleware.ts';
 import { ratingFromParts, ratingParts, showAverage, showRating } from '../../domain/rating.ts';
 import type { AppEnv } from '../../env.ts';
 import { nowString } from '../../time/time.ts';
@@ -15,6 +14,7 @@ import { backTo, paramId } from '../../ui/http.ts';
 import { Group, Header } from '../../ui/kit.tsx';
 import { renderPage } from '../../ui/layout.tsx';
 import { notFoundPage } from '../../ui/pages.tsx';
+import { goTo } from '../../ui/requests.ts';
 import { withToast } from '../../ui/toasts.ts';
 import { bagTitle } from './bags.tsx';
 import { type BagRow, bagById, bagsOfCoffee, coffeeById, coffeeFigures } from './queries.ts';
@@ -155,7 +155,7 @@ verdictRoutes.post('/bags/:id/verdict', async (c) => {
   const d = await posted(c, on, back);
   if ('problem' in d) return d.problem;
   const now = nowString(c.var.clock);
-  await c.var.db.transaction().execute(async (trx) => {
+  await c.var.transaction(async (trx) => {
     // The database copies the newest bag's verdict to the coffee (see the migration).
     await trx
       .updateTable('bags')

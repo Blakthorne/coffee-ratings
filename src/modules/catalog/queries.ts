@@ -39,14 +39,16 @@ export type CoffeeFilters = {
 export async function listCoffees(db: Db, f: CoffeeFilters = {}): Promise<CoffeeSummary[]> {
   const where: RawBuilder<unknown>[] = [sql`1 = 1`];
   if (f.q) {
-    const like = `%${f.q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
-    where.push(sql`(c.name like ${like} escape '\\' or c.roaster_name like ${like} escape '\\'
-      or c.region like ${like} escape '\\' or c.producer like ${like} escape '\\'
+    // instr rather than LIKE: Cloudflare refuses a LIKE pattern longer than 50 bytes. Both
+    // sides are lowered, so capitals do not matter.
+    const has = (column: string) => sql`instr(lower(${sql.ref(column)}), lower(${f.q})) > 0`;
+    where.push(sql`(${has('c.name')} or ${has('c.roasterName')}
+      or ${has('c.region')} or ${has('c.producer')}
       or c.country in (select value from json_each(${JSON.stringify(countriesMatching(f.q))}))
       or c.process in (select value from json_each(${JSON.stringify(processesMatching(f.q))}))
-      or c.process_other like ${like} escape '\\'
+      or ${has('c.processOther')}
       or exists (select 1 from coffee_varieties cv join varieties v on v.id = cv.variety_id
-        where cv.coffee_id = c.id and v.name like ${like} escape '\\'))`);
+        where cv.coffee_id = c.id and ${has('v.name')}))`);
   }
   if (f.roasterId) where.push(sql`c.roaster_id = ${f.roasterId}`);
   if (f.country) where.push(sql`c.country = ${f.country}`);

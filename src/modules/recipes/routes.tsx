@@ -2,7 +2,6 @@
 // new cup (especially the first cup of a new bag).
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
-import { goTo } from '../../auth/middleware.ts';
 import { type Family, hasField, isFamily, timeLabel, waterLabel } from '../../domain/families.ts';
 import { exampleGrind, notationOf, parseGrind, stepperAttrs } from '../../domain/grind.ts';
 import { DRINK_LABELS, FAMILY_LABELS, MILK_LABELS } from '../../domain/labels.ts';
@@ -39,6 +38,7 @@ import { isUniqueError, paramId, queryId } from '../../ui/http.ts';
 import { BlankLabel, DeleteSheet, Group, Header, Row, RowEndIcon, Rows } from '../../ui/kit.tsx';
 import { renderPage } from '../../ui/layout.tsx';
 import { notFoundPage } from '../../ui/pages.tsx';
+import { goTo } from '../../ui/requests.ts';
 import { withToast } from '../../ui/toasts.ts';
 import { cupTitle } from '../cups/describe.ts';
 import { recipeValues } from '../cups/form.tsx';

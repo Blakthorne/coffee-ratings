@@ -19,10 +19,11 @@ The milestones from the approved plan, each one branch and one pull request merg
 
 After the milestones, changes David asks for go up one branch and pull request each:
 
-| Change                                                                                                           | Branch           | State            |
-| ---------------------------------------------------------------------------------------------------------------- | ---------------- | ---------------- |
-| Moving between screens, the lit cup, the Log word, names for Other (spec 1.2.0)                                  | `smoother-moves` | Merged           |
-| Feeling like an app on a phone, a verdict for each bag, a photo and a repeat coffee on Add a coffee (spec 1.3.0) | `native-feel`    | Ready for review |
+| Change                                                                                                           | Branch           | State                     |
+| ---------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------- |
+| Moving between screens, the lit cup, the Log word, names for Other (spec 1.2.0)                                  | `smoother-moves` | Merged                    |
+| Feeling like an app on a phone, a verdict for each bag, a photo and a repeat coffee on Add a coffee (spec 1.3.0) | `native-feel`    | Merged                    |
+| Moving to Cloudflare Workers: a diary per person, codes by email and passkeys, photos and backups in R2          | `cloudflare`     | Built; waiting to go live |
 
 Outside the repo: the plan's Step 0 on the homelab (lengthening an existing service's certificate) was done on 2026-12-06.
 

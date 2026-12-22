@@ -6,6 +6,8 @@ The words Dialed uses, what each means, and the rules that hold between them. Th
 
 | Word        | Meaning                                                                                                                                                                                                      |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Diary**   | Everything one person has logged. Each person has their own and sees no other.                                                                                                                               |
+| **Owner**   | The person who runs this Dialed and invites everyone else.                                                                                                                                                   |
 | **Roaster** | Who sells a coffee.                                                                                                                                                                                          |
 | **Coffee**  | One coffee from one roaster (and harvest). The thing an opinion is formed about.                                                                                                                             |
 | **Bag**     | One purchase of a coffee: roast date, size, price. A Cometeer sleeve is a bag counted in capsules. A bag is open until it has a finished date.                                                               |

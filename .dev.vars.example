@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local development. In development every sign-in code is printed in
+# the terminal instead of being emailed, so only OWNER_EMAIL matters.
+OWNER_EMAIL=you@example.com
+MAIL_FROM=sign-in@example.com

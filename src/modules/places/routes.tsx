@@ -3,7 +3,6 @@
 import { type Context, Hono } from 'hono';
 import { sql } from 'kysely';
 import { z } from 'zod';
-import { goTo } from '../../auth/middleware.ts';
 import { COUNTRIES, countryName, isCountry, label, PLACE_KIND_LABELS } from '../../domain/labels.ts';
 import { showAverage } from '../../domain/rating.ts';
 import type { AppEnv } from '../../env.ts';
@@ -38,6 +37,7 @@ import {
 } from '../../ui/kit.tsx';
 import { renderPage } from '../../ui/layout.tsx';
 import { notFoundPage } from '../../ui/pages.tsx';
+import { goTo } from '../../ui/requests.ts';
 import { withToast } from '../../ui/toasts.ts';
 import { findOrCreateRoaster, roasterNames } from '../catalog/queries.ts';
 import { cupRating, cupSub, cupTitle } from '../cups/describe.ts';
@@ -398,11 +398,11 @@ async function save(c: Context<AppEnv>, id: number | null) {
       .set({ ...row, updatedAt: nowString(c.var.clock) })
       .where('id', '=', id)
       .execute();
-    await syncPhotos(c.var.db, c.var.config.photosDir, { placeId: id }, many(values, 'photo'));
+    await syncPhotos(c.var.db, c.var.photos, { placeId: id }, many(values, 'photo'));
     return goTo(c, withToast(`/places/${id}`, 'place-saved'));
   }
   const created = await c.var.db.insertInto('places').values(row).returning('id').executeTakeFirstOrThrow();
-  await syncPhotos(c.var.db, c.var.config.photosDir, { placeId: created.id }, many(values, 'photo'));
+  await syncPhotos(c.var.db, c.var.photos, { placeId: created.id }, many(values, 'photo'));
   return goTo(c, withToast(`/places/${created.id}`, 'place-saved'));
 }
 

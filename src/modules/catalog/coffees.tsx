@@ -3,7 +3,6 @@
 import { type Context, Hono } from 'hono';
 import { sql } from 'kysely';
 import { z } from 'zod';
-import { goTo } from '../../auth/middleware.ts';
 import type { Db } from '../../db/client.ts';
 import {
   CAFFEINE_LABELS,
@@ -65,6 +64,7 @@ import {
 } from '../../ui/kit.tsx';
 import { renderPage } from '../../ui/layout.tsx';
 import { notFoundPage } from '../../ui/pages.tsx';
+import { goTo } from '../../ui/requests.ts';
 import { withToast } from '../../ui/toasts.ts';
 import { BagVerdict, bagCupsSub, bagTitle } from './bags.tsx';
 import { coffeeExtras } from './extras.tsx';
@@ -466,7 +466,7 @@ coffeeRoutes.post('/coffees', async (c) => {
   let bagId: number | null = null;
   let again = false;
   try {
-    const result = await db.transaction().execute(async (trx) => {
+    const result = await c.var.transaction(async (trx) => {
       const roasterId = await findOrCreateRoaster(trx, d.roaster);
       const wantsBag = !d.want_to_try || then === 'cup';
       // The same roaster and the same name is a coffee you have had before: this is a new
@@ -560,7 +560,7 @@ coffeeRoutes.post('/coffees', async (c) => {
   const taken = many(values, 'photo');
   if (taken.length) {
     const had = again ? await photosOf(db, { coffeeId }) : [];
-    await syncPhotos(db, c.var.config.photosDir, { coffeeId }, [...had, ...taken]);
+    await syncPhotos(db, c.var.photos, { coffeeId }, [...had, ...taken]);
   }
   if (then === 'cup' && bagId) return goTo(c, `/cups/new?bag=${bagId}`);
   return goTo(
@@ -865,7 +865,7 @@ coffeeRoutes.post('/coffees/:id', async (c) => {
   const d = parsed.data;
   const { db, clock } = c.var;
   try {
-    await db.transaction().execute(async (trx) => {
+    await c.var.transaction(async (trx) => {
       const roasterId = await findOrCreateRoaster(trx, d.roaster);
       await trx
         .updateTable('coffees')
@@ -923,7 +923,7 @@ coffeeRoutes.post('/coffees/:id', async (c) => {
     }
     throw err;
   }
-  await syncPhotos(db, c.var.config.photosDir, { coffeeId: id }, many(values, 'photo'));
+  await syncPhotos(db, c.var.photos, { coffeeId: id }, many(values, 'photo'));
   return goTo(c, withToast(`/coffees/${id}`, 'coffee-updated'));
 });
 

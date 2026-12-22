@@ -1,10 +1,10 @@
 #!/bin/sh
-# Starts the built server for the browser tests: a fresh database in a temporary folder,
-# with the test password set. Run `pnpm build` first (pnpm check does).
+# Serves the Worker built for the browser tests on Cloudflare's own runtime, with an empty
+# database in a temporary folder. Run `pnpm build:e2e` first (pnpm check does).
 set -eu
 cd "$(dirname "$0")/.."
-port="${1:-4320}"
-dir=$(mktemp -d "${TMPDIR:-/tmp}/dialed-e2e.XXXXXX")
-export DATA_DIR="$dir" PORT="$port" PUBLIC_ORIGIN="http://localhost:$port"
-printf 'correct horse battery\n' | node dist/cli.js set-password >/dev/null
-exec node dist/server.js
+DIALED_STATE_DIR=$(mktemp -d "${TMPDIR:-/tmp}/dialed-e2e.XXXXXX")
+export DIALED_STATE_DIR
+# Vite allows one preview per project, since two would share their data. These share only
+# the finished build, which they read: each has a port and a data folder of its own.
+exec pnpm exec vite preview --bypass-lock --mode e2e --host localhost --port "${1:-4320}" --strictPort

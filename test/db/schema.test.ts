@@ -1,7 +1,7 @@
 // Every rule the schema enforces, shown refusing a bad row. If a form ever lets a bad
 // value through, the database still says no.
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Sqlite } from '../../src/db/client.ts';
+import type { Sqlite } from '../../scripts/lib/databases.ts';
 import { freshDb } from '../support/app.ts';
 
 let sqlite: Sqlite;

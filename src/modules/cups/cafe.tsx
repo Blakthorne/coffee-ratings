@@ -3,7 +3,6 @@
 import { type Context, Hono } from 'hono';
 import { sql } from 'kysely';
 import { z } from 'zod';
-import { goTo } from '../../auth/middleware.ts';
 import { DRINK_LABELS, MILK_LABELS } from '../../domain/labels.ts';
 import { ratingFromParts, ratingParts } from '../../domain/rating.ts';
 import { showMoneyInput } from '../../domain/units.ts';
@@ -44,6 +43,7 @@ import {
 import { queryId } from '../../ui/http.ts';
 import { Group, Header } from '../../ui/kit.tsx';
 import { renderPage } from '../../ui/layout.tsx';
+import { goTo } from '../../ui/requests.ts';
 import { withToast } from '../../ui/toasts.ts';
 import { flavorIds } from '../catalog/queries.ts';
 import { safeBack } from './form.tsx';
@@ -328,7 +328,7 @@ async function saveCafeCup(c: Context<AppEnv>, cup: CupDetail | null) {
   }
 
   const { db, clock, settings } = c.var;
-  const id = await db.transaction().execute(async (trx) => {
+  const id = await c.var.transaction(async (trx) => {
     let placeId = picked?.id ?? null;
     if (d.new_place) {
       const existing = await trx
@@ -389,7 +389,7 @@ async function saveCafeCup(c: Context<AppEnv>, cup: CupDetail | null) {
       .values([...new Set(ids)].map((flavorId) => ({ cupId: id, flavorId })))
       .execute();
   }
-  await syncPhotos(db, c.var.config.photosDir, { cupId: id }, many(values, 'photo'));
+  await syncPhotos(db, c.var.photos, { cupId: id }, many(values, 'photo'));
   return goTo(c, withToast(back, cup ? 'cup-updated' : 'cup-saved', `/cups/${id}`));
 }
 

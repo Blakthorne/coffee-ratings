@@ -1,6 +1,7 @@
 // The document around every page, and the page shell from design/patterns/layout.md:
 // a header, the content, and exactly one fixed bar — the tab bar on every screen you
 // browse, the save bar on every form.
+import { pageColor } from 'dialed:assets';
 import type { Context } from 'hono';
 import { raw } from 'hono/html';
 import type { Child } from 'hono/jsx';
@@ -8,7 +9,7 @@ import { showCount } from '../domain/units.ts';
 import type { AppEnv } from '../env.ts';
 import { openBags } from '../modules/bags/queries.ts';
 import { formatDay } from '../time/time.ts';
-import { assetUrl, tokenValue } from './assets.ts';
+import { assetUrl } from './assets.ts';
 import { PostForm, SaveBar } from './fields.tsx';
 import { Icon, PageBar, Sheet, SheetCancel, SheetRow, Toast } from './kit.tsx';
 import { savedPath, toastFor } from './toasts.ts';
@@ -26,9 +27,9 @@ export type PageOptions = {
   form?: { action: string; save: string; multipart?: boolean };
   /** Sheets and other things that sit outside the page column. */
   extra?: Child;
+  /** The page adds or uses a passkey. */
+  passkeys?: boolean;
 };
-
-let themeColor: string | null = null;
 
 const HTMX_CONFIG = JSON.stringify({
   historyCacheSize: 0,
@@ -46,8 +47,8 @@ const HTMX_CONFIG = JSON.stringify({
   ],
 });
 
-export function Document(props: { title: string; children?: Child }) {
-  themeColor ??= tokenValue('color-surface-page');
+/** `passkeys` adds the scripts a page needs to add or use one. */
+export function Document(props: { title: string; passkeys?: boolean | undefined; children?: Child }) {
   return (
     <>
       {raw('<!DOCTYPE html>')}
@@ -56,7 +57,7 @@ export function Document(props: { title: string; children?: Child }) {
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
           <meta name="color-scheme" content="dark" />
-          <meta name="theme-color" content={themeColor} />
+          <meta name="theme-color" content={pageColor} />
           <meta name="htmx-config" content={HTMX_CONFIG} />
           <meta name="apple-mobile-web-app-title" content="Dialed" />
           <title>{props.title === 'Dialed' ? 'Dialed' : `${props.title} · Dialed`}</title>
@@ -76,6 +77,12 @@ export function Document(props: { title: string; children?: Child }) {
           <script src={assetUrl('/assets/htmx.min.js')} defer />
           <script src={assetUrl('/assets/components.js')} defer />
           <script src={assetUrl('/assets/app.js')} defer />
+          {props.passkeys && (
+            <>
+              <script src={assetUrl('/assets/webauthn.min.js')} defer />
+              <script src={assetUrl('/assets/passkeys.js')} defer />
+            </>
+          )}
         </head>
         <body>
           {props.children}
@@ -148,6 +155,26 @@ export function bagLine(
   return b.cups > 0 ? `${when} · ${showCount(b.cups, 'cup', 'cups')}` : when;
 }
 
+/**
+ * A page with no bar and nothing of the diary's in it: signing in, and the pages for when
+ * something is not there or went wrong.
+ */
+export function renderPlainPage(
+  c: Context,
+  opts: { title: string; passkeys?: boolean },
+  content: Child,
+  status = 200,
+) {
+  return c.html(
+    <Document title={opts.title} passkeys={opts.passkeys}>
+      <PageBar.Provider value="none">
+        <div class="kx-page">{content}</div>
+      </PageBar.Provider>
+    </Document>,
+    status as 200,
+  );
+}
+
 /** Renders a whole page. `content` is the header and the body of the page column. */
 export async function renderPage(c: Context<AppEnv>, opts: PageOptions, content: Child, status = 200) {
   const message = toastFor(c.req.query('done'));
@@ -200,7 +227,7 @@ export async function renderPage(c: Context<AppEnv>, opts: PageOptions, content:
     );
   }
   return c.html(
-    <Document title={opts.title}>
+    <Document title={opts.title} passkeys={opts.passkeys}>
       <PageBar.Provider value={opts.bar}>
         {column}
         {opts.extra}

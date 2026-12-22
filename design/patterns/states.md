@@ -102,3 +102,9 @@ On day one Home shows a short list of first steps in place of its usual sections
 
 ### Success
 A Toast says what happened and leaves: "Saved. Enjoy the cup!" Nothing important is only in a toast; the saved cup is also at the top of Recent cups.
+
+### Signing in
+- **One thing at a time.** An email address, then the six digits sent to it. Use a passkey sits under Email a code, and only where the device has passkeys.
+- **Never says who is on the list.** Someone who is not sees the same words: "If you@example.com is on the list, six digits are on their way."
+- **The passkey offer** and **the invitation** are the blank label with one main button, as on an empty screen: Skip the code next time, then Add a passkey or Not now; A coffee log of your own, then Come in.
+- **Who can sign in** is a list in Settings, for the owner alone. Each person's row leads to a page to send a new invitation or remove them. Removing asks first, in a Sheet, and says that their coffees are kept.

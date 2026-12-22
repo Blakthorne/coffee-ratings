@@ -1,10 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { checkPage, signIn } from './support.ts';
+import { checkPage, signIn, tag } from './support.ts';
 
 // The milestone's "done when": a new bag can start from "Hoffmann 1-cup V60".
 test.describe.configure({ mode: 'serial', timeout: 60_000 });
 
-const tag = () => test.info().project.name;
 const recipe = () => `Hoffmann 1-cup ${tag()}`;
 
 test('save a cup as a recipe', async ({ page }) => {

@@ -1,12 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
-import { checkPage, signIn } from './support.ts';
+import { checkPage, signIn, tag } from './support.ts';
 
 // The milestone's "done when": a repeat cup — tap the bag, nudge the grind, tap a
 // rating, save — takes under 20 seconds and no more than six taps. The previous cup's
 // "next time" line shows. Each family saves only its own fields (handler tests).
 test.describe.configure({ mode: 'serial', timeout: 60_000 });
-
-const tag = () => test.info().project.name;
 
 async function setUp(page: Page) {
   await signIn(page, '/gear/brewers/new');

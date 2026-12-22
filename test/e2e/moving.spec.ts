@@ -1,13 +1,11 @@
 import { expect, type Page, test } from '@playwright/test';
-import { signIn } from './support.ts';
+import { signIn, tag } from './support.ts';
 
 // Moving between screens (design/foundations/motion.md): every page load on the site is
 // a view transition, and public/transitions.js marks how the two pages relate so the CSS
 // can show it. Both phones' browsers run view transitions, so each move is checked by
 // the kind it was given. The motion itself is CSS and is not measured here.
 test.describe.configure({ mode: 'serial', timeout: 60_000 });
-
-const tag = () => test.info().project.name;
 
 // Records, on each page, whether it arrived by a view transition and what kind of move
 // it was marked as (none means the fade-through used for tabs). Written as page source,

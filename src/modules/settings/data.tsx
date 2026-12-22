@@ -1,62 +1,19 @@
-// Your data: a full export as JSON (everything, in the stored units, which a later import
-// or another tool can read exactly) and the cups as a spreadsheet; and the list of
-// devices signed in, each of which can be signed out.
-import { type Context, Hono } from 'hono';
+// Your data: a full export as JSON (everything, in the stored units, the same file a
+// backup is, so it can be read back in) and the cups as a spreadsheet.
+import { Hono } from 'hono';
 import { sql } from 'kysely';
-import { goTo } from '../../auth/middleware.ts';
 import { showRating } from '../../domain/rating.ts';
 import { showDecimal, showDuration, showTemperature } from '../../domain/units.ts';
 import type { AppEnv } from '../../env.ts';
-import { fileStamp, formatDay, formatTime, instantToLocal } from '../../time/time.ts';
-import { readForm } from '../../ui/form.ts';
-import { Group, Header, Row, Rows } from '../../ui/kit.tsx';
-import { renderPage } from '../../ui/layout.tsx';
-import { withToast } from '../../ui/toasts.ts';
+import { fileStamp } from '../../time/time.ts';
 
 export const dataRoutes = new Hono<AppEnv>();
 
-const TABLES = [
-  'settings',
-  'roasters',
-  'coffees',
-  'varieties',
-  'coffee_varieties',
-  'flavors',
-  'coffee_flavors',
-  'bags',
-  'brewers',
-  'grinders',
-  'places',
-  'recipes',
-  'cups',
-  'cup_flavors',
-  'photos',
-] as const;
-
 dataRoutes.get('/settings/export.json', (c) => {
-  const { sqlite, clock } = c.var;
-  const data: Record<string, unknown[]> = {};
-  for (const t of TABLES) data[t] = sqlite.prepare(`select * from "${t}"`).all();
-  const body = {
-    app: 'Dialed',
-    format: 1,
-    exportedAt: clock.now().toString(),
-    units: {
-      rating: 'whole half-points: 2 is 1.0, 20 is 10.0',
-      verdict_rating:
-        "on bags, that bag's verdict; on coffees, a copy of its newest bag's (its own when it has no bags)",
-      '*_dg': 'tenths of a gram',
-      '*_dc': 'tenths of a degree Celsius',
-      '*_s': 'seconds',
-      '*_cents': 'cents of the currency beside it',
-      dates: 'local dates and times where the cup was drunk; instants in UTC',
-      photos: 'files are named <sha256>.jpg; they are not inside this file',
-    },
-    tables: data,
-  };
-  return c.body(JSON.stringify(body, null, 2), 200, {
+  const file = c.var.exportAll();
+  return c.body(JSON.stringify(file, null, 2), 200, {
     'Content-Type': 'application/json; charset=utf-8',
-    'Content-Disposition': `attachment; filename="dialed-${fileStamp(clock)}.json"`,
+    'Content-Disposition': `attachment; filename="dialed-${fileStamp(c.var.clock)}.json"`,
   });
 });
 
@@ -187,75 +144,4 @@ dataRoutes.get('/settings/export.csv', async (c) => {
     'Content-Type': 'text/csv; charset=utf-8',
     'Content-Disposition': `attachment; filename="dialed-cups-${fileStamp(clock)}.csv"`,
   });
-});
-
-// ---------- signed-in devices ----------
-function lastSeen(c: Context<AppEnv>, iso: string): string {
-  const local = instantToLocal(iso, c.var.settings.timeZone);
-  return `${formatDay(local.date, c.var.today, { lower: true })} at ${formatTime(local.time)}`;
-}
-
-dataRoutes.get('/settings/sessions', async (c) => {
-  const sessions = await c.var.db
-    .selectFrom('sessions')
-    .select(['tokenHash', 'label', 'lastSeenAt', 'createdAt'])
-    .orderBy('lastSeenAt', 'desc')
-    .execute();
-  const current = c.var.sessionHash;
-  const others = sessions.filter((s) => s.tokenHash !== current);
-  return renderPage(
-    c,
-    { title: 'Signed-in devices', bar: 'tabs', tab: 'home' },
-    <>
-      <Header title="Signed-in devices" back={{ href: '/settings', label: 'Back to Settings' }} />
-      <main class="kx-page__body">
-        <Group note="A device stays signed in for about thirteen months after it was last used.">
-          <Rows>
-            {sessions.map((s) => (
-              <Row
-                title={s.label ?? 'A device'}
-                sub={s.tokenHash === current ? 'This device' : `Last used ${lastSeen(c, s.lastSeenAt)}`}
-                end={
-                  s.tokenHash === current ? undefined : (
-                    <form method="post" action="/settings/sessions/sign-out" class="kx-row__end">
-                      <input type="hidden" name="session" value={s.tokenHash} />
-                      <button
-                        class="kx-btn kx-btn--ghost"
-                        type="submit"
-                        aria-label={`Sign out ${s.label ?? 'this device'}`}
-                      >
-                        Sign out
-                      </button>
-                    </form>
-                  )
-                }
-              />
-            ))}
-          </Rows>
-        </Group>
-        {others.length > 0 && (
-          <form method="post" action="/settings/sessions/sign-out">
-            <input type="hidden" name="session" value="others" />
-            <button class="kx-btn kx-btn--secondary kx-btn--block" type="submit">
-              Sign out everywhere else
-            </button>
-          </form>
-        )}
-      </main>
-    </>,
-  );
-});
-
-dataRoutes.post('/settings/sessions/sign-out', async (c) => {
-  const values = await readForm(c);
-  const which = typeof values.session === 'string' ? values.session : '';
-  const current = c.var.sessionHash ?? '';
-  if (which === 'others') {
-    await c.var.db.deleteFrom('sessions').where('tokenHash', '!=', current).execute();
-    return goTo(c, withToast('/settings/sessions', 'signed-out-others'));
-  }
-  if (/^[0-9a-f]{64}$/.test(which) && which !== current) {
-    await c.var.db.deleteFrom('sessions').where('tokenHash', '=', which).execute();
-  }
-  return goTo(c, '/settings/sessions');
 });

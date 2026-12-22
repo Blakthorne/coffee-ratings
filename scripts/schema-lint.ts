@@ -1,15 +1,15 @@
-// Rules every migration in db/migrations must follow. See docs/schema/README.md.
+// Rules every migration in db/migrations and db/accounts must follow. See docs/schema/README.md.
 //  - Every table is STRICT, and its columns use only integer, text or blob: no real (no
 //    floating point is ever stored), no any.
 //  - No connection settings (pragma) and no views in a migration.
 //  - A statement that loses data (drop, delete, a table rebuild) needs a line
 //    `-- destructive-ok: <reason>` in the same file, and David's approval.
-import { readMigrations } from '../src/db/migrate.ts';
+import { readMigrations } from './lib/databases.ts';
 
 const problems: string[] = [];
 const TYPES = new Set(['integer', 'text', 'blob']);
 
-for (const m of readMigrations()) {
+for (const m of [...readMigrations('diary'), ...readMigrations('accounts')]) {
   const sql = m.up
     .split('\n')
     .map((l) => l.replace(/--.*$/, ''))
@@ -40,8 +40,7 @@ for (const m of readMigrations()) {
         problems.push(`${m.name}: ${name}.${p.split(/\s+/)[0]} has type "${type}"`);
     }
   }
-  if (/\bpragma\b/i.test(sql))
-    problems.push(`${m.name}: pragmas belong in src/db/client.ts, not in a migration`);
+  if (/\bpragma\b/i.test(sql)) problems.push(`${m.name}: no pragmas in a migration`);
   if (/create\s+view/i.test(sql))
     problems.push(`${m.name}: no views (aggregates live in typed query functions)`);
   const destructive =

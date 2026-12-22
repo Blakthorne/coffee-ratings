@@ -1328,7 +1328,7 @@ img, table, pre { max-width: 100%; }
 <header class="sg-top">
   <span class="sg-mark">D</span>
   <span class="sg-title"><b>Dialed</b><small>Design specification &amp; style guide</small></span>
-  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>69b835dd5a20</code></span>
+  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>dad3def41997</code></span>
 
   <details class="sg-menu"><summary>Contents</summary><nav class="sg-menu-list" aria-label="Contents">
     <a class="top" href="#sg-principles">Principles</a>
@@ -4916,7 +4916,14 @@ img, table, pre { max-width: 100%; }
   </div>
 </div></div>
 <h3>Success</h3>
-<p>A Toast says what happened and leaves: "Saved. Enjoy the cup!" Nothing important is only in a toast; the saved cup is also at the top of Recent cups.</p></section></section>
+<p>A Toast says what happened and leaves: "Saved. Enjoy the cup!" Nothing important is only in a toast; the saved cup is also at the top of Recent cups.</p>
+<h3>Signing in</h3>
+<ul>
+<li><strong>One thing at a time.</strong> An email address, then the six digits sent to it. Use a passkey sits under Email a code, and only where the device has passkeys.</li>
+<li><strong>Never says who is on the list.</strong> Someone who is not sees the same words: "If you@example.com is on the list, six digits are on their way."</li>
+<li><strong>The passkey offer</strong> and <strong>the invitation</strong> are the blank label with one main button, as on an empty screen: Skip the code next time, then Add a passkey or Not now; A coffee log of your own, then Come in.</li>
+<li><strong>Who can sign in</strong> is a list in Settings, for the owner alone. Each person's row leads to a page to send a new invitation or remove them. Removing asks first, in a Sheet, and says that their coffees are kept.</li>
+</ul></section></section>
     <section class="sg-sect" id="sg-governance"><h1>Governance</h1>
 <h2 id="gov-ownership">Ownership</h2>
 <p>David owns the design. Claude builds it.</p>
@@ -4945,7 +4952,7 @@ img, table, pre { max-width: 100%; }
 <tr><td><code>audit.mjs</code></td><td>No raw colors, no primitive tokens, and every control declares its cursor</td></tr>
 </tbody></table>
 <h2 id="gov-versioning">Versioning</h2>
-<p>The spec has one version number, kept here. <strong>Current: 1.3.0</strong></p>
+<p>The spec has one version number, kept here. <strong>Current: 1.4.0</strong></p>
 <ul>
 <li><strong>Major</strong>: a principle, the palette or a typeface changes, or a component is removed.</li>
 <li><strong>Minor</strong>: a component, a token or a pattern is added.</li>
@@ -4953,6 +4960,7 @@ img, table, pre { max-width: 100%; }
 </ul>
 <h2 id="gov-changelog">Changelog</h2>
 <ul>
+<li>2026-12-21 — 1.4.0 — Approved by David from rendered screens, for Dialed with a few people in it. Signing in is a pattern now (States): an emailed code or a passkey in place of the password, the passkey offer, the invitation, and Who can sign in. Built from existing components; none was added or changed.</li>
 <li>2026-12-11 — 1.3.0 — Approved by David from rendered options, to make Dialed feel like an app on a phone. The Page header stays at the top and takes a veil (<code>surface.veil</code>, <code>size.bar-blur</code>) once the page scrolls under it, with a late title on a coffee's page. A Sheet has a grabber (<code>size.grabber</code>), follows a finger dragged down, and slides away however it closes; opened by touch it shows no focus ring. A form's way out is the X. Back steps back through the phone's history, a saved form leaves none behind, and a page returned to is kept and current. The current tab scrolls to the top. Controls take no long-press preview or text selection, a double tap never zooms, and a form cannot be pulled to reload. A tick under the thumb on steps, ratings, switches and Save where the phone allows. A verdict now belongs to a bag: each bag's row ends in its own, the Cup history gains a bag line, the cup form gains "The bag" row, and Home's Not rated yet lists finished bags with none. Add a coffee leads with Photos, and a coffee you have had before becomes a new bag.</li>
 <li>2026-12-07 — 1.2.0 — Approved by David from rendered options: moving between screens (the tab bar holds still and its marker glides, tabs fade through, deeper pages slide in from the right, forms rise and drop away); a saved cup's row is lit while its toast shows; the Log word sits <code>space.xs</code> below the disc in the tabs' color; a list stacks among text fields and stays in a row among steppers; Other on a list takes a name. The tab marker is now an element (<code>kx-tabbar__marker</code>) so it can glide.</li>
 <li>2026-12-06 — 1.1.0 — Approved by David after the build: filter chips on the Coffees list, the cup form's More flavors field, and the When group on a cup's edit page. The app icon is the Coffee label's rule and diamond in its frame.</li>

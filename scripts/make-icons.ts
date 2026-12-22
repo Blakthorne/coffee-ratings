@@ -4,8 +4,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
-import { ROOT } from '../src/paths.ts';
-import { tokenValue } from '../src/ui/assets.ts';
+import { tokenValue } from '../build/assets.ts';
+import { ROOT } from './lib/databases.ts';
 
 const ground = tokenValue('color-surface-page');
 const ink = tokenValue('color-text-secondary');

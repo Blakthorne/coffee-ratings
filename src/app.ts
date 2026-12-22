@@ -1,9 +1,6 @@
+// One person's diary as a web app: every page behind sign-in. Who is asking was settled
+// before a request gets here (src/worker.ts), and arrives beside it as `who`.
 import { Hono } from 'hono';
-import { bodyLimit } from 'hono/body-limit';
-import { sql } from 'kysely';
-import { originCheck, requireSession } from './auth/middleware.ts';
-import { authRoutes } from './auth/routes.tsx';
-import { LoginThrottle } from './auth/throttle.ts';
 import type { AppEnv, Deps, Settings } from './env.ts';
 import { bagRoutes } from './modules/catalog/bags.tsx';
 import { coffeeRoutes } from './modules/catalog/coffees.tsx';
@@ -17,48 +14,32 @@ import { insightRoutes } from './modules/insights/routes.tsx';
 import { photoRoutes } from './modules/photos/routes.tsx';
 import { placeRoutes } from './modules/places/routes.tsx';
 import { recipeRoutes } from './modules/recipes/routes.tsx';
+import { accessRoutes } from './modules/settings/access.tsx';
 import { dataRoutes } from './modules/settings/data.tsx';
-import { accountRoutes } from './modules/settings/extras.tsx';
 import { settingsRoutes } from './modules/settings/routes.tsx';
 import { securityHeaders } from './security.ts';
 import { localDate } from './time/time.ts';
-import { serveAsset } from './ui/assets.ts';
 import { errorPage, notFoundPage } from './ui/pages.tsx';
+import { askAgain, formLimit, originCheck } from './ui/requests.ts';
 
 export function createApp(deps: Deps) {
   const app = new Hono<AppEnv>();
-  const throttle = new LoginThrottle(deps.clock);
-
-  app.use(securityHeaders({ https: deps.config.secureCookies }));
+  app.use(securityHeaders);
 
   // Everything a handler needs, on every request.
   app.use(async (c, next) => {
     c.set('db', deps.db);
-    c.set('sqlite', deps.sqlite);
-    c.set('config', deps.config);
+    c.set('transaction', deps.transaction);
+    c.set('accounts', deps.accounts);
+    c.set('photos', deps.photos);
+    c.set('backups', deps.backups);
+    c.set('exportAll', deps.exportAll);
     c.set('clock', deps.clock);
-    c.set('sessionHash', null);
-    c.set('throttle', throttle);
+    c.set('who', c.env.who);
     await next();
   });
 
-  // Static files need no session and no settings.
-  app.get('/assets/*', (c) => serveAsset(c) ?? c.notFound());
-  app.get('/icons/*', (c) => serveAsset(c) ?? c.notFound());
-  app.get('/manifest.webmanifest', (c) => serveAsset(c) ?? c.notFound());
-
-  app.get('/health', async (c) => {
-    await sql`select 1`.execute(c.var.db);
-    return c.json({ status: 'ok' });
-  });
-
-  // No request body over 1 MB, except a photo upload (which has its own, larger limit).
-  const limit = bodyLimit({
-    maxSize: 1024 * 1024,
-    onError: (c) => c.text('That is more than a form can send.', 413),
-  });
-  app.use((c, next) => (c.req.path === '/photos' ? next() : limit(c, next)));
-
+  app.use(formLimit);
   app.use(originCheck);
 
   app.use(async (c, next) => {
@@ -68,27 +49,23 @@ export function createApp(deps: Deps) {
       .where('id', '=', 1)
       .executeTakeFirstOrThrow();
     const settings = row as Settings;
+    // A new diary takes the time zone of the device its person signed in on.
+    const { timeZone } = c.var.who;
+    if (settings.timeZone === 'UTC' && timeZone && timeZone !== 'UTC') {
+      await c.var.db.updateTable('settings').set({ timeZone }).where('id', '=', 1).execute();
+      settings.timeZone = timeZone;
+    }
     c.set('settings', settings);
     c.set('today', localDate(c.var.clock, settings.timeZone));
     await next();
   });
 
-  app.use(requireSession);
+  app.use(askAgain);
 
-  // Every page shows live data, so none is ever reused without asking the server again
-  // (no-cache). It is not no-store: that would also forbid the browser from keeping the
-  // page you just left, and Back would have to load it afresh instead of showing it at
-  // once. A kept page that has gone out of date reloads itself (public/app.js).
-  app.use(async (c, next) => {
-    await next();
-    if (!c.res.headers.has('Cache-Control')) c.res.headers.set('Cache-Control', 'private, no-cache');
-  });
-
-  app.route('/', authRoutes(throttle));
   app.route('/', homeRoutes);
   app.route('/', gearRoutes);
   app.route('/', settingsRoutes);
-  app.route('/', accountRoutes);
+  app.route('/', accessRoutes);
   app.route('/', verdictRoutes);
   app.route('/', coffeeRoutes);
   app.route('/', bagRoutes);

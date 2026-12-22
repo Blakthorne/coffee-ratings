@@ -1,11 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { checkPage, signIn } from './support.ts';
+import { checkPage, signIn, tag } from './support.ts';
 
 // The milestone's "done when": "What did I think of that Kenyan, and what grind worked?"
 // is answered in a few taps. Also: finishing a bag asks for the verdict.
 test.describe.configure({ mode: 'serial', timeout: 60_000 });
 
-const tag = () => test.info().project.name;
 const name = () => `Kiamabara ${tag()}`;
 
 test('finishing a bag asks for a verdict', async ({ page }) => {
