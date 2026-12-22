@@ -6,6 +6,13 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { securityHeaders } from '../security.ts';
 import { emptyForm, type FormState, PostForm, TextField } from '../ui/fields.tsx';
 import { readForm } from '../ui/form.ts';
+import {
+  byWayOfHomeScreen,
+  comesBeforeSignIn,
+  HOME_SCREEN_TITLE,
+  IPhoneStep,
+  rememberOffered,
+} from '../ui/home-screen.tsx';
 import { Banner, BlankLabel, ButtonLink, Header } from '../ui/kit.tsx';
 import { renderPlainPage } from '../ui/layout.tsx';
 import { errorPage, notFoundPage } from '../ui/pages.tsx';
@@ -139,6 +146,21 @@ function invitationPage(c: Context, token: string, email: string | null, status 
   );
 }
 
+/**
+ * The home screen step, on an iPhone that has not seen it, or null to show the page asked
+ * for. Its way on is the same address marked `here`, which is remembered.
+ */
+function homeScreenFirst(c: Context) {
+  if (c.req.query('here') !== undefined) {
+    rememberOffered(c);
+    return null;
+  }
+  if (!comesBeforeSignIn(c)) return null;
+  const { pathname, search } = new URL(c.req.url);
+  const onward = `${pathname}${search}${search ? '&' : '?'}here`;
+  return renderPlainPage(c, { title: HOME_SCREEN_TITLE, homeScreen: onward }, <IPhoneStep onward={onward} />);
+}
+
 /** The browser's half of a code: a token only it holds, and the address it was sent to. */
 function readFlow(c: Context): { token: string; email: string } | null {
   const [token = '', email = ''] = (getCookie(c, flowCookieName(isSecure(c))) ?? '').split('|');
@@ -162,7 +184,7 @@ export function createSignIn(deps: SignInDeps) {
     const next = safeNext(c.req.query('next'));
     if (await accounts.checkSession(getCookie(c, sessionCookieName(isSecure(c))) ?? ''))
       return c.redirect(next, 303);
-    return emailPage(c, emptyForm(), next);
+    return homeScreenFirst(c) ?? emailPage(c, emptyForm(), next);
   });
 
   app.post('/sign-in', async (c) => {
@@ -212,14 +234,16 @@ export function createSignIn(deps: SignInDeps) {
     deleteCookie(c, flowCookieName(isSecure(c)), flowCookie(isSecure(c)));
     // Someone with no passkey yet is offered one, so next time needs no email.
     const has = (await accounts.passkeysOf(personId)).length > 0;
-    return goTo(c, has ? next : withNext('/passkeys/new', next));
+    const onward = byWayOfHomeScreen(c, next);
+    return goTo(c, has ? onward : withNext('/passkeys/new', onward));
   });
 
   // An invitation's link only shows this page. Taking it up is a button, because mail
   // programs open links by themselves to look them over, and it works only once.
   app.get('/sign-in/invitation', async (c) => {
     const token = c.req.query('token') ?? '';
-    return invitationPage(c, token, await accounts.invitationFor(token));
+    const email = await accounts.invitationFor(token);
+    return (email && homeScreenFirst(c)) || invitationPage(c, token, email);
   });
 
   app.post('/sign-in/invitation', async (c) => {
@@ -227,7 +251,7 @@ export function createSignIn(deps: SignInDeps) {
     const personId = await accounts.acceptInvitation(text(values.token));
     if (!personId) return invitationPage(c, '', null, 422);
     await signInAs(c, personId, text(values.tz));
-    return goTo(c, '/passkeys/new');
+    return goTo(c, withNext('/passkeys/new', byWayOfHomeScreen(c, '/')));
   });
 
   // Both halves of a passkey speak JSON to public/passkeys.js.
@@ -240,7 +264,7 @@ export function createSignIn(deps: SignInDeps) {
     const personId = body.response ? await accounts.usePasskey(siteOf(c), body.response) : null;
     if (!personId) return c.json({ ok: false }, 422);
     await signInAs(c, personId);
-    return c.json({ ok: true, to: safeNext(text(body.next)) });
+    return c.json({ ok: true, to: byWayOfHomeScreen(c, safeNext(text(body.next))) });
   });
 
   app.post('/sign-out', async (c) => {

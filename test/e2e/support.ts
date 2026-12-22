@@ -28,9 +28,12 @@ export async function enterCode(page: Page, email = OWNER) {
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
-/** Signs in the way a person does: an address, the code sent to it, and no passkey today. */
+/**
+ * Signs in the way a person does: an address, the code sent to it, and no passkey today.
+ * `here` passes on the home screen step, which has tests of its own.
+ */
 export async function signInWithCode(page: Page, email = OWNER) {
-  await page.goto('/sign-in');
+  await page.goto('/sign-in?here');
   await enterCode(page, email);
   await page.getByRole('link', { name: 'Not now' }).click();
   await page.waitForURL('/');

@@ -24,6 +24,7 @@ const VERSIONED: Record<string, string> = {
   '/assets/webauthn.min.js': from('node_modules/@simplewebauthn/browser/dist/bundle/index.umd.min.js'),
   '/assets/app.css': from('public/app.css'),
   '/assets/app.js': from('public/app.js'),
+  '/assets/home-screen.js': from('public/home-screen.js'),
   '/assets/passkeys.js': from('public/passkeys.js'),
   '/assets/transitions.js': from('public/transitions.js'),
   '/assets/fonts/fonts.css': from('design/fonts/fonts.css'),

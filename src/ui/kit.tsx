@@ -16,6 +16,7 @@ export type IconName =
   | 'edit'
   | 'favorite'
   | 'home'
+  | 'home-add'
   | 'image'
   | 'info'
   | 'insights'
@@ -25,6 +26,7 @@ export type IconName =
   | 'places'
   | 'search'
   | 'settings'
+  | 'share'
   | 'want'
   | 'warning';
 
@@ -112,8 +114,10 @@ export function Group(props: { title?: string; note?: Child; children?: Child; i
   );
 }
 
-export function Rows(props: { children?: Child }) {
-  return <ul class="kx-card kx-rows">{props.children}</ul>;
+/** `ordered` when the rows are steps, done one after another. */
+export function Rows(props: { ordered?: boolean; children?: Child }) {
+  const List = props.ordered ? 'ol' : 'ul';
+  return <List class="kx-card kx-rows">{props.children}</List>;
 }
 
 /** `label` names the number for a screen reader; `empty` says what a dash stands for. */

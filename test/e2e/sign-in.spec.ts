@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { checkPage, codeFor, enterCode, signIn, signInWithCode, tag } from './support.ts';
 
 test.describe.configure({ timeout: 90_000 });
@@ -22,12 +22,26 @@ test('a friend is invited, comes in by the link, and finds a diary of their own'
   const theirs = await browser.newContext();
   const phone = await theirs.newPage();
   await phone.goto(await codeFor(phone, `invitation:${email}`));
+  // An iPhone is offered the home screen before anything else, and Android at the end.
+  const iPhone = test.info().project.name === 'iphone';
+  if (iPhone) {
+    await expect(phone.getByText('Before you sign in')).toBeVisible();
+    await checkPage(phone);
+    await phone.getByRole('link', { name: 'Sign in here instead' }).click();
+  }
   await expect(phone.getByText('A coffee log of your own')).toBeVisible();
   await checkPage(phone);
   await phone.getByRole('button', { name: 'Come in' }).click();
   await expect(phone.getByText('Skip the code next time')).toBeVisible();
   await checkPage(phone);
   await phone.getByRole('link', { name: 'Not now' }).click();
+  if (!iPhone) {
+    // Chrome made for tests never offers to install, so the steps stand in for the button.
+    await expect(phone.getByText("Open Chrome's menu")).toBeVisible();
+    await expect(phone.getByRole('button', { name: 'Install Dialed' })).toBeHidden();
+    await checkPage(phone);
+    await phone.getByRole('link', { name: 'Not now' }).click();
+  }
   await expect(phone.getByText('Welcome in. Three small steps')).toBeVisible();
   await phone.goto('/settings');
   await expect(phone.getByText('Who can sign in')).toBeHidden();
@@ -81,7 +95,7 @@ test('a passkey is added after a code, then signs in by itself', async ({ page }
       isUserVerified: true,
     },
   });
-  await page.goto('/sign-in?next=/places');
+  await page.goto('/sign-in?next=/places&here');
   await enterCode(page);
   await page.getByRole('button', { name: 'Add a passkey' }).click();
   await expect(page).toHaveURL('/places');
@@ -107,4 +121,44 @@ test('a passkey is added after a code, then signs in by itself', async ({ page }
   await expect(page.getByText("That passkey didn't work here.")).toBeVisible();
   await cdp.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId });
   await signInWithCode(page);
+});
+
+/** Chrome saying it is ready to ask, and what the person then answers. */
+const chromeAsks = (page: Page, outcome: 'accepted' | 'dismissed') =>
+  page.evaluate(`window.dispatchEvent(Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+    prompt: async () => {},
+    userChoice: Promise.resolve({ outcome: '${outcome}' }),
+  }))`);
+
+test('Install Dialed asks through Chrome, and the steps stand in after a no', async ({ page }, info) => {
+  test.skip(info.project.name !== 'pixel', 'no page can ask an iPhone to install anything');
+  await signIn(page);
+  await page.goto('/home-screen?next=/places');
+  const install = page.getByRole('button', { name: 'Install Dialed' });
+  await chromeAsks(page, 'dismissed');
+  await expect(install).toBeVisible();
+  await expect(page.getByText("Open Chrome's menu")).toBeHidden();
+  await checkPage(page);
+  await install.click();
+  await expect(page.getByText("Open Chrome's menu")).toBeVisible();
+  await expect(install).toBeHidden();
+
+  await chromeAsks(page, 'accepted');
+  await install.click();
+  await expect(page).toHaveURL('/places');
+});
+
+test('opened from the home screen, Dialed goes straight past the step', async ({ page }, info) => {
+  await page.addInitScript({ content: "Object.defineProperty(navigator, 'standalone', { value: true })" });
+  if (info.project.name === 'iphone') {
+    await page.goto('/sign-in?next=/places');
+    await expect(page.getByRole('button', { name: 'Email a code' })).toBeVisible();
+    await page.goto('/sign-in');
+    await expect(page).toHaveURL('/sign-in');
+    await expect(page.getByRole('button', { name: 'Email a code' })).toBeVisible();
+  } else {
+    await signIn(page);
+    await page.goto('/home-screen?next=/places');
+    await expect(page).toHaveURL('/places');
+  }
 });
