@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { checkPage, signIn } from './support.ts';
+import { checkPage, signIn, tag } from './support.ts';
 
 // The milestone's "done when": a café cup takes four taps from recent places, and never
 // appears in a dial-in table (the handler tests check the history).
 test.describe.configure({ mode: 'serial', timeout: 60_000 });
 
-const place = () => `Corner Counter ${test.info().project.name}`;
+const place = () => `Corner Counter ${tag()}`;
 
 test('the first cup at a new café', async ({ page }) => {
   await signIn(page, '/');

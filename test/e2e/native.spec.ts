@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import sharp from 'sharp';
-import { checkPage, signIn } from './support.ts';
+import { checkPage, signIn, tag } from './support.ts';
 
 // Dialed on a phone behaves like an app, not a page in a browser (design/patterns/
 // navigation.md, and the Page header and Sheet components): the header stays, Back steps
@@ -9,7 +9,6 @@ import { checkPage, signIn } from './support.ts';
 // is added, a coffee bought again becoming a new bag, and a verdict for each bag.
 test.describe.configure({ mode: 'serial', timeout: 60_000 });
 
-const tag = () => test.info().project.name;
 const coffee = () => `Native Washed ${tag()}`;
 const brewer = () => `Native V60 ${tag()}`;
 

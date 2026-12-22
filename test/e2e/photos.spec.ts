@@ -1,12 +1,10 @@
 import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
-import { checkPage, signIn } from './support.ts';
+import { checkPage, signIn, tag } from './support.ts';
 
 // The milestone's "done when": take a photo from the form, see its thumbnail before
 // saving; the upload is under about 1 MB.
 test.describe.configure({ mode: 'serial', timeout: 60_000 });
-
-const tag = () => test.info().project.name;
 
 async function photo() {
   // A 4032 x 3024 "phone photo": soft gradients, like a real picture of a bag.

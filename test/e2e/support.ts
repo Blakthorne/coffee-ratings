@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { type BrowserContext, expect, type Page } from '@playwright/test';
+import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 
 export const OWNER = 'owner@example.com';
 
@@ -36,6 +36,15 @@ export async function signInWithCode(page: Page, email = OWNER) {
   await page.waitForURL('/');
 }
 
+/**
+ * A word to put in the names a spec makes up: the phone, and which try this is. A second
+ * try finds what the first one left, so it needs names of its own.
+ */
+export const tag = () => {
+  const { project, retry } = test.info();
+  return retry ? `${project.name}${retry}` : project.name;
+};
+
 let session: Awaited<ReturnType<BrowserContext['cookies']>> = [];
 
 /** Signs in once and keeps the session for later tests: only five codes are sent in a row. */
@@ -53,9 +62,12 @@ export async function signIn(page: Page, next = '/') {
 export async function checkPage(page: Page) {
   // Let transitions settle first: a tile caught mid-fade measures as low contrast.
   // (Polled with evaluate: the app's CSP forbids the string evaluation waitForFunction uses.)
+  // Two frames first: on a slow machine a change just made may not have been drawn yet, and
+  // a fade that has not started looks the same as one that is over.
   for (let i = 0; i < 100; i += 1) {
     const settled = await page.evaluate<boolean>(
-      'document.getAnimations().every((a) => a.playState !== "running")',
+      `new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() =>
+        done(document.getAnimations().every((a) => a.playState !== 'running')))))`,
     );
     if (settled) break;
     await page.waitForTimeout(20);

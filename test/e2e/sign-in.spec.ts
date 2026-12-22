@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { checkPage, codeFor, enterCode, signIn, signInWithCode } from './support.ts';
+import { checkPage, codeFor, enterCode, signIn, signInWithCode, tag } from './support.ts';
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -8,8 +8,8 @@ const FRIEND = 'friend@example.com';
 test('a friend is invited, comes in by the link, and finds a diary of their own', async ({
   page,
   browser,
-}, info) => {
-  const email = `${info.project.name}-${FRIEND}`;
+}) => {
+  const email = `${tag()}-${FRIEND}`;
   await signIn(page, '/settings');
   await page.getByRole('link', { name: 'Who can sign in' }).click();
   await page.getByRole('link', { name: 'Invite someone' }).click();
