@@ -35,7 +35,11 @@ export class AccountsObject extends DurableObject<Env> implements AccountsApi {
 
   private async start(): Promise<void> {
     const target = durableTarget(this.ctx.storage);
-    const isNew = appliedVersions(target).size === 0;
+    const applied = appliedVersions(target);
+    const isNew = applied.size === 0;
+    const pending = migrations.some((m) => !applied.has(m.version));
+    // A copy is put aside first, so a bad migration can be undone with a restore.
+    if (pending && !isNew) await keepBefore(this.env.BACKUPS, 'accounts', this.dump(), clock);
     for (const name of migrate(target, migrations)) console.log(`Accounts: ${name}`);
     if (isNew) await this.restore();
     await this.accounts.ensureOwner(this.env.OWNER_EMAIL);
