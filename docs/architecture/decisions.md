@@ -201,3 +201,9 @@ David is about to invite friends who have a drip machine or nothing, and buy ord
 - **A first brewer leads on to the cup.** It used to end on Gear, and whoever came to log a cup had to find the way back.
 
 Left for when a friend has used it: Insights by drink and by place, and gentler words around extraction, strength and the bag's verdict.
+
+## 2026-12-21 — A change is checked once
+
+Every merge ran the whole gate a second time on `main`, on the same code its pull request had just passed, and the deploy waited for it. David does not want that. Now `check.yml` first asks GitHub whether merging changed anything: if `main` had nothing the branch lacked and the branch's last commit passed, the second run is skipped and the deploy can start. When it cannot tell, it runs everything, so the shortcut can only cost time, never let unchecked code through. A squashed or rebased merge has no branch to compare with, so it always gets the full run.
+
+The same evening a deploy started by hand sat queued with nothing to approve, and the automatic one waited behind it until the first was cancelled. A newer deploy now replaces an older one that is still waiting, so a merge that was never put live cannot hold up the next release.
