@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { hashToken } from '../../src/accounts/accounts.ts';
 import { LEAKED, movableClock, OWNER, SITE, testApp, testSignIn, words } from '../support/app.ts';
 
@@ -23,8 +23,16 @@ async function withPassword(clock = movableClock()) {
   const miss = async (times: number, email = OWNER) => {
     for (let i = 0; i < times; i += 1) await attempt('not this one', email);
   };
-  return { ...t, clock, session, attempt, miss };
+  /** As if this many had been missed already, without the slow work of each. */
+  const missed = async (times: number) => {
+    await miss(1);
+    t.sqlite.prepare('update password_misses set misses = ?').run(times);
+  };
+  return { ...t, clock, session, attempt, miss, missed };
 }
+
+/** Checking a password is slow on purpose, and slower still on GitHub's machines. */
+vi.setConfig({ testTimeout: 30_000 });
 
 describe('signing in with a password', () => {
   it('leads to the page asked for, on a device that stays signed in', async () => {
@@ -99,7 +107,8 @@ describe('signing in with a password', () => {
 describe('guessing at a password', () => {
   it('has to wait after five misses, twice as long each time, up to a quarter of an hour', async () => {
     const t = await withPassword();
-    await t.miss(5);
+    await t.missed(4);
+    await t.miss(1);
     let now = 0;
     for (const minutes of [1, 2, 4, 8, 15, 15]) {
       const told = await words(await t.attempt(GOOD));
@@ -110,8 +119,14 @@ describe('guessing at a password', () => {
     }
     t.clock.set(later(now + 15));
     expect((await t.attempt(GOOD)).status).toBe(303);
-    // The right one clears the count.
-    await t.miss(4);
+  });
+
+  it('starts from nothing again after the right one', async () => {
+    const t = await withPassword();
+    await t.missed(4);
+    expect((await t.attempt(GOOD)).status).toBe(303);
+    expect(t.sqlite.prepare('select * from password_misses').all()).toEqual([]);
+    await t.miss(1);
     expect((await t.attempt(GOOD)).status).toBe(303);
   });
 
