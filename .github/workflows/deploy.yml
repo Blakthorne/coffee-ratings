@@ -17,9 +17,12 @@ permissions:
   contents: write
   checks: read
 
+# One deploy at a time, and the newest is the one that matters: it takes the place of an
+# older one still waiting for approval, which would otherwise hold it up for ever. One cut
+# off after it was approved is still built by Cloudflare; only the watching stops.
 concurrency:
   group: deploy
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   deploy:
