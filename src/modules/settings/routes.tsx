@@ -1,13 +1,13 @@
 // Settings: the hub behind the gear on Home, and the units Dialed shows.
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
-import { goTo } from '../../auth/middleware.ts';
 import type { AppEnv } from '../../env.ts';
 import { isTimeZone, nowString } from '../../time/time.ts';
 import { ErrorSummary, emptyForm, type FormState, SelectField, Tiles } from '../../ui/fields.tsx';
 import { check, oneOf, readForm, text } from '../../ui/form.ts';
 import { Group, Header, Row, RowEndIcon, Rows } from '../../ui/kit.tsx';
 import { renderPage } from '../../ui/layout.tsx';
+import { goTo } from '../../ui/requests.ts';
 import { withToast } from '../../ui/toasts.ts';
 import { BackupWarning, backupStatus, settingsExtras } from './extras.tsx';
 
@@ -24,13 +24,14 @@ settingsRoutes.get('/settings', async (c) => {
   const gearLine =
     [...brewers.map((b) => b.name), ...grinders.map((g) => g.name)].join(', ') ||
     'Add your brewer and grinder';
+  const backups = await backupStatus(c);
   return renderPage(
     c,
     { title: 'Settings', bar: 'tabs', tab: 'home' },
     <>
       <Header title="Settings" back={{ href: '/', label: 'Back to Home' }} />
       <main class="kx-page__body">
-        <BackupWarning status={await backupStatus(c)} c={c} />
+        <BackupWarning status={backups} c={c} />
         <Group title="Brewing">
           <Rows>
             <Row href="/gear" title="Gear" sub={gearLine} end={<RowEndIcon icon="next" />} />
@@ -52,7 +53,7 @@ settingsRoutes.get('/settings', async (c) => {
             />
           </Rows>
         </Group>
-        {await settingsExtras(c)}
+        {await settingsExtras(c, backups)}
       </main>
     </>,
   );

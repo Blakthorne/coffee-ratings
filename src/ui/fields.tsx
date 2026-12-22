@@ -74,8 +74,8 @@ function Label(props: {
 
 export function TextField(
   props: Common & {
-    type?: 'text' | 'url' | 'date' | 'time' | 'password' | 'search';
-    inputmode?: 'text' | 'decimal' | 'numeric' | 'url';
+    type?: 'text' | 'url' | 'date' | 'time' | 'email' | 'search';
+    inputmode?: 'text' | 'decimal' | 'numeric' | 'url' | 'email';
     placeholder?: string;
     words?: boolean;
     autocomplete?: string;
