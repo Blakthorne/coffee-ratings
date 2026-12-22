@@ -11,6 +11,14 @@ node_modules/
 dist/
 *.tsbuildinfo
 
+# What the Cloudflare build gathers and writes
+.assets/
+.cloudflare/
+.wrangler/
+.dev.vars*
+!.dev.vars.example
+!.dev.vars.e2e
+
 # Local data, secrets and test output: never committed
 data/
 .env

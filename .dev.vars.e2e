@@ -1,0 +1,3 @@
+# The browser tests' stand-ins (cf build --mode e2e). Nothing here is real or secret.
+OWNER_EMAIL=owner@example.com
+MAIL_FROM=sign-in@example.com
