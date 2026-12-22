@@ -182,3 +182,8 @@ David wants to text a friend one link and have the phone offer the rest. No link
 - **Dialed opened from the home screen never shows it.** There an iPhone leaves Safari out of its User-Agent, and `home-screen.js` checks again before the page shows.
 - **A cookie remembers it**, so it is offered once on each phone. On an iPhone only passing on it counts, so someone who opens the link twice still finds the steps.
 - **An invitation opened on an iPhone leads to the step first**, and "Sign in here instead" leads back to the invitation. Someone who follows the steps signs in with a code, and the invitation is left unused.
+
+## 2026-12-21 — Cloudflare deploys from a branch, and the old server is retired
+
+- **No Cloudflare key on GitHub.** GitHub cannot sign in to Cloudflare without a stored key, and this repo is public. So Cloudflare pulls instead: it watches a branch named `live`, and approving a deploy moves that branch to the approved commit. David's approval in GitHub stays the one gate. Builds of any other branch are off, so nobody's pull request runs with Cloudflare's key.
+- **The old home server is off.** Its database and every backup of it were empty, so there was nothing to bring over but the units. `infra/` is gone from the repo and remains in git at `cd8b852`. `scripts/ca/` stays: another service at home still uses certificates made with it.
