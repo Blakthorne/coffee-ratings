@@ -22,14 +22,16 @@ Two kinds of SQLite database, each inside a Durable Object: one **diary** per pe
 
 ## Accounts' tables
 
-| Table                | Holds                                                                                                                                   |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `people`             | who may sign in: email, whether they are the owner (exactly one), when they were let go. A number is never used twice: it names a diary |
-| `invitations`        | the link in an invitation, hashed, good once for a week; one per person                                                                 |
-| `sessions`           | signed-in devices, by the SHA-256 of their token                                                                                        |
-| `sign_in_codes`      | emailed codes, hashed, tied to the browser that asked, five tries at most                                                               |
-| `passkeys`           | the public half of each passkey                                                                                                         |
-| `passkey_challenges` | the questions passkeys answer, each good once for five minutes                                                                          |
+| Table                | Holds                                                                                                                                                                      |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `people`             | who may sign in: email, whether they are the owner (exactly one), when they were let go, when they were offered a password. A number is never used twice: it names a diary |
+| `invitations`        | the link in an invitation, hashed, good once for a week; one per person                                                                                                    |
+| `sessions`           | signed-in devices, by the SHA-256 of their token, and when a code, passkey or invitation proved who it was                                                                 |
+| `passwords`          | a password's scrypt hash, one per person at most. In no backup                                                                                                             |
+| `password_misses`    | wrong passwords in a row for an address, hashed, on the list or not, and how long it has to wait                                                                           |
+| `sign_in_codes`      | emailed codes, hashed, tied to the browser that asked, five tries at most                                                                                                  |
+| `passkeys`           | the public half of each passkey                                                                                                                                            |
+| `passkey_challenges` | the questions passkeys answer, each good once for five minutes                                                                                                             |
 
 ## Storage conventions
 

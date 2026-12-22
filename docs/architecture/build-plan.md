@@ -26,6 +26,7 @@ After the milestones, changes David asks for go up one branch and pull request e
 | Moving to Cloudflare Workers: a diary per person, codes by email and passkeys, photos and backups in R2            | `cloudflare`     | Merged; live |
 | A step on the way in that puts Dialed on the home screen (spec 1.5.0)                                              | `home-screen`    | Merged; live |
 | A way in for friends with little gear: a first cup before any gear, a drip machine, Weights and times (spec 1.6.0) | `for-friends`    | Merged       |
+| Signing in with an email address and a password, beside codes and passkeys (spec 1.7.0)                            | `passwords`      | In review    |
 
 Outside the repo: the plan's Step 0 on the homelab (lengthening an existing service's certificate) was done on 2026-12-06.
 
