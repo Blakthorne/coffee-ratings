@@ -1,7 +1,7 @@
 ---
 name: Icon
 purpose: A small outline picture that helps a label read faster.
-variants: [add, back, camera, check, close, coffees, delete, down, edit, favorite, home, image, info, insights, less, more, next, places, search, settings, want, warning]
+variants: [add, back, camera, check, close, coffees, delete, down, edit, favorite, home, home-add, image, info, insights, less, more, next, places, search, settings, share, want, warning]
 states: [default]
 sizes: [sm, md, lg]
 tokens:
@@ -61,6 +61,8 @@ The set is Phosphor, regular weight (MIT license, in `design/icons/`). Save the 
     <li><span class="kx-icon kx-icon--lg kx-icon--want" aria-hidden="true"></span>want</li>
     <li><span class="kx-icon kx-icon--lg kx-icon--info" aria-hidden="true"></span>info</li>
     <li><span class="kx-icon kx-icon--lg kx-icon--warning" aria-hidden="true"></span>warning</li>
+    <li><span class="kx-icon kx-icon--lg kx-icon--share" aria-hidden="true"></span>share</li>
+    <li><span class="kx-icon kx-icon--lg kx-icon--home-add" aria-hidden="true"></span>home-add</li>
   </ul>
 </div>
 ```

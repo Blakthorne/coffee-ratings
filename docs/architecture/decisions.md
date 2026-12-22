@@ -170,3 +170,15 @@ Dialed gets a subdomain of a domain that is already on Cloudflare and has anothe
 - **The limit on sign-in attempts is in the app** (30 forms a minute from one address), not a rule on the domain, so nothing about the other site changes.
 - **Email comes from Dialed's own subdomain**, set up apart from the other site's.
 - **Logs leave out the query of every address.** It can hold an invitation, or what someone searched for.
+
+## 2026-12-21 — Putting Dialed on a friend's home screen
+
+David wants to text a friend one link and have the phone offer the rest. No link can install an app by itself, so signing in gained a step that asks. David chose its look from rendered options, and with it two icons and a blank label above a list of steps.
+
+- **An iPhone gets it before signing in.** The app on the home screen keeps its own sign-in, so signing in first would mean doing it twice. No page can ask an iPhone to install anything, so it is steps, in the words of Apple's own guide for iOS 27.
+- **Android gets it last**, after the passkey, because Chrome and the installed app share one sign-in. By then Chrome is usually ready to ask: it wants a tap and 30 seconds on the site first. The button opens Chrome's own question; if Chrome is not ready within a second and a half, or the answer is no, the steps for its menu show instead.
+- **Only Chrome itself on Android.** Samsung Internet, Edge and the rest keep these things in menus of their own, which the steps would describe wrongly. They go straight in.
+- **Which phone it is comes from the User-Agent**, on the server, so the right page arrives whole. A wrong guess costs one press: every step has a way past it.
+- **Dialed opened from the home screen never shows it.** There an iPhone leaves Safari out of its User-Agent, and `home-screen.js` checks again before the page shows.
+- **A cookie remembers it**, so it is offered once on each phone. On an iPhone only passing on it counts, so someone who opens the link twice still finds the steps.
+- **An invitation opened on an iPhone leads to the step first**, and "Sign in here instead" leads back to the invitation. Someone who follows the steps signs in with a code, and the invitation is left unused.

@@ -11,6 +11,8 @@ const named = (name: string) => (secure: boolean) => (secure ? `__Host-${name}` 
 export const sessionCookieName = named('dialed_session');
 /** Ties an emailed code to the browser that asked for it. */
 export const flowCookieName = named('dialed_code');
+/** Set once a phone has been offered the home screen step (src/ui/home-screen.tsx). */
+export const homeScreenCookieName = named('dialed_home_screen');
 
 const base = (secure: boolean): CookieOptions => ({ httpOnly: true, sameSite: 'Lax', secure, path: '/' });
 
@@ -23,6 +25,9 @@ export const flowCookie = (secure: boolean): CookieOptions => ({
   ...base(secure),
   maxAge: CODE_MINUTES * 60,
 });
+
+/** Kept as long as a sign-in is. */
+export const homeScreenCookie = sessionCookie;
 
 /** A short description of the device, for the list of signed-in sessions. */
 export function deviceLabel(userAgent: string | undefined): string {

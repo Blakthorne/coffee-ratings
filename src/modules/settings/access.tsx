@@ -9,6 +9,12 @@ import type { AppEnv } from '../../env.ts';
 import { formatDay, formatTime, instantToLocal } from '../../time/time.ts';
 import { ErrorSummary, emptyForm, type FormState, TextField } from '../../ui/fields.tsx';
 import { check, readForm, requiredText } from '../../ui/form.ts';
+import {
+  AndroidStep,
+  canComeAfterSignIn,
+  HOME_SCREEN_TITLE,
+  rememberOffered,
+} from '../../ui/home-screen.tsx';
 import { paramId } from '../../ui/http.ts';
 import {
   Banner,
@@ -209,6 +215,18 @@ accessRoutes.get('/passkeys/new', (c) => {
         />
       </main>
     </>,
+  );
+});
+
+/** Offered once on an Android phone, last of all on the way in. */
+accessRoutes.get('/home-screen', (c) => {
+  const next = safeNext(c.req.query('next'));
+  if (!canComeAfterSignIn(c)) return c.redirect(next, 303);
+  rememberOffered(c);
+  return renderPage(
+    c,
+    { title: HOME_SCREEN_TITLE, bar: 'none', homeScreen: next },
+    <AndroidStep onward={next} />,
   );
 });
 

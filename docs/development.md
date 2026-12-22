@@ -60,7 +60,7 @@ db/migrations/        a diary's tables, dbmate format, add-only
 db/accounts/          the accounts' tables, the same way
 design/               the design spec: source of truth for every screen
 docs/                 domain, decisions, build plan, schema, runbooks
-public/               app.js, passkeys.js, app.css, the manifest and icons
+public/               app.js, passkeys.js, home-screen.js, app.css, the manifest and icons
 scripts/              check, guards, codegen, icons, the browser tests, deploy
 src/
   worker.ts diary.ts app.ts

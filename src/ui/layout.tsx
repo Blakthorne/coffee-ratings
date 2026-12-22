@@ -29,6 +29,8 @@ export type PageOptions = {
   extra?: Child;
   /** The page adds or uses a passkey. */
   passkeys?: boolean;
+  /** The page is the home screen step, and this is where it leads. */
+  homeScreen?: string;
 };
 
 const HTMX_CONFIG = JSON.stringify({
@@ -47,8 +49,13 @@ const HTMX_CONFIG = JSON.stringify({
   ],
 });
 
-/** `passkeys` adds the scripts a page needs to add or use one. */
-export function Document(props: { title: string; passkeys?: boolean | undefined; children?: Child }) {
+/** `passkeys` and `homeScreen` add the scripts those pages need; see PageOptions. */
+export function Document(props: {
+  title: string;
+  passkeys?: boolean | undefined;
+  homeScreen?: string | undefined;
+  children?: Child;
+}) {
   return (
     <>
       {raw('<!DOCTYPE html>')}
@@ -71,6 +78,9 @@ export function Document(props: { title: string; passkeys?: boolean | undefined;
           {/* Not deferred: it must be listening before the page's first render to say how
               this page and the last one relate (see design/foundations/motion.md). */}
           <script src={assetUrl('/assets/transitions.js')} />
+          {props.homeScreen && (
+            <script src={assetUrl('/assets/home-screen.js')} data-onward={props.homeScreen} />
+          )}
           {/* Holds the first render until the whole page is read, so the tab bar at its end
               is there when the browser moves from the last page to this one. */}
           <link rel="expect" href="#kx-page-end" blocking="render" />
@@ -161,12 +171,12 @@ export function bagLine(
  */
 export function renderPlainPage(
   c: Context,
-  opts: { title: string; passkeys?: boolean },
+  opts: { title: string; passkeys?: boolean; homeScreen?: string },
   content: Child,
   status = 200,
 ) {
   return c.html(
-    <Document title={opts.title} passkeys={opts.passkeys}>
+    <Document title={opts.title} passkeys={opts.passkeys} homeScreen={opts.homeScreen}>
       <PageBar.Provider value="none">
         <div class="kx-page">{content}</div>
       </PageBar.Provider>
@@ -227,7 +237,7 @@ export async function renderPage(c: Context<AppEnv>, opts: PageOptions, content:
     );
   }
   return c.html(
-    <Document title={opts.title} passkeys={opts.passkeys}>
+    <Document title={opts.title} passkeys={opts.passkeys} homeScreen={opts.homeScreen}>
       <PageBar.Provider value={opts.bar}>
         {column}
         {opts.extra}
