@@ -26,7 +26,7 @@ Four main screens and a Log button, always at the bottom.
 - **A form is closed, not gone back from.** Its way out is an X. Saving a form puts the next page in its place in the history, so going back never lands on a form already saved.
 - **A page you return to is current.** Going back shows the kept page at once. If anything was saved in the meantime, it loads again so it never shows old news.
 - **The current tab goes to the top.** Pressing the tab you are on scrolls its page back to the top.
-- **Log is one tap from anywhere.** From a bag on Home or from a coffee's page it goes straight to the cup form for that coffee. From anywhere else it asks "What are you drinking?" in a Sheet: your open bags, "Something at a café", or "A new coffee".
+- **Log is one tap from anywhere.** From a bag on Home or from a coffee's page it goes straight to the cup form for that coffee. From anywhere else it asks "What are you drinking?" in a Sheet: your open bags, "Something at a café", or "A new coffee". Until there has been a bag at all, the choice is "Something at home" or "Something at a café".
 - **The top corners hold the occasional things**: Add on a list, Edit on a page, the gear on Home. Nothing used every day lives there.
 - **Destructive actions hide one level down**, in the More menu of the thing's own page, and always ask first.
 - **After a form is saved** you return to the screen you started from.

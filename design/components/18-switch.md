@@ -36,6 +36,7 @@ A row: the label on the left and the track on the right. The whole row is the ta
 - The thumb slides and the track changes color over `duration.base`. Nothing else moves.
 - Flipping it gives a tick under the thumb where the phone allows one. See Motion, "A tick under the thumb".
 - An optional second line under the label explains what on means.
+- **On a page with no Save bar** (Weights and times, under Gear) it takes effect as it is flipped, and nothing else says so. If Dialed can't be reached, it goes back to where it was and a Banner says that.
 
 ## Accessibility
 - A native checkbox with `role="switch"`, so it is announced as on or off.

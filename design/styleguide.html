@@ -1332,7 +1332,7 @@ img, table, pre { max-width: 100%; }
 <header class="sg-top">
   <span class="sg-mark">D</span>
   <span class="sg-title"><b>Dialed</b><small>Design specification &amp; style guide</small></span>
-  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>529a464723e7</code></span>
+  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>0430a137c693</code></span>
 
   <details class="sg-menu"><summary>Contents</summary><nav class="sg-menu-list" aria-label="Contents">
     <a class="top" href="#sg-principles">Principles</a>
@@ -2110,7 +2110,7 @@ img, table, pre { max-width: 100%; }
 <tr><td>Something worked</td><td>Glad and brief</td><td>Saved. Enjoy the cup!</td></tr>
 <tr><td>Something needs fixing</td><td>Helpful, never blaming. Says what is needed</td><td>That isn't a setting on the K-Ultra. Try something like 0.8.4.</td></tr>
 <tr><td>Something went wrong on Dialed's side</td><td>Calm and honest. Says what is safe</td><td>Couldn't reach Dialed just now. Everything you entered is still here, so give Save another go.</td></tr>
-<tr><td>The first visit</td><td>Encouraging</td><td>Welcome in. Three small steps and you're brewing.</td></tr>
+<tr><td>The first visit</td><td>Encouraging</td><td>Welcome in. Your first cup goes here.</td></tr>
 <tr><td>An empty screen</td><td>Inviting</td><td>Nothing here yet. Let's add the one you're drinking now.</td></tr>
 <tr><td>Before deleting</td><td>Plain and serious. No softening</td><td>Your Dec 6 cup of Hambela Natural will be gone for good.</td></tr>
 </tbody></table>
@@ -2904,6 +2904,7 @@ img, table, pre { max-width: 100%; }
 <li>The thumb slides and the track changes color over <code>duration.base</code>. Nothing else moves.</li>
 <li>Flipping it gives a tick under the thumb where the phone allows one. See Motion, "A tick under the thumb".</li>
 <li>An optional second line under the label explains what on means.</li>
+<li><strong>On a page with no Save bar</strong> (Weights and times, under Gear) it takes effect as it is flipped, and nothing else says so. If Dialed can't be reached, it goes back to where it was and a Banner says that.</li>
 </ul>
 <h2>Accessibility</h2>
 <ul>
@@ -3328,7 +3329,8 @@ img, table, pre { max-width: 100%; }
 <h2>Behavior</h2>
 <ul>
 <li>The columns share the width equally, with the rating at the right. Four recipe columns fit a 320px screen.</li>
-<li><code>--kx-history-cols</code> sets the number of recipe columns. Pour-over and immersion use grind, dose, water, time. Espresso uses grind, dose, yield, time.</li>
+<li><code>--kx-history-cols</code> sets the number of recipe columns. Pour-over and immersion use grind, dose, water, time. Espresso uses grind, dose, yield, time. A drip machine uses dose, water, milk.</li>
+<li>With Weights and times off, a column that would be all dashes is left out. When that leaves none, the brewer's name stands beside the rating.</li>
 <li>Numbers are tabular, so a column reads straight down.</li>
 <li>Each row is a link to its cup, washed edge to edge on hover and press.</li>
 <li><strong>Lit</strong>: the row of a cup you just saved is washed with <code>color.state.modified-bg</code> while its Toast shows, as a List row is.</li>
@@ -4347,12 +4349,18 @@ img, table, pre { max-width: 100%; }
 </ul>
 <h3>The cup form, by brew family</h3>
 <table><thead><tr><th>Family</th><th>Rows in Recipe</th></tr></thead><tbody>
+<tr><td>Drip machine</td><td>Brewer, Dose, Water, Milk, Iced</td></tr>
 <tr><td>Pour-over</td><td>Brewer, Grind, Dose, Water, Time, Temperature, Technique</td></tr>
 <tr><td>Immersion</td><td>Brewer, Grind, Dose, Water, Steep time, Temperature</td></tr>
 <tr><td>Espresso</td><td>Brewer, Grind, Dose, Yield, Shot time, then Drink, Milk, Iced</td></tr>
 <tr><td>Capsule</td><td>Drink, Iced, Water or milk</td></tr>
 <tr><td>At a café</td><td>Place, Drink, Milk, Iced, Coffee if known, Price</td></tr>
 </tbody></table>
+<ul>
+<li><strong>Weights and times</strong> is one switch, under Gear. Off, the rows that take a scale, a timer or a thermometer are left out: Dose, Water, Yield, Time and Temperature, whatever a family calls them. A French press is then a brewer and how it was. A cup or recipe that already has a number keeps its rows, so nothing saved is lost or stuck.</li>
+<li>It is off for someone new, who is asked once, with their first brewer.</li>
+<li><strong>Kinds of brewer come with examples</strong> where the name alone may not say enough: Pour-over (V60, Chemex), Immersion (French press, AeroPress), Capsule (Nespresso, Keurig). The examples are only in the list you choose from; everywhere else the kind goes by its name.</li>
+</ul>
 <p>Every cup then has the same three groups: <strong>How was it</strong> (Rating, The bag, Extraction, Strength, Flavors), <strong>Notes</strong> (Notes, Next time) and <strong>Photos</strong>.</p>
 <ul>
 <li><strong>The bag</strong> is the verdict on the whole bag, kept beside the rating of this cup so that judging the coffee is as routine as judging the cup. It is a Stepper in half points. It starts at the bag's verdict as you last left it; on a bag with none it is empty, and the first press starts from the average of the bag's cups (7.0 with no rated cup). It is saved with the cup. Left empty, the verdict stays as it was.</li>
@@ -4594,7 +4602,7 @@ img, table, pre { max-width: 100%; }
 </ul>
 <h3>Page templates</h3>
 <table><thead><tr><th>Page</th><th>Top to bottom</th><th>Bar</th></tr></thead><tbody>
-<tr><td>Home</td><td>Wordmark and gear, Open bags, Not rated yet, Recent cups</td><td>Tabs</td></tr>
+<tr><td>Home</td><td>Wordmark and gear, Open bags, Not rated yet, Recent cups (a blank label first, until the first cup)</td><td>Tabs</td></tr>
 <tr><td>Coffees</td><td>Title and Add, search, filter chips, the list</td><td>Tabs</td></tr>
 <tr><td>A coffee</td><td>Back and Edit, Coffee label, photos, About, Bags (each ending in its verdict), one Cup history per brew family</td><td>Tabs</td></tr>
 <tr><td>A bag</td><td>Back, title and More, its facts (with the average and best of its own cups), Verdict, Log a cup and Finish, its cups</td><td>Tabs</td></tr>
@@ -4603,7 +4611,8 @@ img, table, pre { max-width: 100%; }
 <tr><td>Places</td><td>Title and Add, Favorites, Want to visit, Visited</td><td>Tabs</td></tr>
 <tr><td>A place</td><td>Back, title and Edit, About, photos, Cups here</td><td>Tabs</td></tr>
 <tr><td>Insights</td><td>Title, then one group of Bar rows per question</td><td>Tabs</td></tr>
-<tr><td>Gear, Recipes, Settings</td><td>Back and title, grouped rows</td><td>Tabs</td></tr>
+<tr><td>Gear</td><td>Back and title, Brewers, Grinders, Measuring (the Weights and times switch)</td><td>Tabs</td></tr>
+<tr><td>Recipes, Settings</td><td>Back and title, grouped rows</td><td>Tabs</td></tr>
 </tbody></table>
 <h3>Rules</h3>
 <ul>
@@ -4808,7 +4817,7 @@ img, table, pre { max-width: 100%; }
 <li><strong>A form is closed, not gone back from.</strong> Its way out is an X. Saving a form puts the next page in its place in the history, so going back never lands on a form already saved.</li>
 <li><strong>A page you return to is current.</strong> Going back shows the kept page at once. If anything was saved in the meantime, it loads again so it never shows old news.</li>
 <li><strong>The current tab goes to the top.</strong> Pressing the tab you are on scrolls its page back to the top.</li>
-<li><strong>Log is one tap from anywhere.</strong> From a bag on Home or from a coffee's page it goes straight to the cup form for that coffee. From anywhere else it asks "What are you drinking?" in a Sheet: your open bags, "Something at a café", or "A new coffee".</li>
+<li><strong>Log is one tap from anywhere.</strong> From a bag on Home or from a coffee's page it goes straight to the cup form for that coffee. From anywhere else it asks "What are you drinking?" in a Sheet: your open bags, "Something at a café", or "A new coffee". Until there has been a bag at all, the choice is "Something at home" or "Something at a café".</li>
 <li><strong>The top corners hold the occasional things</strong>: Add on a list, Edit on a page, the gear on Home. Nothing used every day lives there.</li>
 <li><strong>Destructive actions hide one level down</strong>, in the More menu of the thing's own page, and always ask first.</li>
 <li><strong>After a form is saved</strong> you return to the screen you started from.</li>
@@ -4837,6 +4846,7 @@ img, table, pre { max-width: 100%; }
 <h3>Empty</h3>
 <p>A bare main screen shows a blank label and one button. An empty section on a fuller page shows one sentence. A section that is merely optional is left out.</p>
 <table><thead><tr><th>Where</th><th>Small capitals</th><th>Display line</th><th>Help</th><th>Button</th></tr></thead><tbody>
+<tr><td>Home</td><td>Welcome in</td><td>Your first cup goes here</td><td>One from home or one from a café, whichever you're having.</td><td>Log a cup</td></tr>
 <tr><td>Coffees</td><td>Nothing here yet</td><td>Your first bag goes here</td><td>Let's add the one you're drinking now.</td><td>Add a coffee</td></tr>
 <tr><td>Places</td><td>No places yet</td><td>Your first café goes here</td><td>Add a spot you love, or one you've been meaning to try.</td><td>Add a place</td></tr>
 <tr><td>Insights</td><td>Not enough cups yet</td><td>Your taste will show up here</td><td>Log a few more cups and come back.</td><td>none</td></tr>
@@ -4848,7 +4858,7 @@ img, table, pre { max-width: 100%; }
 <tr><td>A search with no matches</td><td>Nothing matches "gesha". Try a roaster or a country instead.</td></tr>
 </tbody></table>
 <h3>First run</h3>
-<p>On day one Home shows a short list of first steps in place of its usual sections. Each step is ticked off as it is done, and the list goes away once all three are.</p>
+<p>Until the first cup, Home shows a blank label and one button. The button opens the sheet Log opens, which asks where the cup is: at home, or at a café. The label goes with the first cup of any kind; a bag already open is listed under it.</p>
 <div class="example"><div class="kx-demo kx-demo--screen" data-demo-tabs>
   <div class="kx-demo__scroll">
     <div class="kx-page kx-page--tabs">
@@ -4857,18 +4867,17 @@ img, table, pre { max-width: 100%; }
         <a class="kx-btn kx-btn--ghost kx-btn--icon" href="#p-states" aria-label="Gear and settings"><span class="kx-icon kx-icon--settings" aria-hidden="true"></span></a>
       </header>
       <div class="kx-page__body">
-        <div class="kx-banner">
-          <span class="kx-icon kx-icon--info" aria-hidden="true"></span>
-          <p class="kx-banner__text">Welcome in. Three small steps and you're brewing.</p>
+        <div class="kx-empty">
+          <div class="kx-label kx-label--blank">
+            <div class="kx-label__frame">
+              <p class="kx-label__roaster">Welcome in</p>
+              <span class="kx-label__rule" aria-hidden="true"><i></i></span>
+              <p class="kx-label__name">Your first cup goes here</p>
+              <p class="kx-label__notes">One from home or one from a café, whichever you're having.</p>
+            </div>
+          </div>
+          <a class="kx-btn kx-btn--secondary kx-btn--block" href="#p-states"><span class="kx-icon kx-icon--add" aria-hidden="true"></span>Log a cup</a>
         </div>
-        <section class="kx-group">
-          <h4 class="kx-group__title">Getting started</h4>
-          <ul class="kx-card kx-rows">
-            <li><a class="kx-row" href="#p-states"><span class="kx-row__main"><span class="kx-row__title">Add your gear</span><span class="kx-row__sub">V60 02 and K-Ultra added</span></span><span class="kx-row__end"><span class="kx-icon kx-icon--check" aria-hidden="true"></span><span class="kx-vh">Done</span></span></a></li>
-            <li><a class="kx-row" href="#p-states"><span class="kx-row__main"><span class="kx-row__title">Add a coffee</span><span class="kx-row__sub">The bag you're drinking now</span></span><span class="kx-row__end"><span class="kx-icon kx-icon--next" aria-hidden="true"></span></span></a></li>
-            <li><a class="kx-row" href="#p-states"><span class="kx-row__main"><span class="kx-row__title">Log your first cup</span><span class="kx-row__sub">It takes about a minute</span></span><span class="kx-row__end"><span class="kx-icon kx-icon--next" aria-hidden="true"></span></span></a></li>
-          </ul>
-        </section>
       </div>
     </div>
   </div>
@@ -4880,6 +4889,7 @@ img, table, pre { max-width: 100%; }
     <a class="kx-tabbar__tab" href="#p-states"><span class="kx-icon kx-icon--lg kx-icon--insights" aria-hidden="true"></span>Insights</a>
   </nav>
 </div></div>
+<p><strong>A first cup at home</strong> goes straight through: the brewer, then the coffee, then the cup, each form's button naming the next ("Save and add your coffee", "Save and log a cup"). The brewer's form opens with a note, "First, what do you make your coffee with? You only need to say this once.", and asks for a name, a kind and Weights and times, nothing else. The X leads Home.</p>
 <h3>Loading</h3>
 <ul>
 <li>A page arrives whole. There are no skeletons and no spinner standing in for content.</li>
@@ -5021,7 +5031,7 @@ img, table, pre { max-width: 100%; }
 <tr><td><code>audit.mjs</code></td><td>No raw colors, no primitive tokens, and every control declares its cursor</td></tr>
 </tbody></table>
 <h2 id="gov-versioning">Versioning</h2>
-<p>The spec has one version number, kept here. <strong>Current: 1.5.0</strong></p>
+<p>The spec has one version number, kept here. <strong>Current: 1.6.0</strong></p>
 <ul>
 <li><strong>Major</strong>: a principle, the palette or a typeface changes, or a component is removed.</li>
 <li><strong>Minor</strong>: a component, a token or a pattern is added.</li>
@@ -5029,6 +5039,7 @@ img, table, pre { max-width: 100%; }
 </ul>
 <h2 id="gov-changelog">Changelog</h2>
 <ul>
+<li>2026-12-21 — 1.6.0 — Approved by David from rendered options, so friends with little gear can start with a cup. Home on day one is a blank label and Log a cup, in place of the three first steps (States, "First run"); Log offers home or a café until there has been a bag. Drip machine is a brew family, and the kinds of brewer come with examples. Weights and times is a switch under Gear that leaves the measured rows off the cup form; a Switch on a page with no Save bar takes effect as it is flipped. A Cup history without numbers leaves out its empty columns.</li>
 <li>2026-12-21 — 1.5.0 — Approved by David from rendered options: putting Dialed on the home screen, a step on the way in (States, "On the home screen"). A blank label may stand above the steps it introduces, and a screen with no tab bar may have a primary button under it. New icons: share and home-add.</li>
 <li>2026-12-21 — 1.4.0 — Approved by David from rendered screens, for Dialed with a few people in it. Signing in is a pattern now (States): an emailed code or a passkey in place of the password, the passkey offer, the invitation, and Who can sign in. Built from existing components; none was added or changed.</li>
 <li>2026-12-11 — 1.3.0 — Approved by David from rendered options, to make Dialed feel like an app on a phone. The Page header stays at the top and takes a veil (<code>surface.veil</code>, <code>size.bar-blur</code>) once the page scrolls under it, with a late title on a coffee's page. A Sheet has a grabber (<code>size.grabber</code>), follows a finger dragged down, and slides away however it closes; opened by touch it shows no focus ring. A form's way out is the X. Back steps back through the phone's history, a saved form leaves none behind, and a page returned to is kept and current. The current tab scrolls to the top. Controls take no long-press preview or text selection, a double tap never zooms, and a form cannot be pulled to reload. A tick under the thumb on steps, ratings, switches and Save where the phone allows. A verdict now belongs to a bag: each bag's row ends in its own, the Cup history gains a bag line, the cup form gains "The bag" row, and Home's Not rated yet lists finished bags with none. Add a coffee leads with Photos, and a coffee you have had before becomes a new bag.</li>

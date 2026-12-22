@@ -25,7 +25,7 @@ The voice stays the same; the tone follows the moment.
 | Something worked | Glad and brief | Saved. Enjoy the cup! |
 | Something needs fixing | Helpful, never blaming. Says what is needed | That isn't a setting on the K-Ultra. Try something like 0.8.4. |
 | Something went wrong on Dialed's side | Calm and honest. Says what is safe | Couldn't reach Dialed just now. Everything you entered is still here, so give Save another go. |
-| The first visit | Encouraging | Welcome in. Three small steps and you're brewing. |
+| The first visit | Encouraging | Welcome in. Your first cup goes here. |
 | An empty screen | Inviting | Nothing here yet. Let's add the one you're drinking now. |
 | Before deleting | Plain and serious. No softening | Your Dec 6 cup of Hambela Natural will be gone for good. |
 

@@ -5,6 +5,7 @@ A bare main screen shows a blank label and one button. An empty section on a ful
 
 | Where | Small capitals | Display line | Help | Button |
 |---|---|---|---|---|
+| Home | Welcome in | Your first cup goes here | One from home or one from a café, whichever you're having. | Log a cup |
 | Coffees | Nothing here yet | Your first bag goes here | Let's add the one you're drinking now. | Add a coffee |
 | Places | No places yet | Your first café goes here | Add a spot you love, or one you've been meaning to try. | Add a place |
 | Insights | Not enough cups yet | Your taste will show up here | Log a few more cups and come back. | none |
@@ -17,7 +18,7 @@ A bare main screen shows a blank label and one button. An empty section on a ful
 | A search with no matches | Nothing matches "gesha". Try a roaster or a country instead. |
 
 ### First run
-On day one Home shows a short list of first steps in place of its usual sections. Each step is ticked off as it is done, and the list goes away once all three are.
+Until the first cup, Home shows a blank label and one button. The button opens the sheet Log opens, which asks where the cup is: at home, or at a café. The label goes with the first cup of any kind; a bag already open is listed under it.
 
 ```html render
 <div class="kx-demo kx-demo--screen" data-demo-tabs>
@@ -28,18 +29,17 @@ On day one Home shows a short list of first steps in place of its usual sections
         <a class="kx-btn kx-btn--ghost kx-btn--icon" href="#p-states" aria-label="Gear and settings"><span class="kx-icon kx-icon--settings" aria-hidden="true"></span></a>
       </header>
       <div class="kx-page__body">
-        <div class="kx-banner">
-          <span class="kx-icon kx-icon--info" aria-hidden="true"></span>
-          <p class="kx-banner__text">Welcome in. Three small steps and you're brewing.</p>
+        <div class="kx-empty">
+          <div class="kx-label kx-label--blank">
+            <div class="kx-label__frame">
+              <p class="kx-label__roaster">Welcome in</p>
+              <span class="kx-label__rule" aria-hidden="true"><i></i></span>
+              <p class="kx-label__name">Your first cup goes here</p>
+              <p class="kx-label__notes">One from home or one from a café, whichever you're having.</p>
+            </div>
+          </div>
+          <a class="kx-btn kx-btn--secondary kx-btn--block" href="#p-states"><span class="kx-icon kx-icon--add" aria-hidden="true"></span>Log a cup</a>
         </div>
-        <section class="kx-group">
-          <h4 class="kx-group__title">Getting started</h4>
-          <ul class="kx-card kx-rows">
-            <li><a class="kx-row" href="#p-states"><span class="kx-row__main"><span class="kx-row__title">Add your gear</span><span class="kx-row__sub">V60 02 and K-Ultra added</span></span><span class="kx-row__end"><span class="kx-icon kx-icon--check" aria-hidden="true"></span><span class="kx-vh">Done</span></span></a></li>
-            <li><a class="kx-row" href="#p-states"><span class="kx-row__main"><span class="kx-row__title">Add a coffee</span><span class="kx-row__sub">The bag you're drinking now</span></span><span class="kx-row__end"><span class="kx-icon kx-icon--next" aria-hidden="true"></span></span></a></li>
-            <li><a class="kx-row" href="#p-states"><span class="kx-row__main"><span class="kx-row__title">Log your first cup</span><span class="kx-row__sub">It takes about a minute</span></span><span class="kx-row__end"><span class="kx-icon kx-icon--next" aria-hidden="true"></span></span></a></li>
-          </ul>
-        </section>
       </div>
     </div>
   </div>
@@ -52,6 +52,8 @@ On day one Home shows a short list of first steps in place of its usual sections
   </nav>
 </div>
 ```
+
+**A first cup at home** goes straight through: the brewer, then the coffee, then the cup, each form's button naming the next ("Save and add your coffee", "Save and log a cup"). The brewer's form opens with a note, "First, what do you make your coffee with? You only need to say this once.", and asks for a name, a kind and Weights and times, nothing else. The X leads Home.
 
 ### Loading
 - A page arrives whole. There are no skeletons and no spinner standing in for content.
