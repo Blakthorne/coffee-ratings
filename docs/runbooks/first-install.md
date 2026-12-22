@@ -48,7 +48,18 @@ Open the address and sign in as the owner.
 
 ## 5. Deploying from GitHub
 
-Settings › Environments › `production`, with yourself as required reviewer and only `main` allowed. Its secrets are listed at the top of `.github/workflows/deploy.yml`. The API token needs **Workers Scripts: Edit** and **Workers R2 Storage: Edit** on the account, and **Workers Routes: Edit** on the domain.
+- **On GitHub:** a branch named `live`, made from `main`. Settings › Environments › `production`, with yourself as required reviewer and only `main` allowed. It needs no secrets.
+- **On Cloudflare:** Workers › dialed › Settings › Build › **Connect**, and let its GitHub app see this one repository. Then:
+
+| Setting                        | Value                                |
+| ------------------------------ | ------------------------------------ |
+| Production branch              | `live`                               |
+| Builds for other branches      | off                                  |
+| Build command                  | (none: the deploy command builds)    |
+| Deploy command                 | `pnpm deploy:live`                   |
+| Build variable `DIALED_DOMAIN` | the address people type, as a secret |
+
+Cloudflare makes and keeps the key its builds use.
 
 ## Bringing a diary from the old server
 
@@ -57,4 +68,4 @@ Settings › Environments › `production`, with yourself as required reviewer a
 3. Copy the photos (`data/photos/*.jpg`) into `dialed-photos` under `1/`.
 4. Sign in. Compare the number of coffees, cups and places, and open a photo.
 
-The old server keeps running until this is checked. Its own runbooks are in git, at `cd8b852`.
+The old server was retired on 2026-12-21. Its files and runbooks are in git, at `cd8b852`.

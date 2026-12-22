@@ -4,10 +4,10 @@
 
 1. A pull request merges into `main`. `check.yml` runs the gate.
 2. When it passes, `deploy.yml` starts and **waits for your approval** (the protected `production` environment). Approve it in the Actions tab.
-3. It builds the Worker and puts it on Cloudflare. The new version answers the next request; nobody is signed out.
-4. A migration runs by itself, in each database, the first time it is opened after the deploy. A copy of that database is put in the backups bucket first (`before/<who>/`), and a migration that goes wrong changes nothing.
+3. It moves the `live` branch to that commit. Cloudflare watches `live` and nothing else, builds it, and puts it up. The run on GitHub waits and says how it went.
+4. The new version answers the next request; nobody is signed out. A migration runs by itself, in each database, the first time it is opened after the deploy. A copy of that database is put in the backups bucket first (`before/<who>/`), and a migration that goes wrong changes nothing.
 
-GitHub hides the address and the account wherever the log would print them.
+GitHub holds no Cloudflare key: Cloudflare keeps its own. Never push to `live` by hand, since whatever is pushed there goes live without the gate or your approval.
 
 By hand, signed in with `pnpm exec cf auth login`:
 
@@ -24,4 +24,4 @@ DIALED_DOMAIN=coffee.example.com pnpm deploy:live
 
 ## Looking at what happened
 
-Cloudflare dashboard › Workers › dialed › Logs, or `pnpm exec cf observability tail`. Codes, tokens and addresses are never logged.
+A deploy: Cloudflare dashboard › Workers › dialed › Deployments › View build history. The site: Logs, or `pnpm exec cf observability tail`. Codes, tokens and addresses are never logged.
