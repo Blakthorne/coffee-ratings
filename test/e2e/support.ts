@@ -22,20 +22,34 @@ export async function codeFor(page: Page, email = OWNER): Promise<string> {
 /** Asks for a code and types it in, once the page that takes it is there. */
 export async function enterCode(page: Page, email = OWNER) {
   await page.getByLabel('Email').fill(email);
-  await page.getByRole('button', { name: 'Email a code' }).click();
+  await page.getByRole('button', { name: 'Email a code instead' }).click();
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
   await page.getByLabel('Code').fill(await codeFor(page, email));
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
 /**
- * Signs in the way a person does: an address, the code sent to it, and no passkey today.
+ * Passes on what a code leads to: a password, the first time only, and then a passkey. Says
+ * whether there was a password to pass on.
+ */
+export async function notNow(page: Page): Promise<boolean> {
+  const [password, passkey] = [page.getByLabel('New password'), page.getByText('Skip the code next time')];
+  await expect(password.or(passkey)).toBeVisible();
+  const offered = await password.isVisible();
+  if (offered) await page.getByRole('link', { name: 'Not now' }).click();
+  await expect(passkey).toBeVisible();
+  await page.getByRole('link', { name: 'Not now' }).click();
+  return offered;
+}
+
+/**
+ * Signs in with an address and the code sent to it, and no password or passkey today.
  * `here` passes on the home screen step, which has tests of its own.
  */
 export async function signInWithCode(page: Page, email = OWNER) {
   await page.goto('/sign-in?here');
   await enterCode(page, email);
-  await page.getByRole('link', { name: 'Not now' }).click();
+  await notNow(page);
   await page.waitForURL('/');
 }
 

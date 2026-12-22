@@ -84,6 +84,7 @@ function AccountGroup(props: { email: string; isOwner: boolean }) {
     <Group title="Account">
       <Rows>
         {props.isOwner && <Row href="/settings/people" title="Who can sign in" end={next} />}
+        <Row href="/settings/password" title="Password" end={next} />
         <Row href="/settings/passkeys" title="Passkeys" end={next} />
         <Row href="/settings/sessions" title="Signed-in devices" end={next} />
         <li>

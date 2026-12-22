@@ -1,12 +1,13 @@
-// Signing in: an email address, then the code sent to it; or a passkey, and neither. There
-// is no sign-up. Whether an address is on the list is never said: someone who is not on it
-// sees the same pages and simply gets no email.
+// Signing in: an email address and its password, or a code sent to that address, or a
+// passkey and neither. There is no sign-up. Whether an address is on the list is never
+// said: someone who is not on it sees the same pages, and simply gets no email.
 import { type Context, Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { securityHeaders } from '../security.ts';
-import { emptyForm, type FormState, PostForm, TextField } from '../ui/fields.tsx';
+import { type Errors, emptyForm, type FormState, PostForm, TextField } from '../ui/fields.tsx';
 import { readForm } from '../ui/form.ts';
 import {
+  afterInvitation,
   byWayOfHomeScreen,
   comesBeforeSignIn,
   HOME_SCREEN_TITLE,
@@ -20,6 +21,7 @@ import { askAgain, formLimit, goTo, originCheck, safeNext, siteOf } from '../ui/
 import { type Accounts, CODE_MINUTES, newToken } from './accounts.ts';
 import { deviceLabel, flowCookie, flowCookieName, sessionCookie, sessionCookieName } from './cookies.ts';
 import { type Mailer, whyNot } from './mail.ts';
+import { missWords } from './passwords.ts';
 import type { AuthenticationResponseJSON } from './types.ts';
 
 export type SignInDeps = { accounts: Accounts; mail: Mailer };
@@ -29,7 +31,7 @@ const isSecure = (c: Context) => siteOf(c).origin.startsWith('https:');
 const withNext = (path: string, next: string) =>
   next === '/' ? path : `${path}?next=${encodeURIComponent(next)}`;
 
-function emailPage(c: Context, form: FormState, next: string, status = 200) {
+function signInPage(c: Context, form: FormState, next: string, status = 200) {
   return renderPlainPage(
     c,
     { title: 'Sign in', passkeys: true },
@@ -41,17 +43,25 @@ function emailPage(c: Context, form: FormState, next: string, status = 200) {
         </div>
         <PostForm action="/sign-in" class="kx-stack">
           <input type="hidden" name="next" value={next} />
+          <input type="hidden" name="tz" value="" data-local-tz />
           <TextField
             form={form}
             name="email"
             label="Email"
             type="email"
             inputmode="email"
-            autocomplete="email"
+            autocomplete="username"
             autofocus
           />
+          <TextField
+            form={form}
+            name="password"
+            label="Password"
+            type="password"
+            autocomplete="current-password"
+          />
           <button class="kx-btn kx-btn--primary kx-btn--lg kx-btn--block" type="submit">
-            Email a code
+            Sign in
           </button>
           <button
             class="kx-btn kx-btn--secondary kx-btn--lg kx-btn--block"
@@ -61,6 +71,9 @@ function emailPage(c: Context, form: FormState, next: string, status = 200) {
             hidden
           >
             Use a passkey
+          </button>
+          <button class="kx-btn kx-btn--ghost kx-btn--block" type="submit" formaction="/sign-in/email">
+            Email a code instead
           </button>
         </PostForm>
       </main>
@@ -96,7 +109,7 @@ function codePage(c: Context, form: FormState, email: string, next: string, stat
             Sign in
           </button>
         </PostForm>
-        <PostForm action="/sign-in">
+        <PostForm action="/sign-in/email">
           <input type="hidden" name="next" value={next} />
           <input type="hidden" name="email" value={email} />
           <button class="kx-btn kx-btn--ghost kx-btn--block" type="submit">
@@ -167,6 +180,15 @@ function readFlow(c: Context): { token: string; email: string } | null {
   return token && email ? { token, email } : null;
 }
 
+const EMAIL = /^[^\s@|]+@[^\s@|]+\.[^\s@|]+$/;
+
+/** What an email field needs, or null. `blank` is what to say when nothing was typed. */
+function emailProblem(email: string, blank: string): string | null {
+  if (!email) return blank;
+  if (EMAIL.test(email) && email.length <= 254) return null;
+  return "That doesn't look like an email address. Try something like you@example.com.";
+}
+
 export function createSignIn(deps: SignInDeps) {
   const { accounts, mail } = deps;
   const app = new Hono();
@@ -175,8 +197,10 @@ export function createSignIn(deps: SignInDeps) {
   app.use(originCheck);
   app.use(askAgain);
 
-  const signInAs = async (c: Context, personId: number, timeZone?: string) => {
-    const token = await accounts.startSession(personId, deviceLabel(c.req.header('User-Agent')), timeZone);
+  /** `proved` when it was not a password that let them in: they may then choose a new one. */
+  const signInAs = async (c: Context, personId: number, how: { proved: boolean; timeZone?: string }) => {
+    const label = deviceLabel(c.req.header('User-Agent'));
+    const token = await accounts.startSession(personId, label, how.timeZone, how.proved);
     setCookie(c, sessionCookieName(isSecure(c)), token, sessionCookie(isSecure(c)));
   };
 
@@ -184,19 +208,30 @@ export function createSignIn(deps: SignInDeps) {
     const next = safeNext(c.req.query('next'));
     if (await accounts.checkSession(getCookie(c, sessionCookieName(isSecure(c))) ?? ''))
       return c.redirect(next, 303);
-    return homeScreenFirst(c) ?? emailPage(c, emptyForm(), next);
+    return homeScreenFirst(c) ?? signInPage(c, emptyForm(), next);
   });
 
   app.post('/sign-in', async (c) => {
     const values = await readForm(c);
     const next = safeNext(text(values.next));
     const email = text(values.email).trim();
-    if (!/^[^\s@|]+@[^\s@|]+\.[^\s@|]+$/.test(email) || email.length > 254) {
-      const message = email
-        ? "That doesn't look like an email address. Try something like you@example.com."
-        : 'Type your email address to get a code.';
-      return emailPage(c, { values: { email }, errors: { email: message } }, next, 422);
-    }
+    const back = (errors: Errors) => signInPage(c, { values: { email }, errors }, next, 422);
+    const password = text(values.password);
+    const problem = emailProblem(email, 'Type your email address to sign in.');
+    if (problem) return back({ email: problem });
+    if (!password) return back({ password: 'Type your password, or have a code emailed instead.' });
+    const tried = await accounts.usePassword(email, password);
+    if ('kind' in tried) return back({ password: missWords(tried) });
+    await signInAs(c, tried.personId, { proved: false, timeZone: text(values.tz) });
+    return goTo(c, byWayOfHomeScreen(c, next));
+  });
+
+  app.post('/sign-in/email', async (c) => {
+    const values = await readForm(c);
+    const next = safeNext(text(values.next));
+    const email = text(values.email).trim();
+    const problem = emailProblem(email, 'Type your email address to get a code.');
+    if (problem) return signInPage(c, { values: { email }, errors: { email: problem } }, next, 422);
     const flow = newToken();
     const ready = await accounts.askForCode(email, flow);
     if (ready) {
@@ -230,28 +265,31 @@ export function createSignIn(deps: SignInDeps) {
     if (!personId) {
       return back("That code didn't match, or it has run out. Check the newest email, or send another.");
     }
-    await signInAs(c, personId, text(values.tz));
+    await signInAs(c, personId, { proved: true, timeZone: text(values.tz) });
     deleteCookie(c, flowCookieName(isSecure(c)), flowCookie(isSecure(c)));
-    // Someone with no passkey yet is offered one, so next time needs no email.
-    const has = (await accounts.passkeysOf(personId)).length > 0;
-    const onward = byWayOfHomeScreen(c, next);
-    return goTo(c, has ? onward : withNext('/passkeys/new', onward));
+    // They may be offered a password, and then a passkey if they have none, so that next time
+    // needs no email. Both can be passed on: a code goes on working for whoever prefers one.
+    let onward = byWayOfHomeScreen(c, next);
+    if ((await accounts.passkeysOf(personId)).length === 0) onward = withNext('/passkeys/new', onward);
+    if (await accounts.offersPassword(personId)) onward = withNext('/password/new', onward);
+    return goTo(c, onward);
   });
 
   // An invitation's link only shows this page. Taking it up is a button, because mail
   // programs open links by themselves to look them over, and it works only once.
   app.get('/sign-in/invitation', async (c) => {
     const token = c.req.query('token') ?? '';
-    const email = await accounts.invitationFor(token);
-    return (email && homeScreenFirst(c)) || invitationPage(c, token, email);
+    return invitationPage(c, token, await accounts.invitationFor(token));
   });
 
   app.post('/sign-in/invitation', async (c) => {
     const values = await readForm(c);
     const personId = await accounts.acceptInvitation(text(values.token));
     if (!personId) return invitationPage(c, '', null, 422);
-    await signInAs(c, personId, text(values.tz));
-    return goTo(c, withNext('/passkeys/new', byWayOfHomeScreen(c, '/')));
+    await signInAs(c, personId, { proved: true, timeZone: text(values.tz) });
+    // A password is offered, not asked for: they can pass on it and sign in with codes.
+    const onward = afterInvitation(c);
+    return goTo(c, (await accounts.offersPassword(personId)) ? withNext('/password/new', onward) : onward);
   });
 
   // Both halves of a passkey speak JSON to public/passkeys.js.
@@ -263,7 +301,7 @@ export function createSignIn(deps: SignInDeps) {
       .catch(() => ({}) as { response?: AuthenticationResponseJSON; next?: string });
     const personId = body.response ? await accounts.usePasskey(siteOf(c), body.response) : null;
     if (!personId) return c.json({ ok: false }, 422);
-    await signInAs(c, personId);
+    await signInAs(c, personId, { proved: true });
     return c.json({ ok: true, to: byWayOfHomeScreen(c, safeNext(text(body.next))) });
   });
 

@@ -10,6 +10,7 @@ import { appliedVersions, durableTarget, migrate, parseMigrations } from '../db/
 import { systemClock as clock } from '../time/time.ts';
 import { Accounts } from './accounts.ts';
 import { cloudflareMail, type Mailer } from './mail.ts';
+import { askPwnedPasswords, type LeakCheck } from './passwords.ts';
 import { createSignIn } from './sign-in.tsx';
 import type { AccountsApi, RegistrationResponseJSON, Site } from './types.ts';
 
@@ -28,7 +29,8 @@ export class AccountsObject extends DurableObject<Env> implements AccountsApi {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     const mail = this.mailer();
-    this.accounts = new Accounts(kyselyFor(durableDialect(ctx.storage.sql)) as AccountsDb, clock, mail);
+    const db = kyselyFor(durableDialect(ctx.storage.sql)) as AccountsDb;
+    this.accounts = new Accounts(db, clock, mail, this.leakCheck());
     this.signIn = createSignIn({ accounts: this.accounts, mail });
     ctx.blockConcurrencyWhile(() => this.start());
   }
@@ -45,17 +47,24 @@ export class AccountsObject extends DurableObject<Env> implements AccountsApi {
     await this.accounts.ensureOwner(this.env.OWNER_EMAIL);
   }
 
+  /** The browser tests must not depend on another site, so there one password stands for them all. */
+  private leakCheck(): LeakCheck {
+    return TESTING ? async (password) => password === 'correcthorsebatterystaple' : askPwnedPasswords;
+  }
+
   private mailer(): Mailer {
     if (TESTING) {
       return {
         code: async (to, code) => void this.sent.set(to, code),
         invitation: async (to, _from, link) => void this.sent.set(`invitation:${to}`, link),
+        newPassword: async (to, news) => void this.sent.set(`password:${to}`, news.when),
       };
     }
     if (import.meta.env.MODE === 'development') {
       return {
         code: async (to, code) => console.log(`Sign-in code for ${to}: ${code}`),
         invitation: async (to, _from, link) => console.log(`Invitation for ${to}: ${link}`),
+        newPassword: async (to) => console.log(`New password for ${to}`),
       };
     }
     return cloudflareMail(this.env.EMAIL, this.env.MAIL_FROM);
@@ -104,6 +113,20 @@ export class AccountsObject extends DurableObject<Env> implements AccountsApi {
   }
   async endOtherSessions(personId: number, keep: string) {
     return this.accounts.endOtherSessions(personId, keep);
+  }
+  async passwordOf(personId: number, session: string) {
+    return this.accounts.passwordOf(personId, session);
+  }
+  async passwordOffered(personId: number) {
+    return this.accounts.passwordOffered(personId);
+  }
+  async choosePassword(
+    personId: number,
+    session: string,
+    site: Site,
+    typed: { current: string; password: string },
+  ) {
+    return this.accounts.choosePassword(personId, session, site, typed);
   }
   async passkeysOf(personId: number) {
     return this.accounts.passkeysOf(personId);

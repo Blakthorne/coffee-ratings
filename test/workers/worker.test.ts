@@ -62,8 +62,8 @@ describe('the way in', () => {
       vi.spyOn(env.EMAIL, 'send').mockImplementation(send);
     });
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const sent = await as(null).post('/sign-in', { email: 'owner@example.com' });
-    const lost = await as(null).post('/sign-in', { email: 'owner@example.com' });
+    const sent = await as(null).post('/sign-in/email', { email: 'owner@example.com' });
+    const lost = await as(null).post('/sign-in/email', { email: 'owner@example.com' });
     expect([sent.status, lost.status]).toEqual([303, 303]);
     expect(lost.headers.get('Location')).toBe(sent.headers.get('Location'));
     expect(send.mock.calls[0]?.[0]).toMatchObject({
@@ -79,7 +79,7 @@ describe('the way in', () => {
 describe('someone hammering the sign-in page', () => {
   it('is told to wait, and nobody else is', async () => {
     const from = (ip: string) =>
-      as(null).send('/sign-in', {
+      as(null).send('/sign-in/email', {
         method: 'POST',
         body: new URLSearchParams({ email: 'nobody@example.com' }),
         headers: { 'CF-Connecting-IP': ip },

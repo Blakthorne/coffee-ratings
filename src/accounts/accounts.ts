@@ -1,4 +1,4 @@
-// Who may sign in, and how: invitations, emailed codes, passkeys and sessions. Plain code
+// Who may sign in, and how: invitations, passwords, emailed codes, passkeys and sessions. Plain code
 // over a database and a clock, so the tests can run it anywhere; src/accounts/object.ts is
 // the Durable Object around it.
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
@@ -12,19 +12,36 @@ import { sql } from 'kysely';
 import type { AccountsDb } from '../db/client.ts';
 import {
   type Clock,
+  formatDate,
+  formatTime,
   hoursSince,
   instantPlusDays,
   instantPlusMinutes,
+  instantToLocal,
   isBefore,
   isTimeZone,
+  minutesUntil,
   nowString,
 } from '../time/time.ts';
 import { type Mailer, whyNot } from './mail.ts';
+import {
+  hashPassword,
+  type LeakCheck,
+  LONGEST_WAIT_MINUTES,
+  MISSES_BEFORE_STOP,
+  MISSES_BEFORE_WAIT,
+  type Miss,
+  missWords,
+  verifyPassword,
+  whyNotPassword,
+} from './passwords.ts';
 import type {
   AccountsApi,
   AuthenticationResponseJSON,
   Invited,
   PasskeyInfo,
+  PasswordInfo,
+  PasswordRefusal,
   PersonInfo,
   PublicKeyCredentialRequestOptionsJSON,
   RegistrationResponseJSON,
@@ -48,6 +65,11 @@ const CODES_A_DAY = 20;
 
 const CHALLENGE_MINUTES = 5;
 
+/** How long after a code, a passkey or an invitation a new password needs no old one. */
+const PROOF_MINUTES = 15;
+/** A run of wrong passwords is forgotten this long after the last of them. */
+const MISSES_KEPT_DAYS = 30;
+
 export const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 export const newToken = (): string => randomBytes(32).toString('base64url');
 export const cleanEmail = (email: string): string => email.trim().toLowerCase();
@@ -62,11 +84,13 @@ export class Accounts implements AccountsApi {
   private readonly db: AccountsDb;
   private readonly clock: Clock;
   private readonly mail: Mailer;
+  private readonly isLeaked: LeakCheck;
 
-  constructor(db: AccountsDb, clock: Clock, mail: Mailer) {
+  constructor(db: AccountsDb, clock: Clock, mail: Mailer, isLeaked: LeakCheck) {
     this.db = db;
     this.clock = clock;
     this.mail = mail;
+    this.isLeaked = isLeaked;
   }
 
   // ---------- people ----------
@@ -212,7 +236,14 @@ export class Accounts implements AccountsApi {
       .returning('id')
       .executeTakeFirst();
     if (!gone) return;
-    const theirs = ['sessions', 'invitations', 'signInCodes', 'passkeys', 'passkeyChallenges'] as const;
+    const theirs = [
+      'sessions',
+      'invitations',
+      'passwords',
+      'signInCodes',
+      'passkeys',
+      'passkeyChallenges',
+    ] as const;
     for (const table of theirs) {
       await this.db.deleteFrom(table).where('personId', '=', personId).execute();
     }
@@ -224,7 +255,180 @@ export class Accounts implements AccountsApi {
     return rows.map((r) => r.id);
   }
 
+  // ---------- passwords ----------
+
+  /**
+   * Counts a try as a miss before the password is looked at; a right one clears the count.
+   * Counted in one statement, so a burst of tries cannot slip past the limit together.
+   * Says why, when the address has to wait first.
+   */
+  private async countTry(emailHash: string): Promise<Miss | null> {
+    const now = nowString(this.clock);
+    await this.db
+      .deleteFrom('passwordMisses')
+      .where('lastAt', '<', instantPlusDays(this.clock, -MISSES_KEPT_DAYS))
+      .execute();
+    // The wait after the fifth miss is a minute, and each one after that is twice as long.
+    const counted = await sql`
+      insert into password_misses as run (email_hash, misses, last_at) values (${emailHash}, 1, ${now})
+      on conflict (email_hash) do update set
+        misses = run.misses + 1,
+        last_at = excluded.last_at,
+        wait_until = case when run.misses + 1 < ${MISSES_BEFORE_WAIT} then null
+          else strftime('%Y-%m-%dT%H:%M:%fZ', ${now}, '+' || min(${LONGEST_WAIT_MINUTES},
+            1 << min(run.misses + 1 - ${MISSES_BEFORE_WAIT}, 10)) || ' minutes') end
+      where run.misses < ${MISSES_BEFORE_STOP} and (run.wait_until is null or run.wait_until <= ${now})
+      returning misses`.execute(this.db);
+    if (counted.rows.length) return null;
+    const run = await this.db
+      .selectFrom('passwordMisses')
+      .select(['misses', 'waitUntil'])
+      .where('emailHash', '=', emailHash)
+      .executeTakeFirst();
+    if (!run?.waitUntil || run.misses >= MISSES_BEFORE_STOP) return { kind: 'stopped' };
+    return { kind: 'waiting', minutes: minutesUntil(this.clock, run.waitUntil) };
+  }
+
+  /**
+   * The person an address and a password belong to, or why not. An address that is not on
+   * the list, or has no password, gets the same answers after the same amount of work.
+   */
+  async usePassword(rawEmail: string, password: string): Promise<{ personId: number } | Miss> {
+    const email = cleanEmail(rawEmail);
+    const emailHash = hashToken(email);
+    const miss = await this.countTry(emailHash);
+    if (miss) return miss;
+    const row = await this.db
+      .selectFrom('people')
+      .innerJoin('passwords', 'passwords.personId', 'people.id')
+      .select(['people.id', 'passwords.hash'])
+      .where('people.email', '=', email)
+      .where('people.removedAt', 'is', null)
+      .executeTakeFirst();
+    if (!(await verifyPassword(password, row?.hash ?? null)) || !row) return { kind: 'wrong' };
+    await this.db.deleteFrom('passwordMisses').where('emailHash', '=', emailHash).execute();
+    return { personId: row.id };
+  }
+
+  async passwordOf(personId: number, session: string): Promise<PasswordInfo> {
+    const row = await this.db
+      .selectFrom('passwords')
+      .select('changedAt')
+      .where('personId', '=', personId)
+      .executeTakeFirst();
+    if (!row) return { changedAt: null, needsCurrent: false };
+    const proved = await this.db
+      .selectFrom('sessions')
+      .select('tokenHash')
+      .where('tokenHash', '=', session)
+      .where('personId', '=', personId)
+      .where('provedAt', '>', instantPlusMinutes(this.clock, -PROOF_MINUTES))
+      .executeTakeFirst();
+    return { changedAt: row.changedAt, needsCurrent: !proved };
+  }
+
+  /**
+   * Whether a code should lead to choosing a password: when there is one, since needing a
+   * code may mean it is forgotten, and otherwise the first time only. Nobody has to have one.
+   */
+  async offersPassword(personId: number): Promise<boolean> {
+    const row = await this.db
+      .selectFrom('people')
+      .leftJoin('passwords', 'passwords.personId', 'people.id')
+      .select(['people.passwordOfferedAt', 'passwords.changedAt'])
+      .where('people.id', '=', personId)
+      .executeTakeFirstOrThrow();
+    return row.changedAt !== null || row.passwordOfferedAt === null;
+  }
+
+  async passwordOffered(personId: number): Promise<void> {
+    await this.db
+      .updateTable('people')
+      .set({ passwordOfferedAt: nowString(this.clock) })
+      .where('id', '=', personId)
+      .where('passwordOfferedAt', 'is', null)
+      .execute();
+  }
+
+  async choosePassword(
+    personId: number,
+    session: string,
+    site: Site,
+    typed: { current: string; password: string },
+  ): Promise<PasswordRefusal | null> {
+    const { email } = await this.db
+      .selectFrom('people')
+      .select('email')
+      .where('id', '=', personId)
+      .executeTakeFirstOrThrow();
+    // The new one first: a slip there should not use up a try at the old one.
+    const problem = await whyNotPassword(typed.password, email, this.isLeaked);
+    if (problem) return { field: 'password', message: problem };
+    if ((await this.passwordOf(personId, session)).needsCurrent) {
+      if (!typed.current) return { field: 'current', message: 'Type your current password first.' };
+      const tried = await this.usePassword(email, typed.current);
+      if ('kind' in tried) {
+        const message =
+          tried.kind === 'wrong'
+            ? "That isn't your current password. If it has slipped your mind, sign out and have a code emailed."
+            : missWords(tried);
+        return { field: 'current', message };
+      }
+    }
+    await this.keepPassword(personId, session, site, typed.password);
+    return null;
+  }
+
+  /**
+   * Keeps a password already found to be a good one. Whatever else could let someone in as
+   * this person ends with it: every other session, and any code or invitation still unused.
+   */
+  private async keepPassword(personId: number, session: string, site: Site, password: string): Promise<void> {
+    const hash = await hashPassword(password);
+    // Looked up after the slow part, so someone let go meanwhile is not given a password.
+    const person = await this.db
+      .selectFrom('people')
+      .innerJoin('sessions', 'sessions.personId', 'people.id')
+      .select(['people.email', 'people.timeZone'])
+      .where('people.id', '=', personId)
+      .where('people.removedAt', 'is', null)
+      .where('sessions.tokenHash', '=', session)
+      .executeTakeFirstOrThrow();
+    const now = nowString(this.clock);
+    const { changedAt } = await this.passwordOf(personId, session);
+    await this.db
+      .insertInto('passwords')
+      .values({ personId, hash, changedAt: now })
+      .onConflict((oc) => oc.column('personId').doUpdateSet({ hash, changedAt: now }))
+      .execute();
+    await this.endOtherSessions(personId, session);
+    await this.db.deleteFrom('invitations').where('personId', '=', personId).execute();
+    await this.spendCodes(personId);
+    await this.db.deleteFrom('passwordMisses').where('emailHash', '=', hashToken(person.email)).execute();
+    const local = instantToLocal(now, person.timeZone ?? 'UTC');
+    const when = `${formatDate(local.date, local.date)} at ${formatTime(local.time)}`;
+    try {
+      await this.mail.newPassword(person.email, {
+        isFirst: changedAt === null,
+        when: person.timeZone ? when : `${when} UTC`,
+        site: site.origin,
+      });
+    } catch (err) {
+      console.error('Word of a new password was not sent:', whyNot(err));
+    }
+  }
+
   // ---------- emailed codes ----------
+
+  /** No code sent to this person so far works any more. They still count toward the limit. */
+  private async spendCodes(personId: number): Promise<void> {
+    await this.db
+      .updateTable('signInCodes')
+      .set({ usedAt: nowString(this.clock) })
+      .where('personId', '=', personId)
+      .where('usedAt', 'is', null)
+      .execute();
+  }
 
   /**
    * Makes a code for an address on the list, to be typed into the browser holding `flow`.
@@ -268,19 +472,17 @@ export class Accounts implements AccountsApi {
       .returning(['personId', 'codeHash'])
       .executeTakeFirst();
     if (!row || !sameHash(row.codeHash, hashCode(flow, code))) return null;
-    await this.db
-      .updateTable('signInCodes')
-      .set({ usedAt: nowString(this.clock) })
-      .where('personId', '=', row.personId)
-      .where('usedAt', 'is', null)
-      .execute();
+    await this.spendCodes(row.personId);
     return row.personId;
   }
 
   // ---------- sessions ----------
 
-  /** Signs a device in and returns the token its cookie holds. */
-  async startSession(personId: number, label: string, timeZone?: string): Promise<string> {
+  /**
+   * Signs a device in and returns the token its cookie holds. `proved` is for a sign-in by
+   * code, passkey or invitation: see sessions.proved_at.
+   */
+  async startSession(personId: number, label: string, timeZone?: string, proved = false): Promise<string> {
     const token = newToken();
     const now = nowString(this.clock);
     await this.db.deleteFrom('sessions').where('expiresAt', '<', now).execute();
@@ -293,6 +495,7 @@ export class Accounts implements AccountsApi {
         createdAt: now,
         lastSeenAt: now,
         expiresAt: instantPlusDays(this.clock, SESSION_DAYS),
+        provedAt: proved ? now : null,
       })
       .execute();
     await this.db

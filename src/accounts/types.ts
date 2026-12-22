@@ -20,6 +20,14 @@ export type Who = {
 
 export type SessionInfo = { tokenHash: string; label: string | null; lastSeenAt: string };
 export type PasskeyInfo = { id: string; label: string; createdAt: string; lastUsedAt: string | null };
+export type PasswordInfo = {
+  /** When it was last chosen, or null when there is none. */
+  changedAt: string | null;
+  /** Whether choosing a new one takes the old one first. */
+  needsCurrent: boolean;
+};
+/** Why a new password was not kept: which field needs a look, and what to say there. */
+export type PasswordRefusal = { field: 'current' | 'password'; message: string };
 export type PersonInfo = {
   id: number;
   email: string;
@@ -38,6 +46,17 @@ export type AccountsApi = {
   sessionsOf(personId: number): Promise<SessionInfo[]>;
   endSession(personId: number, tokenHash: string): Promise<void>;
   endOtherSessions(personId: number, keep: string): Promise<void>;
+
+  passwordOf(personId: number, session: string): Promise<PasswordInfo>;
+  /** Remembers that this person has been offered a password, so they are not asked again. */
+  passwordOffered(personId: number): Promise<void>;
+  /** Keeps a new password for whoever holds this session, or says why not. */
+  choosePassword(
+    personId: number,
+    session: string,
+    site: Site,
+    typed: { current: string; password: string },
+  ): Promise<PasswordRefusal | null>;
 
   passkeysOf(personId: number): Promise<PasskeyInfo[]>;
   passkeyToAdd(personId: number, site: Site): Promise<PublicKeyCredentialCreationOptionsJSON>;

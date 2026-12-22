@@ -39,6 +39,11 @@ export function hoursSince(clock: Clock, iso: string): number {
   return clock.now().since(Temporal.Instant.from(iso)).total('hours');
 }
 
+/** Whole minutes left until an instant, rounded up; 0 once it has passed. */
+export function minutesUntil(clock: Clock, iso: string): number {
+  return Math.max(0, Math.ceil(Temporal.Instant.from(iso).since(clock.now()).total('minutes')));
+}
+
 export function isTimeZone(tz: string): boolean {
   try {
     Temporal.Now.zonedDateTimeISO(tz);

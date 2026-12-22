@@ -34,12 +34,26 @@ export interface Passkeys {
   transports: string | null;
 }
 
+export interface PasswordMisses {
+  emailHash: string;
+  lastAt: string;
+  misses: number;
+  waitUntil: string | null;
+}
+
+export interface Passwords {
+  changedAt: string;
+  hash: string;
+  personId: Generated<number>;
+}
+
 export interface People {
   createdAt: Generated<string>;
   email: string;
   id: Generated<number>;
   isOwner: Generated<number>;
   lastSeenAt: string | null;
+  passwordOfferedAt: string | null;
   removedAt: string | null;
   timeZone: string | null;
 }
@@ -50,6 +64,7 @@ export interface Sessions {
   label: string | null;
   lastSeenAt: Generated<string>;
   personId: number;
+  provedAt: string | null;
   tokenHash: string;
 }
 
@@ -67,6 +82,8 @@ export interface DB {
   invitations: Invitations;
   passkeyChallenges: PasskeyChallenges;
   passkeys: Passkeys;
+  passwordMisses: PasswordMisses;
+  passwords: Passwords;
   people: People;
   sessions: Sessions;
   signInCodes: SignInCodes;

@@ -12,7 +12,7 @@ const EXPECTED = `/ /bags/:id /bags/:id/edit /bags/:id/verdict /coffees /coffees
   /coffees/:id/bags/new /coffees/:id/edit /coffees/new /cups/:id /cups/:id/edit /cups/new /gear
   /gear/brewers/:id/edit /gear/brewers/new /gear/grinders/:id/edit /gear/grinders/new /insights /log
   /places /places/:id /places/:id/edit /places/new /recipes /recipes/:id/edit /recipes/new
-  /roasters/:id/edit /settings /settings/passkeys /settings/people /settings/people/:id /settings/people/new
+  /roasters/:id/edit /settings /settings/passkeys /settings/password /settings/people /settings/people/:id /settings/people/new
   /settings/sessions /settings/units`.split(/\s+/);
 
 const pattern = (path: string) => path.replace(/\/\d+/g, '/:id').replace(/\?.*$/, '');

@@ -1,11 +1,15 @@
-// The two emails Dialed sends: a sign-in code, and an invitation.
+// The emails Dialed sends: a sign-in code, an invitation, and word of a new password.
 import { CODE_MINUTES, INVITATION_DAYS } from './accounts.ts';
 
 export type Mailer = {
   code(to: string, code: string): Promise<void>;
   /** `from` is the address of whoever is inviting; `link` opens the invitation. */
   invitation(to: string, from: string, link: string): Promise<void>;
+  newPassword(to: string, news: PasswordNews): Promise<void>;
 };
+
+/** `when` is in words, where the person is; `isFirst` when they had no password before. */
+export type PasswordNews = { isFirst: boolean; when: string; site: string };
 
 type Message = { subject: string; text: string; html: string };
 
@@ -33,6 +37,18 @@ export function invitationEmail(from: string, link: string): Message {
   };
 }
 
+export function newPasswordEmail(to: string, { isFirst, when, site }: PasswordNews): Message {
+  const subject = isFirst ? 'Your Dialed password is set' : 'Your Dialed password was changed';
+  const what = isFirst ? `A password for ${to} was chosen` : `The password for ${to} was changed`;
+  const news = `${what} on ${when}, and every other device was signed out.`;
+  const advice = `If that was you, there's nothing to do. If it wasn't, sign in with a code at ${site} and choose a new one.`;
+  return {
+    subject,
+    text: `${news}\n\n${advice}\n`,
+    html: `<p>${forHtml(news)}</p><p>${forHtml(advice)}</p>`,
+  };
+}
+
 /** Sends through Cloudflare's own email service, from an address on Dialed's domain. */
 export function cloudflareMail(email: SendEmail, from: string): Mailer {
   const send = async (to: string, message: Message) => {
@@ -41,6 +57,7 @@ export function cloudflareMail(email: SendEmail, from: string): Mailer {
   return {
     code: (to, code) => send(to, codeEmail(code)),
     invitation: (to, by, link) => send(to, invitationEmail(by, link)),
+    newPassword: (to, news) => send(to, newPasswordEmail(to, news)),
   };
 }
 

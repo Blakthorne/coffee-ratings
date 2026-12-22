@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { SqliteDialect } from 'kysely';
 import { freshSqlite, type Sqlite } from '../../scripts/lib/databases.ts';
 import { Accounts } from '../../src/accounts/accounts.ts';
+import type { PasswordNews } from '../../src/accounts/mail.ts';
 import { createSignIn } from '../../src/accounts/sign-in.tsx';
 import type { Who } from '../../src/accounts/types.ts';
 import { createApp } from '../../src/app.ts';
@@ -19,6 +20,9 @@ export const ORIGIN = 'http://localhost:3000';
 export const NOW = '2026-12-06T20:15:00.000Z';
 export const OWNER = 'owner@example.com';
 export const SITE = { origin: ORIGIN, hostname: 'localhost' };
+
+/** The one password these tests take to be known from a leak. */
+export const LEAKED = 'correcthorsebatterystaple';
 
 export function movableClock(iso = NOW): Clock & { set(iso: string): void } {
   let clock = fixedClock(iso);
@@ -39,6 +43,7 @@ export function freshDb(): { sqlite: Sqlite; db: Db } {
 export function memoryMail() {
   const sent: { to: string; code: string }[] = [];
   const invitations: { to: string; from: string; link: string }[] = [];
+  const notices: ({ to: string } & PasswordNews)[] = [];
   const mail = {
     down: false,
     async code(to: string, code: string) {
@@ -49,15 +54,19 @@ export function memoryMail() {
       if (mail.down) throw new Error('down');
       invitations.push({ to, from, link });
     },
+    async newPassword(to: string, news: PasswordNews) {
+      if (mail.down) throw new Error('down');
+      notices.push({ to, ...news });
+    },
   };
-  return { mail, sent, invitations };
+  return { mail, sent, invitations, notices };
 }
 
 export async function freshAccounts(clock: Clock) {
   const post = memoryMail();
   const sqlite = freshSqlite('accounts');
   const db = kyselyFor(new SqliteDialect({ database: sqlite })) as AccountsDb;
-  const accounts = new Accounts(db, clock, post.mail);
+  const accounts = new Accounts(db, clock, post.mail, async (password) => password === LEAKED);
   await accounts.ensureOwner(OWNER);
   return { sqlite, db, accounts, ...post };
 }
@@ -148,7 +157,7 @@ export async function testApp(
   const { sqlite, db } = freshDb();
   if (opts.newcomer) sqlite.exec(NEW_DIARY_SQL);
   const clock = opts.clock ?? fixedClock(NOW);
-  const { db: accountsDb, accounts, mail, invitations } = await freshAccounts(clock);
+  const { db: accountsDb, accounts, mail, invitations, notices } = await freshAccounts(clock);
   const photos = memoryPhotos(clock);
   await db.updateTable('settings').set({ timeZone: 'America/New_York', temperatureUnit: 'F' }).execute();
   const app = createApp({
@@ -170,16 +179,22 @@ export async function testApp(
   /** The same app as someone else would see it. */
   const as = (person: Partial<Who>) =>
     browser((request) => app.fetch(request, { who: { ...who, ...person } }), opts.origin);
-  return { app, db, sqlite, clock, accounts, accountsDb, mail, invitations, photos, who, as, ...as({}) };
+  return {
+    ...{ app, db, sqlite, clock, accounts, accountsDb, mail, invitations, notices, photos, who, as },
+    ...as({}),
+  };
 }
 
 /** The sign-in pages, with every code "sent" kept in `sent`. */
 export async function testSignIn(opts: { clock?: Clock; origin?: string } = {}) {
   const clock = opts.clock ?? fixedClock(NOW);
-  const { db, sqlite, accounts, mail, sent, invitations } = await freshAccounts(clock);
+  const { db, sqlite, accounts, mail, sent, invitations, notices } = await freshAccounts(clock);
   const app = createSignIn({ accounts, mail });
   const newBrowser = () => browser((request) => app.fetch(request), opts.origin);
-  return { app, db, sqlite, accounts, clock, mail, sent, invitations, newBrowser, ...newBrowser() };
+  return {
+    ...{ app, db, sqlite, accounts, clock, mail, sent, invitations, notices, newBrowser },
+    ...newBrowser(),
+  };
 }
 
 /** A page's words, with the apostrophes put back. */
