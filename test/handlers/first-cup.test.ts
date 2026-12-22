@@ -142,6 +142,18 @@ describe('weights and times', () => {
     expect(setting(t)).toBe(1);
   });
 
+  it('stands apart from the brewer, since it is about every cup', async () => {
+    const t = await testApp({ newcomer: true });
+    for (const path of ['/gear/brewers/new?then=cup', '/gear/brewers/new']) {
+      const [brewer, measuring] = (await words(await t.request(path))).split('>Measuring</h2>');
+      expect(rows(brewer ?? '')).toContain('Kind');
+      expect(rows(brewer ?? '')).not.toContain('Weights and times');
+      expect(rows(measuring ?? '')).toEqual(['Weights and times']);
+      expect(measuring).toContain('Cups ask for grams, time and temperature');
+      expect(measuring).toContain('This goes for every cup, whatever you make it with.');
+    }
+  });
+
   it('is a switch on Gear that is kept as soon as it is flipped', async () => {
     const t = await testApp();
     expect(await words(await t.request('/gear'))).toMatch(/name="weights_and_times" value="1" checked/);

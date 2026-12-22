@@ -1332,7 +1332,7 @@ img, table, pre { max-width: 100%; }
 <header class="sg-top">
   <span class="sg-mark">D</span>
   <span class="sg-title"><b>Dialed</b><small>Design specification &amp; style guide</small></span>
-  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>a8a1171ae1bb</code></span>
+  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>a953133f80a2</code></span>
 
   <details class="sg-menu"><summary>Contents</summary><nav class="sg-menu-list" aria-label="Contents">
     <a class="top" href="#sg-principles">Principles</a>
@@ -4362,7 +4362,7 @@ img, table, pre { max-width: 100%; }
 </tbody></table>
 <ul>
 <li><strong>Weights and times</strong> is one switch, under Gear. Off, the rows that take a scale, a timer or a thermometer are left out: Dose, Water, Yield, Time and Temperature, whatever a family calls them. A French press is then a brewer and how it was. A cup or recipe that already has a number keeps its rows, so nothing saved is lost or stuck.</li>
-<li>It is off for someone new, who is asked once, with their first brewer.</li>
+<li>It is off for someone new, who is asked once, with their first brewer. It stands under the brewer in a Measuring group, as it does under Gear, because it goes for every cup and not for that brewer.</li>
 <li><strong>Kinds of brewer come with examples</strong> where the name alone may not say enough: Pour-over (V60, Chemex), Immersion (French press, AeroPress), Capsule (Nespresso, Keurig). The examples are only in the list you choose from; everywhere else the kind goes by its name.</li>
 </ul>
 <p>Every cup then has the same three groups: <strong>How was it</strong> (Rating, The bag, Extraction, Strength, Flavors), <strong>Notes</strong> (Notes, Next time) and <strong>Photos</strong>.</p>
@@ -4893,7 +4893,7 @@ img, table, pre { max-width: 100%; }
     <a class="kx-tabbar__tab" href="#p-states"><span class="kx-icon kx-icon--lg kx-icon--insights" aria-hidden="true"></span>Insights</a>
   </nav>
 </div></div>
-<p><strong>A first cup at home</strong> goes straight through: the brewer, then the coffee, then the cup, each form's button naming the next ("Save and add your coffee", "Save and log a cup"). The brewer's form opens with a note, "First, what do you make your coffee with? You only need to say this once.", and asks for a name, a kind and Weights and times, nothing else. The X leads Home.</p>
+<p><strong>A first cup at home</strong> goes straight through: the brewer, then the coffee, then the cup, each form's button naming the next ("Save and add your coffee", "Save and log a cup"). The brewer's form opens with a note, "First, what do you make your coffee with? You only need to say this once.", and asks for a name and a kind, then Weights and times in a Measuring group of its own, nothing else. The X leads Home.</p>
 <h3>Loading</h3>
 <ul>
 <li>A page arrives whole. There are no skeletons and no spinner standing in for content.</li>
@@ -5088,7 +5088,7 @@ img, table, pre { max-width: 100%; }
 <tr><td><code>audit.mjs</code></td><td>No raw colors, no primitive tokens, and every control declares its cursor</td></tr>
 </tbody></table>
 <h2 id="gov-versioning">Versioning</h2>
-<p>The spec has one version number, kept here. <strong>Current: 1.7.0</strong></p>
+<p>The spec has one version number, kept here. <strong>Current: 1.8.0</strong></p>
 <ul>
 <li><strong>Major</strong>: a principle, the palette or a typeface changes, or a component is removed.</li>
 <li><strong>Minor</strong>: a component, a token or a pattern is added.</li>
@@ -5096,6 +5096,7 @@ img, table, pre { max-width: 100%; }
 </ul>
 <h2 id="gov-changelog">Changelog</h2>
 <ul>
+<li>2026-12-22 — 1.8.0 — Approved by David from rendered options: on a first brewer, Weights and times moves out of the brewer's card into a Measuring group of its own, with a note that it goes for every cup (States, "First run"; Forms). Its second line, there and under Gear, says what turning it on does.</li>
 <li>2026-12-22 — 1.7.0 — Approved by David from rendered screens: an email address and a password lead the way in, with a passkey and a code beside them (States, "Signing in"). A password is offered after an invitation or a code, once, and never asked for; it is changed in Settings. On an iPhone the home screen step follows an invitation. A Switch may show a password. Built from existing components; none was added.</li>
 <li>2026-12-21 — 1.6.0 — Approved by David from rendered options, so friends with little gear can start with a cup. Home on day one is a blank label and Log a cup, in place of the three first steps (States, "First run"); Log offers home or a café until there has been a bag. Drip machine is a brew family, and the kinds of brewer come with examples. Weights and times is a switch under Gear that leaves the measured rows off the cup form; a Switch on a page with no Save bar takes effect as it is flipped. A Cup history without numbers leaves out its empty columns.</li>
 <li>2026-12-21 — 1.5.0 — Approved by David from rendered options: putting Dialed on the home screen, a step on the way in (States, "On the home screen"). A blank label may stand above the steps it introduces, and a screen with no tab bar may have a primary button under it. New icons: share and home-add.</li>

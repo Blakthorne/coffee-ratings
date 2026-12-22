@@ -53,7 +53,7 @@ Until the first cup, Home shows a blank label and one button. The button opens t
 </div>
 ```
 
-**A first cup at home** goes straight through: the brewer, then the coffee, then the cup, each form's button naming the next ("Save and add your coffee", "Save and log a cup"). The brewer's form opens with a note, "First, what do you make your coffee with? You only need to say this once.", and asks for a name, a kind and Weights and times, nothing else. The X leads Home.
+**A first cup at home** goes straight through: the brewer, then the coffee, then the cup, each form's button naming the next ("Save and add your coffee", "Save and log a cup"). The brewer's form opens with a note, "First, what do you make your coffee with? You only need to say this once.", and asks for a name and a kind, then Weights and times in a Measuring group of its own, nothing else. The X leads Home.
 
 ### Loading
 - A page arrives whole. There are no skeletons and no spinner standing in for content.
