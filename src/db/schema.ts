@@ -243,6 +243,7 @@ export interface Settings {
   temperatureUnit: Generated<string>;
   timeZone: Generated<string>;
   updatedAt: Generated<string>;
+  weightsAndTimes: Generated<number>;
 }
 
 export interface Varieties {

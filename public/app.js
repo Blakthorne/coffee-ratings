@@ -91,6 +91,22 @@
     if (e.target.name) applyShowIf(document);
   });
 
+  // ---------- a switch that takes effect at once ----------
+  // <form data-at-once> is sent as soon as something in it changes. If it does not get
+  // through, the switch goes back to what was last saved, so it never shows a guess.
+  document.addEventListener('change', (e) => {
+    e.target.closest?.('form[data-at-once]')?.requestSubmit();
+  });
+  document.addEventListener('htmx:afterRequest', (e) => {
+    const form = e.target.closest?.('form[data-at-once]');
+    if (!form) return;
+    const sent = e.detail.requestConfig?.formData;
+    form.querySelectorAll('input[type="checkbox"]').forEach((input) => {
+      if (!e.detail.successful) input.checked = input.defaultChecked;
+      else if (sent) input.defaultChecked = sent.has(input.name);
+    });
+  });
+
   // ---------- choices that change the form's rows ----------
   // Changing the brewer (or grinder) of a cup changes which rows it has and where its
   // numbers come from, so the form is fetched again for the new choice.
@@ -150,8 +166,9 @@
       icon.setAttribute('aria-hidden', 'true');
       const text = document.createElement('p');
       text.className = 'kx-banner__text';
-      text.textContent =
-        "Couldn't reach Dialed just now. Everything you entered is still here, so give Save another go.";
+      text.textContent = form?.hasAttribute('data-at-once')
+        ? "Couldn't reach Dialed just now, so the switch is back where it was. Give it another go."
+        : "Couldn't reach Dialed just now. Everything you entered is still here, so give Save another go.";
       banner.append(icon, text);
       body.prepend(banner);
     }

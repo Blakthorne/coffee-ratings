@@ -9,6 +9,8 @@ export type Settings = {
   temperatureUnit: TempUnit;
   currency: string;
   timeZone: string;
+  /** Whether the cup form asks for weights, times and temperatures. */
+  weightsAndTimes: boolean;
 };
 
 /** What this diary knows about its own backups. */

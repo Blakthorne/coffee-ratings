@@ -41,7 +41,7 @@ import { notFoundPage } from '../../ui/pages.tsx';
 import { goTo } from '../../ui/requests.ts';
 import { withToast } from '../../ui/toasts.ts';
 import { cupTitle } from '../cups/describe.ts';
-import { recipeValues } from '../cups/form.tsx';
+import { recipeValues, rowsShown } from '../cups/form.tsx';
 import { cupById } from '../cups/queries.ts';
 
 export const recipeRoutes = new Hono<AppEnv>();
@@ -128,7 +128,7 @@ async function loadCtx(c: Context<AppEnv>, family: Family, id: number | null): P
 
 function page(c: Context<AppEnv>, ctx: RecipeCtx, form: FormState, status = 200) {
   const { family } = ctx;
-  const has = (f: Parameters<typeof hasField>[1]) => hasField(family, f);
+  const has = rowsShown(family, c.var.settings, form.values);
   const unit = c.var.settings.temperatureUnit;
   const grinderId = String(form.values.grinder ?? '');
   const grinder = ctx.grinders.find((g) => String(g.id) === grinderId) ?? ctx.grinders[0];
@@ -181,7 +181,9 @@ function page(c: Context<AppEnv>, ctx: RecipeCtx, form: FormState, status = 200)
               name="brewer"
               label="Brewer"
               options={ctx.brewers.map((b) => ({ value: String(b.id), label: b.name }))}
-              blank={`Any ${FAMILY_LABELS[family].toLowerCase()} brewer`}
+              blank={
+                family === 'drip' ? 'Any drip machine' : `Any ${FAMILY_LABELS[family].toLowerCase()} brewer`
+              }
               row
             />
             {ctx.grinders.length > 0 && (

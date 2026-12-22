@@ -50,11 +50,23 @@ export const tag = () => {
 
 let session: Awaited<ReturnType<BrowserContext['cookies']>> = [];
 
-/** Signs in once and keeps the session for later tests: only five codes are sent in a row. */
-export async function signIn(page: Page, next = '/') {
+/**
+ * Signs in once and keeps the session for later tests: only five codes are sent in a row.
+ * The diary is set to ask for weights and times, so the forms are tested with every row
+ * they can have; `newcomer` leaves it as someone new finds it.
+ */
+export async function signIn(page: Page, next = '/', { newcomer = false } = {}) {
   if (session.length === 0) {
     await signInWithCode(page);
     session = await page.context().cookies();
+    if (!newcomer) {
+      const res = await page.request.post('/gear/measuring', {
+        form: { weights_and_times: '1' },
+        headers: { Origin: new URL(page.url()).origin },
+        maxRedirects: 0,
+      });
+      expect(res.status()).toBe(303);
+    }
   } else {
     await page.context().addCookies(session);
   }

@@ -18,7 +18,7 @@ Two kinds of SQLite database, each inside a Durable Object: one **diary** per pe
 | `cups`                                          | home and café cups in one table                                                                                                                                                                            |
 | `photos`                                        | a photo of exactly one coffee, cup or place, named by its SHA-256                                                                                                                                          |
 | `brew_families`, `processes`, `drinks`, `milks` | lookups, extended by insert                                                                                                                                                                                |
-| `settings`                                      | units, currency, time zone. `credentials` and `sessions` are left from the single-user server and stay empty                                                                                               |
+| `settings`                                      | units, currency, time zone, weights and times. `credentials` and `sessions` are left from the single-user server and stay empty                                                                            |
 
 ## Accounts' tables
 
@@ -61,11 +61,12 @@ No floating-point value is ever stored.
 
 ## Migrations
 
-| Version                       | What it does                                                                                                                |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `20261206000000_initial`      | The whole schema from the plan, the lookups, and the starter flavor and variety lists                                       |
-| `20261208014636_other_names`  | The name typed when a coffee's process, or a cup's or recipe's drink or milk, is Other                                      |
-| `20261212014359_bag_verdicts` | A verdict on each bag; existing coffee verdicts move to the bag they were given for; triggers copy the newest to the coffee |
+| Version                           | What it does                                                                                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `20261206000000_initial`          | The whole schema from the plan, the lookups, and the starter flavor and variety lists                                                                |
+| `20261208014636_other_names`      | The name typed when a coffee's process, or a cup's or recipe's drink or milk, is Other                                                               |
+| `20261212014359_bag_verdicts`     | A verdict on each bag; existing coffee verdicts move to the bag they were given for; triggers copy the newest to the coffee                          |
+| `20261222034455_drip_and_weights` | The drip machine family, and whether the cup form asks for weights and times: on for a diary already here, off for a new one (`src/db/new-diary.ts`) |
 
 Accounts:
 

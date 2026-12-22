@@ -50,7 +50,8 @@ On a coffee's page, to answer "what did I use last time, and what worked best?"
 
 ## Behavior
 - The columns share the width equally, with the rating at the right. Four recipe columns fit a 320px screen.
-- `--kx-history-cols` sets the number of recipe columns. Pour-over and immersion use grind, dose, water, time. Espresso uses grind, dose, yield, time.
+- `--kx-history-cols` sets the number of recipe columns. Pour-over and immersion use grind, dose, water, time. Espresso uses grind, dose, yield, time. A drip machine uses dose, water, milk.
+- With Weights and times off, a column that would be all dashes is left out. When that leaves none, the brewer's name stands beside the rating.
 - Numbers are tabular, so a column reads straight down.
 - Each row is a link to its cup, washed edge to edge on hover and press.
 - **Lit**: the row of a cup you just saved is washed with `color.state.modified-bg` while its Toast shows, as a List row is.

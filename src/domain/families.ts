@@ -2,7 +2,7 @@
 // This one table drives the cup form's rows, its validation, and which columns are
 // cleared when a cup is saved, so the three can never disagree.
 
-export const FAMILIES = ['pour_over', 'immersion', 'espresso', 'capsule', 'other'] as const;
+export const FAMILIES = ['drip', 'pour_over', 'immersion', 'espresso', 'capsule', 'other'] as const;
 export type Family = (typeof FAMILIES)[number];
 
 export type RecipeField =
@@ -19,6 +19,7 @@ export type RecipeField =
   | 'iced';
 
 export const RECIPE_FIELDS: Record<Family, readonly RecipeField[]> = {
+  drip: ['dose', 'water', 'milk', 'iced'],
   pour_over: ['grinder', 'grind', 'dose', 'water', 'time', 'temp', 'technique'],
   immersion: ['grinder', 'grind', 'dose', 'water', 'time', 'temp'],
   espresso: ['grinder', 'grind', 'dose', 'yield', 'time', 'drink', 'milk', 'iced'],
@@ -32,6 +33,16 @@ export function isFamily(x: unknown): x is Family {
 
 export function hasField(family: Family, field: RecipeField): boolean {
   return RECIPE_FIELDS[family].includes(field);
+}
+
+/**
+ * The fields that take a scale, a timer or a thermometer to answer. The cup form leaves
+ * them out for someone who has turned off Weights and times (Gear, "Measuring").
+ */
+export const MEASURED_FIELDS = ['dose', 'water', 'yield', 'time', 'temp'] as const;
+
+export function isMeasured(field: RecipeField): boolean {
+  return (MEASURED_FIELDS as readonly RecipeField[]).includes(field);
 }
 
 /** What the time row is called in each family. */
@@ -57,6 +68,7 @@ export type RecipeNumbers = {
 
 /** The last resort when nothing has been brewed on this brewer yet. */
 export const FAMILY_DEFAULTS: Record<Family, RecipeNumbers> = {
+  drip: { doseDg: 300, waterDg: 5000, yieldDg: null, timeS: null, tempDc: null, drink: null },
   pour_over: { doseDg: 180, waterDg: 3000, yieldDg: null, timeS: 180, tempDc: 940, drink: null },
   immersion: { doseDg: 150, waterDg: 2500, yieldDg: null, timeS: 240, tempDc: 940, drink: null },
   espresso: { doseDg: 180, waterDg: null, yieldDg: 360, timeS: 28, tempDc: null, drink: 'espresso' },

@@ -187,3 +187,17 @@ David wants to text a friend one link and have the phone offer the rest. No link
 
 - **No Cloudflare key on GitHub.** GitHub cannot sign in to Cloudflare without a stored key, and this repo is public. So Cloudflare pulls instead: it watches a branch named `live`, and approving a deploy moves that branch to the approved commit. David's approval in GitHub stays the one gate. Builds of any other branch are off, so nobody's pull request runs with Cloudflare's key.
 - **The old home server is off.** Its database and every backup of it were empty, so there was nothing to bring over but the units. `infra/` is gone from the repo and remains in git at `cd8b852`. `scripts/ca/` stays: another service at home still uses certificates made with it.
+
+## 2026-12-21 — For friends with little gear
+
+David is about to invite friends who have a drip machine or nothing, and buy ordinary coffee. He wanted room for them without making the app less for himself.
+
+- **No beginner version.** It would ask people to call themselves beginners, be a second app to keep, and leave someone stuck the day they buy a grinder. Dialed already asked only what a brewer's family can answer; this takes that further. What a person owns decides the form, and nobody is asked how much they know.
+- **Home starts with a cup, not with gear.** The first steps needed a brewer, a coffee and a cup before they went away, so someone who only logged cafés never saw a single cup on Home. Now the first cup of any kind ends the welcome. David chose the blank label over two rows.
+- **A drip machine is a family** with dose, water, milk and ice. It had to be "Something else", which has every row there is.
+- **Weights and times is one switch**, chosen over not filling in starting numbers, which would have left rows of blanks. Off, no number is shown or saved: the form used to fill in 15 g and 250 g, and someone with no scale saved them as if they were measured.
+- **On for every diary from before it, off for new ones.** The column defaults to on, so a diary already here and a backup from before the switch both keep every row. A new diary turns it off as it is made.
+- **The switch hides rows; it never decides what is saved.** A form sent with a number keeps it, whatever the switch says by then.
+- **A first brewer leads on to the cup.** It used to end on Gear, and whoever came to log a cup had to find the way back.
+
+Left for when a friend has used it: Insights by drink and by place, and gentler words around extraction, strength and the bag's verdict.

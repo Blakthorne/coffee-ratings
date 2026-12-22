@@ -2,7 +2,17 @@
 // families decides its rows, its checks and which columns are cleared on save.
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { type Family, hasField, isFamily, timeLabel, waterLabel } from '../../domain/families.ts';
+import {
+  type Family,
+  hasField,
+  isFamily,
+  isMeasured,
+  MEASURED_FIELDS,
+  RECIPE_FIELDS,
+  type RecipeField,
+  timeLabel,
+  waterLabel,
+} from '../../domain/families.ts';
 import {
   exampleGrind,
   type GrindNotation,
@@ -21,7 +31,7 @@ import {
   type TempUnit,
   tempSymbol,
 } from '../../domain/units.ts';
-import type { AppEnv } from '../../env.ts';
+import type { AppEnv, Settings } from '../../env.ts';
 import { photosOf } from '../../photos/store.ts';
 import { formatDate, localTime } from '../../time/time.ts';
 import {
@@ -29,6 +39,7 @@ import {
   ErrorSummary,
   type FormState,
   OtherField,
+  one,
   PhotoInput,
   PickerField,
   RatingInput,
@@ -134,6 +145,18 @@ export const recipeValues = (b: RecipeBlock, unit: TempUnit): Values => ({
   iced: b.isIced ? '1' : '',
 });
 
+const NO_NUMBERS: Values = Object.fromEntries(MEASURED_FIELDS.map((f) => [f, '']));
+
+/**
+ * The rows a form shows for a brew family. With Weights and times off, the ones that take
+ * a scale, a timer or a thermometer are left out, unless one already holds a number: a cup
+ * or recipe that has them keeps them, and can still be put right.
+ */
+export function rowsShown(family: Family, settings: Settings, values: Values) {
+  const numbers = settings.weightsAndTimes || MEASURED_FIELDS.some((f) => one(values, f).trim() !== '');
+  return (field: RecipeField) => hasField(family, field) && (numbers || !isMeasured(field));
+}
+
 export type Chosen = {
   block: RecipeBlock;
   label: string;
@@ -231,8 +254,13 @@ export async function loadCupContext(
       lastOnBrewer: await lastCupOnBrewer(db, brewer.id),
     });
     const s = picked.source;
-    sourceNote =
-      s.kind === 'chosen'
+    // With numbers left out there may be nothing in the recipe to have picked up.
+    const carried = RECIPE_FIELDS[family].some(
+      (f) => f !== 'grinder' && f !== 'grind' && (settings.weightsAndTimes || !isMeasured(f)),
+    );
+    sourceNote = !carried
+      ? null
+      : s.kind === 'chosen'
         ? `Picked up from ${s.label}.`
         : s.kind === 'bag'
           ? 'Picked up from your last cup of this bag.'
@@ -252,6 +280,7 @@ export async function loadCupContext(
     }
     values = {
       ...recipeValues(picked.block, unit),
+      ...(settings.weightsAndTimes ? {} : NO_NUMBERS),
       grind,
       drank_on: today,
       drank_time: localTime(clock, settings.timeZone),
@@ -322,7 +351,7 @@ export function cupFormPage(c: Context<AppEnv>, ctx: CupContext, form: FormState
   const { family, brewer, grinder, notation } = ctx;
   const unit = c.var.settings.temperatureUnit;
   const today = c.var.today;
-  const has = (f: Parameters<typeof hasField>[1]) => hasField(family, f);
+  const has = rowsShown(family, c.var.settings, form.values);
   const editing = ctx.cupId !== null;
   const action = editing ? `/cups/${ctx.cupId}` : '/cups';
   const reloadBase = editing

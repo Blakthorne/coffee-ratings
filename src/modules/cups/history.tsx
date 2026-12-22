@@ -2,7 +2,13 @@
 // per brew family answering "what did I use last time, and what worked best?" When the
 // coffee has been bought more than once, a line names the bag each run of cups came from.
 import { type Family, isFamily } from '../../domain/families.ts';
-import { DRINK_LABELS, EXTRACTION_LABELS, FAMILY_LABELS, labelOrOther } from '../../domain/labels.ts';
+import {
+  DRINK_LABELS,
+  EXTRACTION_LABELS,
+  FAMILY_LABELS,
+  labelOrOther,
+  MILK_LABELS,
+} from '../../domain/labels.ts';
 import { showRating } from '../../domain/rating.ts';
 import { showDose, showDuration, showWater } from '../../domain/units.ts';
 import { formatDate } from '../../time/time.ts';
@@ -21,13 +27,27 @@ const drink: Column = {
   value: (c) => labelOrOther(DRINK_LABELS, c.drink, c.drinkOther) ?? '–',
 };
 
+const milk: Column = { head: 'Milk', value: (c) => labelOrOther(MILK_LABELS, c.milk, c.milkOther) ?? '–' };
+const brewer: Column = { head: 'Brewer', value: (c) => c.brewerName };
+
 const COLUMNS: Record<Family, Column[]> = {
+  drip: [dose, water, milk],
   pour_over: [grind, dose, water, time],
   immersion: [grind, dose, water, time],
   espresso: [grind, dose, yieldCol, time],
   capsule: [drink, water],
   other: [grind, dose, water, time],
 };
+
+/**
+ * The columns a history shows. With Weights and times off, one that would be nothing but
+ * dashes is left out; when that is all of them, the brewer stands beside the rating.
+ */
+function columnsFor(family: Family, cups: HistoryCup[], numbers: boolean): Column[] {
+  if (numbers) return COLUMNS[family];
+  const filled = COLUMNS[family].filter((col) => cups.some((c) => col.value(c) !== '–'));
+  return filled.length > 0 ? filled : [brewer];
+}
 
 /** The best cup: the highest rating, the most recent of any tie. */
 function bestId(cups: HistoryCup[]): number | null {
@@ -39,7 +59,13 @@ function bestId(cups: HistoryCup[]): number | null {
 /** What a bag is called in a history, and its verdict as shown (null until it has one). */
 export type BagMark = { title: string; verdict: string | null };
 
-export function CupHistories(props: { cups: HistoryCup[]; today: string; bags?: Map<number, BagMark> }) {
+export function CupHistories(props: {
+  cups: HistoryCup[];
+  today: string;
+  bags?: Map<number, BagMark>;
+  /** Whether weights and times are asked for (Settings). */
+  numbers: boolean;
+}) {
   // Bags are only named when there is more than one to tell apart.
   const severalBags = new Set(props.cups.map((c) => c.bagId)).size > 1;
   const families = new Map<Family, HistoryCup[]>();
@@ -52,7 +78,7 @@ export function CupHistories(props: { cups: HistoryCup[]; today: string; bags?: 
       {[...families.entries()].map(([family, cups]) => {
         const brewers = new Set(cups.map((c) => c.brewerName));
         const title = brewers.size === 1 ? `${[...brewers][0]} cups` : `${FAMILY_LABELS[family]} cups`;
-        const cols = COLUMNS[family];
+        const cols = columnsFor(family, cups, props.numbers);
         const best = cups.length > 1 ? bestId(cups) : null;
         return (
           <Group title={title}>
@@ -71,7 +97,7 @@ export function CupHistories(props: { cups: HistoryCup[]; today: string; bags?: 
                       : undefined;
                   const cap = [
                     formatDate(c.drankOn, props.today),
-                    brewers.size === 1 ? null : c.brewerName,
+                    brewers.size === 1 || cols.includes(brewer) ? null : c.brewerName,
                     c.extraction ? EXTRACTION_LABELS[c.extraction]?.toLowerCase() : null,
                   ]
                     .filter(Boolean)

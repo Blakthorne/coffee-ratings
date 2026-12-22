@@ -2,11 +2,20 @@
 import type { Family } from './families.ts';
 
 export const FAMILY_LABELS: Record<Family, string> = {
+  drip: 'Drip machine',
   pour_over: 'Pour-over',
   immersion: 'Immersion',
   espresso: 'Espresso',
   capsule: 'Capsule',
   other: 'Something else',
+};
+
+/** The families as a list to choose from, with examples for the names not everyone knows. */
+export const FAMILY_CHOICES: Record<Family, string> = {
+  ...FAMILY_LABELS,
+  pour_over: 'Pour-over (V60, Chemex)',
+  immersion: 'Immersion (French press, AeroPress)',
+  capsule: 'Capsule (Nespresso, Keurig)',
 };
 
 export const DRINK_LABELS: Record<string, string> = {

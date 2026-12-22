@@ -7,7 +7,8 @@ import { raw } from 'hono/html';
 import type { Child } from 'hono/jsx';
 import { showCount } from '../domain/units.ts';
 import type { AppEnv } from '../env.ts';
-import { openBags } from '../modules/bags/queries.ts';
+import { anyBags, openBags } from '../modules/bags/queries.ts';
+import { anyBrewers } from '../modules/gear/queries.ts';
 import { formatDay } from '../time/time.ts';
 import { assetUrl } from './assets.ts';
 import { PostForm, SaveBar } from './fields.tsx';
@@ -131,10 +132,22 @@ function TabBar(props: { tab?: Tab | undefined; logHref?: string | undefined }) 
   );
 }
 
-/** "What are you drinking?" — the open bags, a café, or a new coffee. */
+/**
+ * "What are you drinking?" — the open bags, a café, or a new coffee. Until there has been
+ * a bag at all it is simply home or a café, and home starts with what they brew with.
+ */
 export async function LogChoices(props: { c: Context<AppEnv> }) {
-  const bags = await openBags(props.c.var.db);
-  const today = props.c.var.today;
+  const { db, today } = props.c.var;
+  const bags = await openBags(db);
+  if (bags.length === 0 && !(await anyBags(db))) {
+    const home = (await anyBrewers(db)) ? '/coffees/new?then=cup' : '/gear/brewers/new?then=cup';
+    return (
+      <>
+        <SheetRow href={home} title="Something at home" icon="home" />
+        <SheetRow href="/cups/new?at=cafe" title="Something at a café" icon="places" />
+      </>
+    );
+  }
   return (
     <>
       {bags.map((b) => (

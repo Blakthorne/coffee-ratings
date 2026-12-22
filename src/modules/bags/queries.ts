@@ -31,3 +31,8 @@ export async function openBags(db: Db): Promise<OpenBag[]> {
   `.execute(db);
   return rows.rows;
 }
+
+/** Whether any coffee has ever been brought home. */
+export async function anyBags(db: Db): Promise<boolean> {
+  return !!(await db.selectFrom('bags').select('id').limit(1).executeTakeFirst());
+}

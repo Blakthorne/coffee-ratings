@@ -13,7 +13,7 @@ One column, built for a phone and centered on anything wider.
 
 | Page | Top to bottom | Bar |
 |---|---|---|
-| Home | Wordmark and gear, Open bags, Not rated yet, Recent cups | Tabs |
+| Home | Wordmark and gear, Open bags, Not rated yet, Recent cups (a blank label first, until the first cup) | Tabs |
 | Coffees | Title and Add, search, filter chips, the list | Tabs |
 | A coffee | Back and Edit, Coffee label, photos, About, Bags (each ending in its verdict), one Cup history per brew family | Tabs |
 | A bag | Back, title and More, its facts (with the average and best of its own cups), Verdict, Log a cup and Finish, its cups | Tabs |
@@ -22,7 +22,8 @@ One column, built for a phone and centered on anything wider.
 | Places | Title and Add, Favorites, Want to visit, Visited | Tabs |
 | A place | Back, title and Edit, About, photos, Cups here | Tabs |
 | Insights | Title, then one group of Bar rows per question | Tabs |
-| Gear, Recipes, Settings | Back and title, grouped rows | Tabs |
+| Gear | Back and title, Brewers, Grinders, Measuring (the Weights and times switch) | Tabs |
+| Recipes, Settings | Back and title, grouped rows | Tabs |
 
 ### Rules
 - **One label per screen.** Only a coffee's page and the cup form carry a Coffee label.
