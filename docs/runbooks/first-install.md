@@ -51,13 +51,13 @@ Open the address and sign in as the owner.
 - **On GitHub:** a branch named `live`, made from `main`. Settings › Environments › `production`, with yourself as required reviewer and only `main` allowed. It needs no secrets.
 - **On Cloudflare:** Workers › dialed › Settings › Build › **Connect**, and let its GitHub app see this one repository. Then:
 
-| Setting                        | Value                                |
-| ------------------------------ | ------------------------------------ |
-| Production branch              | `live`                               |
-| Builds for other branches      | off                                  |
-| Build command                  | (none: the deploy command builds)    |
-| Deploy command                 | `pnpm deploy:live`                   |
-| Build variable `DIALED_DOMAIN` | the address people type, as a secret |
+| Setting                        | Value                             |
+| ------------------------------ | --------------------------------- |
+| Production branch              | `live`                            |
+| Builds for other branches      | off                               |
+| Build command                  | (none: the deploy command builds) |
+| Deploy command                 | `pnpm deploy:live`                |
+| Build variable `DIALED_DOMAIN` | the address people type           |
 
 Cloudflare makes and keeps the key its builds use.
 
