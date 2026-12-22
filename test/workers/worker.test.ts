@@ -171,6 +171,34 @@ describe('the database inside a diary', () => {
   });
 });
 
+describe('weights and times', () => {
+  const asked = (id: number) =>
+    runInDurableObject(
+      diary(id),
+      (_object, { storage }) => storage.sql.exec('select weights_and_times as n from settings').one().n,
+    );
+
+  it('start off in a new diary', async () => {
+    const owner = await signedIn(1);
+    await owner.send('/');
+    expect(await asked(1)).toBe(0);
+  });
+
+  it('stay on in a diary that was here before there was a choice', async () => {
+    const owner = await signedIn(1);
+    await owner.post('/coffees', { roaster: 'North Lantern', name: 'Hambela' });
+    // The diary as it was before the migration that adds the switch.
+    await runInDurableObject(diary(1), (_object, { storage }) => {
+      storage.sql.exec('alter table settings drop column weights_and_times');
+      storage.sql.exec("delete from brew_families where code = 'drip'");
+      storage.sql.exec("delete from schema_migrations where version = '20261222034455'");
+    });
+    await evictDurableObject(diary(1));
+    expect(await (await owner.send('/coffees')).text()).toContain('Hambela');
+    expect(await asked(1)).toBe(1);
+  });
+});
+
 describe('backups', () => {
   it('are made for everyone at night, and at no other hour', async () => {
     const { owner, friend } = await twoPeople();
@@ -225,6 +253,8 @@ describe('backups', () => {
     const owner = await signedIn(1);
     expect(await (await owner.send('/settings')).text()).toContain('°F');
     expect(await (await owner.send('/roasters/4/edit')).text()).toContain('From the old server');
+    // A backup from before the switch was made by someone who was asked for every number.
+    expect(await (await owner.send('/gear')).text()).toMatch(/name="weights_and_times" value="1" checked/);
   });
 
   it('change nothing when the file is no good, and stay to be looked at', async () => {

@@ -49,7 +49,7 @@ import { type CupDetail, cupById, cupFlavorNames } from './queries.ts';
 
 export const cupRoutes = new Hono<AppEnv>();
 
-function noBrewerPage(c: Context<AppEnv>) {
+function noBrewerPage(c: Context<AppEnv>, bagId: number) {
   return renderPage(
     c,
     { title: 'Log a cup', bar: 'tabs' },
@@ -61,7 +61,7 @@ function noBrewerPage(c: Context<AppEnv>) {
           line="Your brewer goes here"
           help="Add what you brew with, and the cup form will know which rows to show."
           action={
-            <ButtonLink href="/gear/brewers/new" icon="add">
+            <ButtonLink href={`/gear/brewers/new?then=cup&bag=${bagId}`} icon="add">
               Add a brewer
             </ButtonLink>
           }
@@ -122,7 +122,7 @@ cupRoutes.get('/cups/new', async (c) => {
     null,
   );
   if (ctx === 'no-bag') return notFoundPage(c);
-  if (ctx === 'no-brewer') return noBrewerPage(c);
+  if (ctx === 'no-brewer') return noBrewerPage(c, bagId);
   return cupFormPage(c, ctx, emptyForm(ctx.values));
 });
 

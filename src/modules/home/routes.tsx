@@ -2,19 +2,27 @@ import { Hono } from 'hono';
 import { showRating } from '../../domain/rating.ts';
 import type { AppEnv } from '../../env.ts';
 import { formatDay } from '../../time/time.ts';
-import { Banner, Figure, Group, Header, HeaderLink, Row, RowEndIcon, Rows } from '../../ui/kit.tsx';
+import {
+  BlankLabel,
+  ButtonLink,
+  Figure,
+  Group,
+  Header,
+  HeaderLink,
+  Row,
+  RowEndIcon,
+  Rows,
+} from '../../ui/kit.tsx';
 import { bagLine, LogChoices, renderPage } from '../../ui/layout.tsx';
 import { openBags } from '../bags/queries.ts';
 import { bagsAwaitingVerdict } from '../catalog/queries.ts';
 import { cupRating, cupSub, cupTitle } from '../cups/describe.ts';
-import { counts, recentCups, unratedCups } from '../cups/queries.ts';
+import { recentCups, unratedCups } from '../cups/queries.ts';
 
 export const homeRoutes = new Hono<AppEnv>();
 
 homeRoutes.get('/', async (c) => {
   const { db, today } = c.var;
-  const n = await counts(db);
-  const firstRun = n.brewers === 0 || n.coffees === 0 || n.cups === 0;
   const [bags, unrated, unjudged, recent] = await Promise.all([
     openBags(db),
     unratedCups(db, 5),
@@ -22,66 +30,29 @@ homeRoutes.get('/', async (c) => {
     recentCups(db, 8),
   ]);
 
-  const header = (
-    <Header
-      title="Dialed"
-      wordmark
-      action={<HeaderLink href="/settings" label="Gear and settings" icon="settings" />}
-    />
-  );
-
-  if (firstRun) {
-    const step = (done: boolean, href: string, title: string, sub: string, doneSub: string) => (
-      <Row
-        href={href}
-        title={title}
-        sub={done ? doneSub : sub}
-        end={done ? <RowEndIcon icon="check" label="Done" /> : <RowEndIcon icon="next" />}
-      />
-    );
-    return renderPage(
-      c,
-      { title: 'Dialed', bar: 'tabs', tab: 'home' },
-      <>
-        {header}
-        <main class="kx-page__body">
-          <Banner>Welcome in. Three small steps and you're brewing.</Banner>
-          <Group title="Getting started">
-            <Rows>
-              {step(
-                n.brewers > 0,
-                '/gear',
-                'Add your gear',
-                'Your brewer and your grinder',
-                'Your gear is in',
-              )}
-              {step(
-                n.coffees > 0,
-                '/coffees/new',
-                'Add a coffee',
-                "The bag you're drinking now",
-                'Your first coffee is in',
-              )}
-              {step(
-                n.cups > 0,
-                '/log',
-                'Log your first cup',
-                'It takes about a minute',
-                'Your first cup is logged',
-              )}
-            </Rows>
-          </Group>
-        </main>
-      </>,
-    );
-  }
-
   return renderPage(
     c,
     { title: 'Dialed', bar: 'tabs', tab: 'home' },
     <>
-      {header}
+      <Header
+        title="Dialed"
+        wordmark
+        action={<HeaderLink href="/settings" label="Gear and settings" icon="settings" />}
+      />
       <main class="kx-page__body">
+        {/* Until the first cup of any kind, at home or at a café. */}
+        {recent.length === 0 && (
+          <BlankLabel
+            caps="Welcome in"
+            line="Your first cup goes here"
+            help="One from home or one from a café, whichever you're having."
+            action={
+              <ButtonLink href="/log" sheet="log-sheet" icon="add">
+                Log a cup
+              </ButtonLink>
+            }
+          />
+        )}
         {bags.length > 0 && (
           <Group title="Open bags" note="Tap a bag to log your next cup of it.">
             <Rows>

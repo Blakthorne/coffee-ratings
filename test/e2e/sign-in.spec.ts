@@ -42,7 +42,7 @@ test('a friend is invited, comes in by the link, and finds a diary of their own'
     await checkPage(phone);
     await phone.getByRole('link', { name: 'Not now' }).click();
   }
-  await expect(phone.getByText('Welcome in. Three small steps')).toBeVisible();
+  await expect(phone.getByText('Your first cup goes here')).toBeVisible();
   await phone.goto('/settings');
   await expect(phone.getByText('Who can sign in')).toBeHidden();
   await phone.getByRole('button', { name: 'Sign out' }).click();

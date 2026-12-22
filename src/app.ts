@@ -45,10 +45,10 @@ export function createApp(deps: Deps) {
   app.use(async (c, next) => {
     const row = await c.var.db
       .selectFrom('settings')
-      .select(['temperatureUnit', 'currency', 'timeZone'])
+      .select(['temperatureUnit', 'currency', 'timeZone', 'weightsAndTimes'])
       .where('id', '=', 1)
       .executeTakeFirstOrThrow();
-    const settings = row as Settings;
+    const settings = { ...row, weightsAndTimes: row.weightsAndTimes === 1 } as Settings;
     // A new diary takes the time zone of the device its person signed in on.
     const { timeZone } = c.var.who;
     if (settings.timeZone === 'UTC' && timeZone && timeZone !== 'UTC') {

@@ -9,6 +9,7 @@ import { DIARY_TABLES, dumpTables, durableTables, loadTables } from './backup/ta
 import { type Db, kyselyFor } from './db/client.ts';
 import { durableDialect } from './db/durable.ts';
 import { appliedVersions, durableTarget, migrate, parseMigrations } from './db/migrate.ts';
+import { NEW_DIARY_SQL } from './db/new-diary.ts';
 import { r2Photos, sweepOrphans } from './photos/store.ts';
 import { systemClock as clock, nowString } from './time/time.ts';
 
@@ -59,6 +60,7 @@ export class Diary extends DurableObject<Env> {
     for (const name of migrate(target, migrations)) console.log(`Diary ${this.name}: ${name}`);
     if (isNew) {
       storage.kv.put('since', nowString(clock));
+      target.exec(NEW_DIARY_SQL);
       await this.restore();
     }
   }

@@ -37,6 +37,7 @@ parts='catalog cafes shell insights
 cups moving verdicts
 native photos recipes
 sign-in
+first-cup
 every-page'
 listed=$(echo "$parts" | tr ' ' '\n' | sort)
 there=$(ls test/e2e/*.spec.ts | xargs -n1 basename | sed 's/\.spec\.ts$//' | sort)

@@ -251,10 +251,12 @@ export function ButtonLink(props: {
   variant?: 'primary' | 'secondary' | 'ghost';
   icon?: IconName;
   block?: boolean;
+  /** Opens this sheet; without scripts, the link leads to a page with the same choices. */
+  sheet?: string;
 }) {
   const cls = `kx-btn kx-btn--${props.variant ?? 'secondary'}${props.block === false ? '' : ' kx-btn--block'}`;
   return (
-    <a class={cls} href={props.href}>
+    <a class={cls} href={props.href} data-sheet-open={props.sheet}>
       {props.icon && <Icon name={props.icon} />}
       {props.children}
     </a>

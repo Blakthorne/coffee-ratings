@@ -54,14 +54,6 @@ export async function cupsAtPlace(db: Db, placeId: number): Promise<CupListItem[
   return r.rows;
 }
 
-export async function counts(db: Db): Promise<{ brewers: number; coffees: number; cups: number }> {
-  const r = await sql<{ brewers: number; coffees: number; cups: number }>`
-    select (select count(*) from brewers) as brewers,
-           (select count(*) from coffees) as coffees,
-           (select count(*) from cups) as cups`.execute(db);
-  return r.rows[0] ?? { brewers: 0, coffees: 0, cups: 0 };
-}
-
 // ---------- the cup form ----------
 const RECIPE_COLUMNS = sql`u.dose_dg, u.water_dg, u.yield_dg, u.time_s, u.temp_dc, u.technique, u.drink, u.drink_other,
   u.milk, u.milk_other, u.is_iced, u.drank_on`;
@@ -249,6 +241,8 @@ export type HistoryCup = {
   timeS: number | null;
   drink: string | null;
   drinkOther: string | null;
+  milk: string | null;
+  milkOther: string | null;
   rating: number | null;
   extraction: string | null;
   nextTime: string | null;
@@ -258,7 +252,8 @@ export type HistoryCup = {
 export async function homeCupsOfCoffee(db: Db, coffeeId: number): Promise<HistoryCup[]> {
   const r = await sql<HistoryCup>`
     select u.id, u.bag_id, u.drank_on, u.drank_time, u.brewer_id, br.name as brewer_name, u.family, u.grind_text,
-      u.dose_dg, u.water_dg, u.yield_dg, u.time_s, u.drink, u.drink_other, u.rating, u.extraction, u.next_time
+      u.dose_dg, u.water_dg, u.yield_dg, u.time_s, u.drink, u.drink_other, u.milk, u.milk_other, u.rating,
+      u.extraction, u.next_time
     from cups u join brewers br on br.id = u.brewer_id
     where u.coffee_id = ${coffeeId} and u.kind = 'home'
     order by u.drank_on desc, u.drank_time desc nulls last, u.id desc`.execute(db);

@@ -62,6 +62,8 @@ export async function coffeeExtras(
   return {
     photos: <PhotoStrip shas={await photosOf(c.var.db, { coffeeId })} alt={coffee.name} />,
     verdict,
-    history: cups.length ? <CupHistories cups={cups} today={c.var.today} bags={marks} /> : null,
+    history: cups.length ? (
+      <CupHistories cups={cups} today={c.var.today} bags={marks} numbers={c.var.settings.weightsAndTimes} />
+    ) : null,
   };
 }

@@ -2,9 +2,10 @@
 // have; a grinder's notation decides how its grind is typed and stepped.
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
+import type { Db } from '../../db/client.ts';
 import { FAMILIES, type Family } from '../../domain/families.ts';
 import { exampleGrind, notationOf, parseBases, parseStep, stepText } from '../../domain/grind.ts';
-import { FAMILY_LABELS } from '../../domain/labels.ts';
+import { FAMILY_CHOICES, FAMILY_LABELS } from '../../domain/labels.ts';
 import type { AppEnv } from '../../env.ts';
 import { nowString } from '../../time/time.ts';
 import {
@@ -18,16 +19,29 @@ import {
   Tiles,
 } from '../../ui/fields.tsx';
 import { check, checkbox, oneOf, readForm, requiredText, text } from '../../ui/form.ts';
-import { isTriggerError, isUniqueError, paramId } from '../../ui/http.ts';
-import { Group, Header, Row, RowEndIcon, Rows, Tag } from '../../ui/kit.tsx';
+import { isTriggerError, isUniqueError, paramId, queryId } from '../../ui/http.ts';
+import { Banner, Group, Header, Row, RowEndIcon, Rows, Tag } from '../../ui/kit.tsx';
 import { renderPage } from '../../ui/layout.tsx';
 import { notFoundPage } from '../../ui/pages.tsx';
 import { goTo } from '../../ui/requests.ts';
 import { withToast } from '../../ui/toasts.ts';
+import { anyBrewers } from './queries.ts';
 
 export const gearRoutes = new Hono<AppEnv>();
 
-const FAMILY_OPTIONS = FAMILIES.map((f) => ({ value: f, label: FAMILY_LABELS[f] }));
+const FAMILY_OPTIONS = FAMILIES.map((f) => ({ value: f, label: FAMILY_CHOICES[f] }));
+
+/** The one switch for whether the cup form asks for numbers: here, and on a first brewer. */
+function WeightsSwitch(props: { form: FormState }) {
+  return (
+    <Switch
+      form={props.form}
+      name="weights_and_times"
+      label="Weights and times"
+      small="Grams, time and temperature"
+    />
+  );
+}
 
 gearRoutes.get('/gear', async (c) => {
   const { db } = c.var;
@@ -86,10 +100,41 @@ gearRoutes.get('/gear', async (c) => {
             <Row href="/gear/grinders/new" title="Add a grinder" end={<RowEndIcon icon="add" />} />
           </Rows>
         </Group>
+        <Group title="Measuring" note="Cups that already have numbers keep them.">
+          {/* Sent as soon as it is flipped (public/app.js), so there is no Save to press. */}
+          <form method="post" action="/gear/measuring" hx-post="/gear/measuring" hx-swap="none" data-at-once>
+            <div class="kx-card kx-rows">
+              <WeightsSwitch
+                form={emptyForm({ weights_and_times: c.var.settings.weightsAndTimes ? '1' : '' })}
+              />
+            </div>
+            <noscript>
+              <button class="kx-btn kx-btn--secondary kx-btn--block" type="submit">
+                Save settings
+              </button>
+            </noscript>
+          </form>
+        </Group>
       </main>
     </>,
   );
 });
+
+gearRoutes.post('/gear/measuring', async (c) => {
+  const values = await readForm(c);
+  await setWeightsAndTimes(c.var.db, c, values.weights_and_times === '1');
+  // The switch already shows what was saved, so there is nothing to draw again.
+  if (c.req.header('HX-Request') === 'true') return c.body(null, 204);
+  return goTo(c, withToast('/gear', 'settings-saved'));
+});
+
+function setWeightsAndTimes(db: Db, c: Context<AppEnv>, on: boolean) {
+  return db
+    .updateTable('settings')
+    .set({ weightsAndTimes: on ? 1 : 0, updatedAt: nowString(c.var.clock) })
+    .where('id', '=', 1)
+    .execute();
+}
 
 // ---------- brewers ----------
 const brewerSchema = z.object({
@@ -102,19 +147,50 @@ const brewerSchema = z.object({
   notes: text({ max: 2000 }),
 });
 
-function brewerPage(c: Context<AppEnv>, form: FormState, id: number | null, inUse: boolean, status = 200) {
+/**
+ * Someone on the way to a cup who had no brewer yet (?then=cup) goes on from here: to the
+ * cup form when their bag is known (&bag=3), or else to adding the coffee.
+ */
+type Onward = { address: string; next: string; save: string };
+
+function onwardOf(c: Context<AppEnv>): Onward | null {
+  if (c.req.query('then') !== 'cup') return null;
+  const bag = queryId(c, 'bag');
+  return bag
+    ? { address: `?then=cup&bag=${bag}`, next: `/cups/new?bag=${bag}`, save: 'Save and log a cup' }
+    : { address: '?then=cup', next: '/coffees/new?then=cup', save: 'Save and add your coffee' };
+}
+
+async function brewerPage(
+  c: Context<AppEnv>,
+  form: FormState,
+  id: number | null,
+  inUse: boolean,
+  status = 200,
+) {
+  const onward = id ? null : onwardOf(c);
+  const first = !id && !(await anyBrewers(c.var.db));
   return renderPage(
     c,
     {
       title: id ? 'Edit brewer' : 'Add a brewer',
       bar: 'save',
-      form: { action: id ? `/gear/brewers/${id}` : '/gear/brewers', save: 'Save brewer' },
+      form: {
+        action: id ? `/gear/brewers/${id}` : `/gear/brewers${onward?.address ?? ''}`,
+        save: onward?.save ?? 'Save brewer',
+      },
     },
     <>
-      <Header title={id ? 'Edit brewer' : 'Add a brewer'} back={{ href: '/gear', label: 'Back to Gear' }} />
+      <Header
+        title={id ? 'Edit brewer' : 'Add a brewer'}
+        back={onward ? { href: '/', label: 'Back to Home' } : { href: '/gear', label: 'Back to Gear' }}
+      />
       <main class="kx-page__body">
         <ErrorSummary form={form} what="this brewer" />
-        <Group>
+        {first && onward && (
+          <Banner>First, what do you make your coffee with? You only need to say this once.</Banner>
+        )}
+        <Group note={first ? 'You can change this any time under Gear.' : undefined}>
           <div class="kx-card kx-rows">
             <TextField form={form} name="name" label="Name" words placeholder="V60 02" maxlength={80} />
             <SelectField
@@ -127,15 +203,24 @@ function brewerPage(c: Context<AppEnv>, form: FormState, id: number | null, inUs
               hint={inUse ? 'Its cups are filed under this kind, so it stays as it is.' : undefined}
             />
             {inUse && <input type="hidden" name="family" value={String(form.values.family ?? '')} />}
-            <Switch
-              form={form}
-              name="is_active"
-              label="In use"
-              small="Put-away gear is left out of the cup form"
-            />
+            {/* On the way to a cup it is about to be used, so that is not a question. */}
+            {onward ? (
+              <input type="hidden" name="is_active" value="1" />
+            ) : (
+              <Switch
+                form={form}
+                name="is_active"
+                label="In use"
+                small="Put-away gear is left out of the cup form"
+              />
+            )}
+            {/* Asked once, with the first brewer. The hidden field says it was asked, since a
+                switch that is off sends nothing. */}
+            {first && <WeightsSwitch form={form} />}
+            {first && <input type="hidden" name="asked_weights" value="1" />}
           </div>
         </Group>
-        <TextArea form={form} name="notes" label="Notes" rows={2} />
+        {!onward && <TextArea form={form} name="notes" label="Notes" rows={2} />}
       </main>
     </>,
     status,
@@ -145,7 +230,14 @@ function brewerPage(c: Context<AppEnv>, form: FormState, id: number | null, inUs
 const brewerInUse = async (c: Context<AppEnv>, id: number) =>
   !!(await c.var.db.selectFrom('cups').select('id').where('brewerId', '=', id).limit(1).executeTakeFirst());
 
-gearRoutes.get('/gear/brewers/new', (c) => brewerPage(c, emptyForm({ is_active: '1' }), null, false));
+gearRoutes.get('/gear/brewers/new', (c) =>
+  brewerPage(
+    c,
+    emptyForm({ is_active: '1', weights_and_times: c.var.settings.weightsAndTimes ? '1' : '' }),
+    null,
+    false,
+  ),
+);
 
 gearRoutes.get('/gear/brewers/:id/edit', async (c) => {
   const id = paramId(c);
@@ -176,7 +268,12 @@ async function saveBrewer(c: Context<AppEnv>, id: number | null) {
         .where('id', '=', id)
         .execute();
     } else {
-      await c.var.db.insertInto('brewers').values(row).execute();
+      await c.var.transaction(async (trx) => {
+        await trx.insertInto('brewers').values(row).execute();
+        if (values.asked_weights === '1') {
+          await setWeightsAndTimes(trx, c, values.weights_and_times === '1');
+        }
+      });
     }
   } catch (err) {
     if (isUniqueError(err)) {
@@ -190,7 +287,8 @@ async function saveBrewer(c: Context<AppEnv>, id: number | null) {
     }
     throw err;
   }
-  return goTo(c, withToast('/gear', 'brewer-saved'));
+  const onward = id ? null : onwardOf(c);
+  return goTo(c, onward?.next ?? withToast('/gear', 'brewer-saved'));
 }
 
 gearRoutes.post('/gear/brewers', (c) => saveBrewer(c, null));

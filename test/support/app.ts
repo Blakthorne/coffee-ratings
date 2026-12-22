@@ -10,6 +10,7 @@ import type { Who } from '../../src/accounts/types.ts';
 import { createApp } from '../../src/app.ts';
 import { DIARY_TABLES, dumpTables } from '../../src/backup/tables.ts';
 import { type AccountsDb, type Db, kyselyFor } from '../../src/db/client.ts';
+import { NEW_DIARY_SQL } from '../../src/db/new-diary.ts';
 import type { BackupTimes } from '../../src/env.ts';
 import { PhotoError, type PhotoStore } from '../../src/photos/store.ts';
 import { type Clock, fixedClock } from '../../src/time/time.ts';
@@ -137,9 +138,15 @@ export function browser(fetcher: Fetcher, origin = ORIGIN) {
   return { jar, request, post, postJson };
 }
 
-/** The owner's diary, signed in. */
-export async function testApp(opts: { clock?: Clock; backups?: BackupTimes; origin?: string } = {}) {
+/**
+ * The owner's diary, signed in. It asks for weights and times, as every diary from before
+ * there was a choice does; `newcomer` starts it the way someone new gets theirs.
+ */
+export async function testApp(
+  opts: { clock?: Clock; backups?: BackupTimes; origin?: string; newcomer?: boolean } = {},
+) {
   const { sqlite, db } = freshDb();
+  if (opts.newcomer) sqlite.exec(NEW_DIARY_SQL);
   const clock = opts.clock ?? fixedClock(NOW);
   const { db: accountsDb, accounts, mail, invitations } = await freshAccounts(clock);
   const photos = memoryPhotos(clock);

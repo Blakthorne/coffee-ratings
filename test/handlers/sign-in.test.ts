@@ -292,10 +292,10 @@ describe('the basics', () => {
     expect(await (await request('/health')).json()).toEqual({ status: 'ok' });
   });
 
-  it('shows the first-run steps on an empty home', async () => {
+  it('shows where the first cup goes on an empty home', async () => {
     const { request } = await testApp();
     const html = await (await request('/')).text();
-    expect(html).toContain('Welcome in. Three small steps');
+    expect(html).toContain('Your first cup goes here');
     expect(html).toContain('class="kx-tabbar"');
   });
 

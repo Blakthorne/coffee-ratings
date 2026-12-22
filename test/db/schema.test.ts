@@ -30,6 +30,24 @@ describe('connection settings', () => {
   });
 });
 
+describe('settings', () => {
+  it('takes weights and times as on or off, and nothing else', () => {
+    expect(sqlite.prepare('select weights_and_times from settings').pluck().get()).toBe(1);
+    expect(() => run('update settings set weights_and_times = 0')).not.toThrow();
+    expect(() => run('update settings set weights_and_times = 2')).toThrow(/CHECK/);
+    expect(() => run('update settings set weights_and_times = null')).toThrow(/NOT NULL/);
+  });
+});
+
+describe('brewers', () => {
+  it('can be a drip machine, but not a kind nobody has heard of', () => {
+    expect(() => run("insert into brewers (name, family) values ('Mr. Coffee', 'drip')")).not.toThrow();
+    expect(() => run("insert into brewers (name, family) values ('Mystery', 'percolator')")).toThrow(
+      /FOREIGN KEY/,
+    );
+  });
+});
+
 describe('cups', () => {
   it('accepts a proper home cup', () => {
     expect(() => homeCup(', dose_dg, water_dg, rating', ', 180, 2900, 17')).not.toThrow();
