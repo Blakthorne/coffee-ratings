@@ -224,3 +224,20 @@ David asked for a robust way to sign in with an email address and a password. Th
 - **Passwords are in no backup.** After a restore everyone signs in with a code and chooses again, which is a small price for having no copy anywhere to guess at.
 - **An invitation comes before the home screen step on an iPhone**, where the step used to come first, so that whoever chooses a password has it to sign in with once Dialed is opened from there. The step says which it will be, the password or a code. The passkey offer no longer follows an invitation: it is about skipping the code, and they have not needed one yet.
 - **The accounts database is copied aside before a migration**, as a diary always was. This is the first migration it has had since it went live.
+
+## 2026-12-22 — Friends can send each other a coffee
+
+David wants people on Dialed to be able to share with each other. It will not be used often, and when it is it should be friendly, dependable, easy to find and fun. This changes the decision of the day before that friends see nothing of each other's diaries: they still cannot look into one, but a person can send a friend a copy of one thing in theirs. David chose it from a mockup, with the label that turns over in place of a plain row, and asked for photos and cafés to be part of it.
+
+- **One coffee to one friend, not a feed.** A shared page would be quiet with a handful of people, and everyone would have to decide what shows. What people say they want from a friend's tip is who it is from and why it was picked for them, so the note comes first and the coffee is on the other side.
+- **A copy, not a window.** What goes is what the send page shows: the coffee, or the café, the figure, the note and the photos. Not the notes a person keeps for themselves, nor prices, nor cups. Changing or deleting the original later changes nothing for the friend.
+- **A café goes with the cup had there.** A café cup sends the place, the drink and its rating, and its coffee when it is one of theirs. A coffee that never came home says where it was had. Want to try and Want to visit were already there for them to land on.
+- **Photos start as the ones it has.** Any can be taken off, or one added, before it goes; six at most. They are copied into the friend's own folder and stay with the friend's note, apart from photos of their own.
+- **Hearing back is asked for once**, after the friend's verdict on that coffee or a rated cup at that café. Nothing goes back unless they send it, and passing on a coffee tells nobody.
+- **From one diary's database to the other's**, with no shared one. It is written down before it is sent and marked once it has arrived. Whatever did not get there goes again on the hour, and a diary keeps only the first copy of anything, so it arrives once.
+- **Word of it is an email.** A notification needs Dialed on the home screen and a permission an iPhone asks for only once, which is a lot for something this occasional. The email says who and not what. The coffee is on Home whether or not the email gets through.
+- **Friends find each other by a first name**, once both have given one. The owner and each friend can always reach each other. Addresses are never shown to another friend, and no two people have the same name, so a coffee cannot go to the wrong Sam.
+
+The copy put aside before a migration used to ask for every table the new version knows. This is the first migration to add tables since there was data to keep, and that copy would have stopped a diary from opening. Tables that are not there yet are now left out of it.
+
+Left for later, if it is missed: sending a recipe, a notification, and a picture to share outside Dialed.
