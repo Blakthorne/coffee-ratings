@@ -12,6 +12,7 @@ Four main screens and a Log button, always at the bottom.
 | A bag | A row on its coffee's page | Tabs, Coffees current |
 | A bag's verdict | The bag's page, finishing the bag, or Home's Not rated yet | Save bar |
 | A cup | A row on Home or in a Cup history | Tabs |
+| Send to a friend | The button on a coffee's page or a cup's | Save bar |
 | Places | The Places tab | Tabs |
 | A place | A row in Places | Tabs, Places current |
 | Insights | The Insights tab | Tabs |

@@ -35,7 +35,7 @@ donts:
   - "Never show words in place of a missing figure. A missing figure is a dash."
 ---
 ## Use When
-At the top of a coffee's own page (full), and at the top of the cup form (compact). Nowhere else.
+At the top of a coffee's own page (full), and at the top of the cup form and the send form (compact). Home shows one only for a coffee that passes between friends: see Turning label. Nowhere else.
 
 ## Anatomy
 Everything is centered inside a thin ruled frame, set in from the card's edge so the two lines read as a double rule.
@@ -44,7 +44,7 @@ Everything is centered inside a thin ruled frame, set in from the card's edge so
 - **Rule** with a small diamond.
 - **Name**, in the display face.
 - **Origin line**, in small capitals: country, region, process.
-- **Figures** between two hairlines: best, verdict, average. The verdict is the large crema one in the middle.
+- **Figures** between two hairlines: best, verdict, average. The verdict is the large crema one in the middle. Between friends the figures are people's instead, each large and crema: the friend's alone, or yours beside theirs.
 - **Notes**: the roaster's flavor notes as one line of words.
 - **Mark**: buy again, maybe, not again, or want to try.
 

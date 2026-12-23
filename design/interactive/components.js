@@ -473,6 +473,22 @@
   document.addEventListener('pointerup', endDrag);
   document.addEventListener('pointercancel', endDrag);
 
+  // ---------- turning label ----------
+  // A button with data-turn-over="ID" turns that .kx-turn over, once. The side now facing
+  // away goes quiet, and focus moves to the one now showing, since the button that had it
+  // is gone. A submit button still sends its form.
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest && e.target.closest('[data-turn-over]');
+    const turn = btn && document.getElementById(btn.dataset.turnOver);
+    if (!turn || turn.hasAttribute('data-turned')) return;
+    const [arrived, other] = turn.querySelectorAll('.kx-turn__side');
+    turn.setAttribute('data-turned', '');
+    arrived.inert = true;
+    other.inert = false;
+    other.focus({ preventScroll: true });
+    tick();
+  });
+
   // ---------- tab bar: the current tab takes you to the top ----------
   // Pressing the tab you are already on scrolls its page back to the top, as tab bars do.
   // On a page deeper in that tab, the tab is still a link to the tab's first page.
