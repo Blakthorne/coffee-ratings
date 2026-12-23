@@ -143,6 +143,7 @@ test('a cup at a café sends the café', async ({ page }) => {
   await expect(phone.getByRole('group', { name: 'The café' })).toContainText(cafe());
   await checkPage(phone);
   await phone.getByRole('button', { name: 'Want to visit' }).click();
+  await expect(phone.getByText("On your list. Hope it's a good one!")).toBeVisible();
   await phone.goto('/places');
   await expect(phone.getByText('Want to visit')).toBeVisible();
   await phone.getByRole('link', { name: new RegExp(cafe()) }).click();

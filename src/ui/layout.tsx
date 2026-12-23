@@ -70,7 +70,9 @@ export function Document(props: {
           <meta name="htmx-config" content={HTMX_CONFIG} />
           <meta name="apple-mobile-web-app-title" content="Dialed" />
           <title>{props.title === 'Dialed' ? 'Dialed' : `${props.title} · Dialed`}</title>
-          <link rel="manifest" href="/manifest.webmanifest" />
+          {/* On Android its theme_color paints the strip under the app, so that is the bar's
+              color; the meta above is the page's, for the strip behind the clock. */}
+          <link rel="manifest" href={assetUrl('/manifest.webmanifest')} />
           <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
           <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
           <link rel="stylesheet" href={assetUrl('/assets/fonts/fonts.css')} />

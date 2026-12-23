@@ -790,6 +790,12 @@ a.kx-thumb:hover, button.kx-thumb:hover { border-color: var(--color-border-stron
   border-radius: var(--radius-surface) var(--radius-surface) 0 0;
   background: var(--color-surface-raised); color: var(--color-text-primary); box-shadow: var(--shadow-sheet);
   font-family: var(--font-body); font-size: var(--font-size-body); line-height: var(--line-height-body); }
+/* Opened from an Android home screen, Chrome counts the phone's status bar in 100dvh, which
+   would push the top of a long sheet off the screen. A share of the window is measured right
+   there. Not on an iPhone (the only one with touch-callout), where 100dvh is right. */
+@media (display-mode: standalone) {
+  @supports not (-webkit-touch-callout: none) { .kx-sheet { max-height: calc(100% - var(--space-2xl)); } }
+}
 .kx-sheet::backdrop { background: var(--color-surface-scrim); }
 /* Opened by touch, focus rests on the sheet itself. That is a place, not a control, so it draws no ring. */
 .kx-sheet:focus-visible { outline: none; }

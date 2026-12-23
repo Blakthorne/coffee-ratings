@@ -30,13 +30,14 @@ sh design/check.sh
 | `audit.mjs` | No raw colors, no primitive tokens, and every control declares its cursor |
 
 ## Versioning
-The spec has one version number, kept here. **Current: 1.9.0**
+The spec has one version number, kept here. **Current: 1.9.1**
 
 - **Major**: a principle, the palette or a typeface changes, or a component is removed.
 - **Minor**: a component, a token or a pattern is added.
 - **Patch**: a fix that changes nothing you would see.
 
 ## Changelog
+- 2026-12-22 — 1.9.1 — Two fixes for Dialed opened from an Android home screen, asked for by David. The strip under the bar, around the gesture handle, was the page's color; it is the bar's now. A page with nothing more to show no longer scrolls, and a long Sheet keeps its top on the screen: Chrome counts the phone's status bar in `100dvh` there.
 - 2026-12-22 — 1.9.0 — Sending a coffee to a friend (new pattern, Between Friends). David chose the label that turns over from a rendered mockup, and asked for photos and cafés to go too. New component, the Turning label, and one new token, `duration.turn`, the only motion longer than `duration.slow`. The Coffee label's figures may be one, two or three.
 - 2026-12-22 — 1.8.0 — Approved by David from rendered options: on a first brewer, Weights and times moves out of the brewer's card into a Measuring group of its own, with a note that it goes for every cup (States, "First run"; Forms). Its second line, there and under Gear, says what turning it on does.
 - 2026-12-22 — 1.7.0 — Approved by David from rendered screens: an email address and a password lead the way in, with a passkey and a code beside them (States, "Signing in"). A password is offered after an invitation or a code, once, and never asked for; it is changed in Settings. On an iPhone the home screen step follows an invitation. A Switch may show a password. Built from existing components; none was added.

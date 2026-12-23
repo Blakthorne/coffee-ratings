@@ -44,6 +44,7 @@ A raised bar fixed to the bottom of the screen, with five equal places:
 
 ## Behavior
 - The bar stays put while the page scrolls under it, and pads its bottom by the phone's home-indicator area.
+- Opened from an Android home screen, the strip under the bar, around the gesture handle, is the phone's to paint. It is the bar's color, so the two read as one: the manifest's `theme_color` is `color.surface.raised`.
 - It holds still when you move to another screen that has it, and its marker glides to the new tab. See Motion, "Moving between screens".
 - A tab takes the hover and pressed washes. Log brightens on hover and gives slightly when pressed.
 - On a wide screen the bar is as wide as the column, not the window.

@@ -29,7 +29,7 @@ A raised bar fixed to the bottom of the screen, holding one full-width primary b
 
 ## Behavior
 - The form scrolls under the bar. The page pads its end so the last field clears it.
-- The bar pads its bottom by the phone's home-indicator area.
+- The bar pads its bottom by the phone's home-indicator area. On Android the strip under it is its color, as under the Tab bar.
 - Pressing Save shows the button's loading state until the form has been sent.
 - On a wide screen the bar is as wide as the column.
 
