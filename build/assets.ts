@@ -28,11 +28,12 @@ const VERSIONED: Record<string, string> = {
   '/assets/passkeys.js': from('public/passkeys.js'),
   '/assets/transitions.js': from('public/transitions.js'),
   '/assets/fonts/fonts.css': from('design/fonts/fonts.css'),
+  '/manifest.webmanifest': from('public/manifest.webmanifest'),
 };
 
 /** The rest keep their plain names, because a stylesheet or the manifest names them. */
 function plain(): Record<string, string> {
-  const files: Record<string, string> = { '/manifest.webmanifest': from('public/manifest.webmanifest') };
+  const files: Record<string, string> = {};
   for (const f of readdirSync(from('design/fonts')))
     if (f.endsWith('.woff2')) files[`/assets/fonts/${f}`] = from(`design/fonts/${f}`);
   for (const f of readdirSync(from('public/icons')))
