@@ -19,6 +19,21 @@ body > .kx-page {
   flex: 1 0 auto;
   width: 100%;
 }
+/* Opened from an Android home screen, Chrome counts the phone's status bar in 100dvh, though
+   the page is drawn below it. Every page would be that much too tall, and scroll with nothing
+   more to show. A share of the window is measured right there, and for that <html> needs a
+   height of its own. Not on an iPhone (the only one with touch-callout), where it is the
+   other way around: 100dvh is right and the share falls short. */
+@media (display-mode: standalone) {
+  @supports not (-webkit-touch-callout: none) {
+    html {
+      height: 100%;
+    }
+    body {
+      min-height: 100%;
+    }
+  }
+}
 /* On a phone the column fills the screen, so the document itself takes the page's color:
    pulling past either end, and the strip behind the phone's clock, show the same ground
    as the page instead of the darker stage. (600px is breakpoint.regular.) */
