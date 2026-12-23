@@ -66,9 +66,15 @@ const unpacked = (v: unknown): string | number | null | ArrayBuffer => {
   return v as string | number | null;
 };
 
+/**
+ * Everything in these tables. One that is not there yet is left out: the copy put aside
+ * before a migration is made while the tables that migration adds do not exist.
+ */
 export function dumpTables(source: TableSource, tables: readonly string[], clock: Clock): TableFile {
+  const here = new Set(source.rows("select name from sqlite_master where type = 'table'").map((r) => r.name));
   const data: TableFile['tables'] = {};
   for (const t of tables) {
+    if (!here.has(t)) continue;
     data[t] = source
       .rows(`select * from "${t}"`)
       .map((row) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, packed(v)])));
