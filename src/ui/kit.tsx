@@ -264,7 +264,15 @@ export function ButtonLink(props: {
 }
 
 // ---------- sheets ----------
-export function Sheet(props: { id: string; title?: string; label?: string; text?: Child; children?: Child }) {
+/** `now` opens it as the page arrives (public/app.js). */
+export function Sheet(props: {
+  id: string;
+  title?: string;
+  label?: string;
+  text?: Child;
+  now?: boolean;
+  children?: Child;
+}) {
   const titleId = `${props.id}-title`;
   const textId = `${props.id}-text`;
   return (
@@ -274,6 +282,7 @@ export function Sheet(props: { id: string; title?: string; label?: string; text?
       aria-labelledby={props.title ? titleId : undefined}
       aria-label={props.title ? undefined : props.label}
       aria-describedby={props.text ? textId : undefined}
+      data-sheet-now={props.now ? '' : undefined}
     >
       <div class="kx-sheet__body">
         {props.title && (

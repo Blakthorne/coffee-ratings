@@ -398,7 +398,7 @@ accessRoutes.get('/settings/people', async (c) => {
         action={<HeaderLink href="/settings/people/new" label="Invite someone" icon="add" />}
       />
       <main class="kx-page__body">
-        <Group note="Everyone keeps their own coffees, and nobody sees anyone else's.">
+        <Group note="Everyone keeps a diary of their own. All a friend ever sees of yours is what you send them.">
           <Rows>
             {people.map((p) =>
               p.isOwner ? (

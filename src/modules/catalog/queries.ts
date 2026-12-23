@@ -207,6 +207,21 @@ export async function findOrCreateRoaster(db: Db, name: string): Promise<number>
   return row.id;
 }
 
+/**
+ * The coffee already here with this roaster and name, capitals aside: the same coffee, by
+ * the rule in docs/domain.md. One with no harvest given comes first, then the newest.
+ */
+export async function knownCoffee(db: Db, roasterId: number, name: string) {
+  return db
+    .selectFrom('coffees')
+    .select(['id', 'country', 'process'])
+    .where('roasterId', '=', roasterId)
+    .where('name', '=', name)
+    .orderBy(sql`harvest is not null`)
+    .orderBy('id', 'desc')
+    .executeTakeFirst();
+}
+
 /** Splits "blueberry, jasmine · cocoa" into tidy names. */
 export function splitList(text: string | null): string[] {
   if (!text) return [];

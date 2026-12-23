@@ -73,7 +73,7 @@ export default {
     }
   },
 
-  /** On the hour: anything waiting to be restored; once a night, every backup. */
+  /** On the hour: anything waiting to be restored or sent; once a night, every backup. */
   async scheduled(event, env, { exports }) {
     const accounts = exports.Accounts.getByName('accounts');
     const diary = (id: string) => exports.Diary.getByName(id);
@@ -90,10 +90,12 @@ export default {
         who === 'accounts' ? accounts.restore() : diary(who).restore(),
       );
     }
+    const people = await accounts.everyone();
+    for (const id of people) await attempt(`Post from diary ${id}`, () => diary(String(id)).sendWaiting());
     const { date, hour } = utcMoment(event.scheduledTime);
     if (hour !== NIGHTLY_HOUR_UTC) return;
     await attempt('Backup of accounts', () => accounts.nightly(date));
-    for (const id of await accounts.everyone()) {
+    for (const id of people) {
       await attempt(`Backup of diary ${id}`, () => diary(String(id)).nightly(date));
     }
   },

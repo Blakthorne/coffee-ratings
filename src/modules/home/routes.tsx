@@ -18,12 +18,14 @@ import { openBags } from '../bags/queries.ts';
 import { bagsAwaitingVerdict } from '../catalog/queries.ts';
 import { cupRating, cupSub, cupTitle } from '../cups/describe.ts';
 import { recentCups, unratedCups } from '../cups/queries.ts';
+import { friendNews } from '../friends/views.tsx';
 
 export const homeRoutes = new Hono<AppEnv>();
 
 homeRoutes.get('/', async (c) => {
   const { db, today } = c.var;
-  const [bags, unrated, unjudged, recent] = await Promise.all([
+  const [news, bags, unrated, unjudged, recent] = await Promise.all([
+    friendNews(c),
     openBags(db),
     unratedCups(db, 5),
     bagsAwaitingVerdict(db, 3),
@@ -40,8 +42,10 @@ homeRoutes.get('/', async (c) => {
         action={<HeaderLink href="/settings" label="Gear and settings" icon="settings" />}
       />
       <main class="kx-page__body">
-        {/* Until the first cup of any kind, at home or at a café. */}
-        {recent.length === 0 && (
+        {news}
+        {/* Until the first cup of any kind, at home or at a café. It makes way for a label
+            from a friend: a screen has one at most. */}
+        {recent.length === 0 && !news && (
           <BlankLabel
             caps="Welcome in"
             line="Your first cup goes here"

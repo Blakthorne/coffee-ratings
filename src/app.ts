@@ -8,6 +8,7 @@ import { roasterRoutes } from './modules/catalog/roasters.tsx';
 import { verdictRoutes } from './modules/catalog/verdict.tsx';
 import { cafeRoutes } from './modules/cups/cafe.tsx';
 import { cupRoutes } from './modules/cups/routes.tsx';
+import { friendRoutes } from './modules/friends/routes.tsx';
 import { gearRoutes } from './modules/gear/routes.tsx';
 import { homeRoutes } from './modules/home/routes.tsx';
 import { insightRoutes } from './modules/insights/routes.tsx';
@@ -32,6 +33,7 @@ export function createApp(deps: Deps) {
     c.set('transaction', deps.transaction);
     c.set('accounts', deps.accounts);
     c.set('photos', deps.photos);
+    c.set('post', deps.post);
     c.set('backups', deps.backups);
     c.set('exportAll', deps.exportAll);
     c.set('clock', deps.clock);
@@ -66,6 +68,7 @@ export function createApp(deps: Deps) {
   app.route('/', gearRoutes);
   app.route('/', settingsRoutes);
   app.route('/', accessRoutes);
+  app.route('/', friendRoutes);
   app.route('/', verdictRoutes);
   app.route('/', coffeeRoutes);
   app.route('/', bagRoutes);

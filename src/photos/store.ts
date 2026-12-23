@@ -4,6 +4,7 @@
 // row points at is an upload whose form was never saved; the sweep removes those after a
 // day.
 import { createHash } from 'node:crypto';
+import { sql } from 'kysely';
 import type { Db } from '../db/client.ts';
 import type { Clock } from '../time/time.ts';
 import { stripMetadata } from './jpeg.ts';
@@ -30,6 +31,11 @@ export type PhotoStore = {
   /** Writes an upload and its thumbnail; throws PhotoError when it cannot be read. */
   save(upload: Blob): Promise<StoredPhoto>;
   open(name: string): Promise<ReadableStream | null>;
+  /**
+   * Copies a photo from someone else's folder, for a coffee they sent. False when it is no
+   * longer there. One already here is written again, so the nightly sweep sees it as new.
+   */
+  copyFrom(folder: string, sha: string): Promise<boolean>;
   /** The size of a stored photo, or null when there is no such file. */
   measure(sha: string): Promise<{ width: number; height: number; bytes: number } | null>;
   /** Deletes files older than this moment that are not in use. */
@@ -84,6 +90,18 @@ export function r2Photos(bucket: R2Bucket, images: ImagesBinding, folder: string
       return (await bucket.get(`${folder}/${name}`))?.body ?? null;
     },
 
+    async copyFrom(from, sha) {
+      for (const name of [`${sha}-thumb.jpg`, `${sha}.jpg`]) {
+        const file = await bucket.get(`${from}/${name}`);
+        if (!file) return false;
+        await bucket.put(`${folder}/${name}`, await file.arrayBuffer(), {
+          httpMetadata: { contentType: 'image/jpeg' },
+          ...(file.customMetadata ? { customMetadata: file.customMetadata } : {}),
+        });
+      }
+      return true;
+    },
+
     async measure(sha) {
       const key = `${folder}/${sha}.jpg`;
       const object = await bucket.head(key);
@@ -117,12 +135,18 @@ export function r2Photos(bucket: R2Bucket, images: ImagesBinding, folder: string
   };
 }
 
+/**
+ * Photos that came with a friend's coffee stay with it (src/modules/friends/parcel.ts):
+ * while it waits on Home, and for as long as the coffee or café it became is here.
+ */
+const RECEIVED_PHOTOS = sql`received_coffees r, json_each(r.parcel, '$.photos') p
+  where r.answer is null or r.coffee_id is not null or r.place_id is not null`;
+
 export async function hasRoom(db: Db): Promise<boolean> {
-  const row = await db
-    .selectFrom('photos')
-    .select((eb) => eb.fn.sum<number | null>('bytes').as('bytes'))
-    .executeTakeFirst();
-  return Number(row?.bytes ?? 0) < MAX_TOTAL_BYTES;
+  const { rows } = await sql<{ bytes: number }>`
+    select (select coalesce(sum(bytes), 0) from photos)
+      + (select coalesce(sum(p.value ->> 'bytes'), 0) from ${RECEIVED_PHOTOS}) as bytes`.execute(db);
+  return Number(rows[0]?.bytes ?? 0) < MAX_TOTAL_BYTES;
 }
 
 export type Owner = { coffeeId: number } | { cupId: number } | { placeId: number };
@@ -174,8 +198,15 @@ export async function syncPhotos(db: Db, photos: PhotoStore, owner: Owner, shas:
   }
 }
 
-/** Deletes photo files that no row points at and that are more than a day old. */
+/**
+ * Deletes photo files that nothing points at and that are more than a day old. One in a
+ * coffee still on its way to a friend is needed until it gets there.
+ */
 export async function sweepOrphans(db: Db, photos: PhotoStore, clock: Clock): Promise<number> {
-  const rows = await db.selectFrom('photos').select('sha256').execute();
-  return photos.sweep(new Set(rows.map((r) => r.sha256)), clock.now().epochMilliseconds - 24 * 3600 * 1000);
+  const { rows } = await sql<{ sha: string }>`
+    select sha256 as sha from photos
+    union select p.value ->> 'sha' from ${RECEIVED_PHOTOS}
+    union select p.value ->> 'sha' from sent_coffees s, json_each(s.parcel, '$.photos') p
+      where s.arrived_at is null`.execute(db);
+  return photos.sweep(new Set(rows.map((r) => r.sha)), clock.now().epochMilliseconds - 24 * 3600 * 1000);
 }

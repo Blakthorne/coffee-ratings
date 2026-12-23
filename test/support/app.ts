@@ -13,6 +13,7 @@ import { DIARY_TABLES, dumpTables } from '../../src/backup/tables.ts';
 import { type AccountsDb, type Db, kyselyFor } from '../../src/db/client.ts';
 import { NEW_DIARY_SQL } from '../../src/db/new-diary.ts';
 import type { BackupTimes } from '../../src/env.ts';
+import type { Envelope, Reply } from '../../src/modules/friends/parcel.ts';
 import { PhotoError, type PhotoStore } from '../../src/photos/store.ts';
 import { type Clock, fixedClock } from '../../src/time/time.ts';
 
@@ -44,6 +45,7 @@ export function memoryMail() {
   const sent: { to: string; code: string }[] = [];
   const invitations: { to: string; from: string; link: string }[] = [];
   const notices: ({ to: string } & PasswordNews)[] = [];
+  const coffees: { to: string; from: string; site: string }[] = [];
   const mail = {
     down: false,
     async code(to: string, code: string) {
@@ -58,8 +60,12 @@ export function memoryMail() {
       if (mail.down) throw new Error('down');
       notices.push({ to, ...news });
     },
+    async coffee(to: string, from: string, site: string) {
+      if (mail.down) throw new Error('down');
+      coffees.push({ to, from, site });
+    },
   };
-  return { mail, sent, invitations, notices };
+  return { mail, sent, invitations, notices, coffees };
 }
 
 export async function freshAccounts(clock: Clock) {
@@ -93,6 +99,14 @@ export function memoryPhotos(clock: Clock) {
       const file = files.get(name);
       return file ? new Blob([new Uint8Array(file.data)]).stream() : null;
     },
+    async copyFrom(from, sha) {
+      const theirs = others.get(from);
+      const data = theirs?.get(`${sha}.jpg`)?.data;
+      if (!data) return false;
+      const at = clock.now().epochMilliseconds;
+      for (const name of [`${sha}.jpg`, `${sha}-thumb.jpg`]) files.set(name, { data, at });
+      return true;
+    },
     async measure(sha) {
       const file = files.get(`${sha}.jpg`);
       return file ? { width: 800, height: 600, bytes: file.data.length } : null;
@@ -103,7 +117,27 @@ export function memoryPhotos(clock: Clock) {
       return gone.length;
     },
   };
-  return { files, store };
+  /** Friends' folders, by their number, for photos that come with a coffee. */
+  const others = new Map<string, Map<string, { data: Uint8Array; at: number }>>();
+  return { files, store, others };
+}
+
+/** The way to friends' diaries: keeps what is sent, or loses it when told to. */
+export function memoryPost() {
+  const coffees: ({ to: number } & Envelope)[] = [];
+  const replies: ({ to: number } & Reply)[] = [];
+  const post = {
+    down: false,
+    async coffee(to: number, envelope: Envelope) {
+      if (post.down) throw new Error('down');
+      coffees.push({ to, ...envelope });
+    },
+    async reply(to: number, reply: Reply) {
+      if (post.down) throw new Error('down');
+      replies.push({ to, ...reply });
+    },
+  };
+  return { post, coffees, replies };
 }
 
 type Fields = Record<string, string | string[]>;
@@ -157,14 +191,16 @@ export async function testApp(
   const { sqlite, db } = freshDb();
   if (opts.newcomer) sqlite.exec(NEW_DIARY_SQL);
   const clock = opts.clock ?? fixedClock(NOW);
-  const { db: accountsDb, accounts, mail, invitations, notices } = await freshAccounts(clock);
+  const { db: accountsDb, accounts, mail, invitations, notices, coffees } = await freshAccounts(clock);
   const photos = memoryPhotos(clock);
+  const friends = memoryPost();
   await db.updateTable('settings').set({ timeZone: 'America/New_York', temperatureUnit: 'F' }).execute();
   const app = createApp({
     db,
     transaction: (work) => db.transaction().execute(work),
     accounts,
     photos: photos.store,
+    post: friends.post,
     backups: async () => opts.backups ?? { last: null, since: NOW },
     exportAll: () =>
       dumpTables(
@@ -180,7 +216,22 @@ export async function testApp(
   const as = (person: Partial<Who>) =>
     browser((request) => app.fetch(request, { who: { ...who, ...person } }), opts.origin);
   return {
-    ...{ app, db, sqlite, clock, accounts, accountsDb, mail, invitations, notices, photos, who, as },
+    ...{
+      app,
+      db,
+      sqlite,
+      clock,
+      accounts,
+      accountsDb,
+      mail,
+      invitations,
+      notices,
+      coffees,
+      photos,
+      friends,
+      who,
+      as,
+    },
     ...as({}),
   };
 }

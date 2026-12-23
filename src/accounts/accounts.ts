@@ -38,6 +38,7 @@ import {
 import type {
   AccountsApi,
   AuthenticationResponseJSON,
+  Friend,
   Invited,
   PasskeyInfo,
   PasswordInfo,
@@ -53,6 +54,9 @@ import type {
 /** A session lasts about thirteen months, renewed at most once a day whenever it is used. */
 export const SESSION_DAYS = 396;
 const RENEW_AFTER_HOURS = 24;
+
+/** The longest name friends can know someone by. */
+const LONGEST_NAME = 40;
 
 /** How long an invitation's link works. */
 export const INVITATION_DAYS = 7;
@@ -230,7 +234,7 @@ export class Accounts implements AccountsApi {
     await this.mustBeOwner(byPersonId);
     const gone = await this.db
       .updateTable('people')
-      .set({ removedAt: nowString(this.clock) })
+      .set({ removedAt: nowString(this.clock), name: null })
       .where('id', '=', personId)
       .where('isOwner', '=', 0)
       .returning('id')
@@ -246,6 +250,67 @@ export class Accounts implements AccountsApi {
     ] as const;
     for (const table of theirs) {
       await this.db.deleteFrom(table).where('personId', '=', personId).execute();
+    }
+  }
+
+  // ---------- friends ----------
+
+  async chooseName(personId: number, rawName: string): Promise<string | null> {
+    const name = rawName
+      .replace(/\p{Cc}+/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (name.length > LONGEST_NAME) {
+      return `That's a little long. Keep it under ${LONGEST_NAME} characters.`;
+    }
+    const taken =
+      name &&
+      (await this.db
+        .selectFrom('people')
+        .select('id')
+        .where('name', '=', name)
+        .where('id', '!=', personId)
+        .executeTakeFirst());
+    if (taken) return `Someone here already goes by ${name}. Try adding an initial.`;
+    await this.db
+      .updateTable('people')
+      .set({ name: name || null })
+      .where('id', '=', personId)
+      .execute();
+    return null;
+  }
+
+  async friendsOf(personId: number): Promise<Friend[]> {
+    // Someone invited who has never been here has no diary for a coffee to arrive in.
+    const here = await this.db
+      .selectFrom('people')
+      .select(['id', 'email', 'name', 'isOwner'])
+      .where('removedAt', 'is', null)
+      .where('lastSeenAt', 'is not', null)
+      .execute();
+    const me = here.find((p) => p.id === personId);
+    if (!me) return [];
+    // The owner knows everyone's address, so the start of it can stand in for a name.
+    const unnamed = (email: string) =>
+      me.isOwner ? (email.split('@')[0] ?? email).slice(0, LONGEST_NAME) : 'The owner';
+    return here
+      .filter((p) => p.id !== me.id && (me.isOwner || p.isOwner || (me.name && p.name)))
+      .map((p) => ({ id: p.id, name: p.name ?? unnamed(p.email) }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  async tellOfCoffee(toPersonId: number, fromName: string, site: string): Promise<void> {
+    const person = await this.db
+      .selectFrom('people')
+      .select('email')
+      .where('id', '=', toPersonId)
+      .where('removedAt', 'is', null)
+      .executeTakeFirst();
+    if (!person) return;
+    try {
+      await this.mail.coffee(person.email, fromName, site);
+    } catch (err) {
+      console.error('Word of a coffee was not sent:', whyNot(err));
     }
   }
 
@@ -514,7 +579,7 @@ export class Accounts implements AccountsApi {
       .selectFrom('sessions')
       .innerJoin('people', 'people.id', 'sessions.personId')
       .select(['sessions.lastSeenAt', 'sessions.expiresAt', 'people.id', 'people.email'])
-      .select(['people.isOwner', 'people.timeZone'])
+      .select(['people.isOwner', 'people.timeZone', 'people.name'])
       .where('sessions.tokenHash', '=', tokenHash)
       .where('people.removedAt', 'is', null)
       .executeTakeFirst();
@@ -537,6 +602,7 @@ export class Accounts implements AccountsApi {
       who: {
         personId: row.id,
         email: row.email,
+        name: row.name,
         isOwner: row.isOwner === 1,
         timeZone: row.timeZone,
         session: tokenHash,

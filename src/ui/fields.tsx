@@ -493,10 +493,15 @@ export function PostForm(props: {
   );
 }
 
-export function SaveBar(props: { label: string }) {
+/** `namesFriend` keeps the label in step with the friend chosen: "Send to Sam" (public/app.js). */
+export function SaveBar(props: { label: string; namesFriend?: boolean | undefined }) {
   return (
     <div class="kx-savebar">
-      <button class="kx-btn kx-btn--primary kx-btn--lg kx-btn--block" type="submit">
+      <button
+        class="kx-btn kx-btn--primary kx-btn--lg kx-btn--block"
+        type="submit"
+        data-names-friend={props.namesFriend ? '' : undefined}
+      >
         {props.label}
       </button>
     </div>
@@ -504,7 +509,7 @@ export function SaveBar(props: { label: string }) {
 }
 
 /** "Two things need a quick look" — the banner at the top of a form that came back. */
-export function ErrorSummary(props: { form: FormState; what: string }) {
+export function ErrorSummary(props: { form: FormState; what: string; done?: 'saved' | 'sent' }) {
   const n = Object.values(props.form.errors).filter(Boolean).length;
   if (n === 0) return null;
   const words = ['', 'One thing needs', 'Two things need', 'Three things need', 'Four things need'];
@@ -513,7 +518,7 @@ export function ErrorSummary(props: { form: FormState; what: string }) {
     <div class="kx-banner kx-banner--error" role="alert" id="form-problems" tabindex={-1}>
       <Icon name="warning" />
       <p class="kx-banner__text">
-        {lead} a quick look before {props.what} can be saved.
+        {lead} a quick look before {props.what} can be {props.done ?? 'saved'}.
       </p>
     </div>
   );

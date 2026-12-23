@@ -1,4 +1,5 @@
-// The emails Dialed sends: a sign-in code, an invitation, and word of a new password.
+// The emails Dialed sends: a sign-in code, an invitation, word of a new password, and word
+// that a friend sent a coffee.
 import { CODE_MINUTES, INVITATION_DAYS } from './accounts.ts';
 
 export type Mailer = {
@@ -6,6 +7,8 @@ export type Mailer = {
   /** `from` is the address of whoever is inviting; `link` opens the invitation. */
   invitation(to: string, from: string, link: string): Promise<void>;
   newPassword(to: string, news: PasswordNews): Promise<void>;
+  /** `from` is the friend's name; `site` is where Dialed is. */
+  coffee(to: string, from: string, site: string): Promise<void>;
 };
 
 /** `when` is in words, where the person is; `isFirst` when they had no password before. */
@@ -49,6 +52,16 @@ export function newPasswordEmail(to: string, { isFirst, when, site }: PasswordNe
   };
 }
 
+/** Says who, and leaves what it is to be found in Dialed. */
+export function coffeeEmail(from: string, site: string): Message {
+  const news = `${from} sent you a coffee. It's waiting for you in Dialed.`;
+  return {
+    subject: `${from} sent you a coffee`,
+    text: `${news}\n\nSee what it is:\n${site}/\n`,
+    html: `<p>${forHtml(news)}</p><p style="font-size:18px"><a href="${forHtml(site)}/"><strong>See what it is</strong></a></p>`,
+  };
+}
+
 /** Sends through Cloudflare's own email service, from an address on Dialed's domain. */
 export function cloudflareMail(email: SendEmail, from: string): Mailer {
   const send = async (to: string, message: Message) => {
@@ -58,6 +71,7 @@ export function cloudflareMail(email: SendEmail, from: string): Mailer {
     code: (to, code) => send(to, codeEmail(code)),
     invitation: (to, by, link) => send(to, invitationEmail(by, link)),
     newPassword: (to, news) => send(to, newPasswordEmail(to, news)),
+    coffee: (to, by, site) => send(to, coffeeEmail(by, site)),
   };
 }
 

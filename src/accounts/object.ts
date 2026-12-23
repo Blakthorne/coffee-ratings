@@ -58,6 +58,7 @@ export class AccountsObject extends DurableObject<Env> implements AccountsApi {
         code: async (to, code) => void this.sent.set(to, code),
         invitation: async (to, _from, link) => void this.sent.set(`invitation:${to}`, link),
         newPassword: async (to, news) => void this.sent.set(`password:${to}`, news.when),
+        coffee: async (to, from) => void this.sent.set(`coffee:${to}`, from),
       };
     }
     if (import.meta.env.MODE === 'development') {
@@ -65,6 +66,7 @@ export class AccountsObject extends DurableObject<Env> implements AccountsApi {
         code: async (to, code) => console.log(`Sign-in code for ${to}: ${code}`),
         invitation: async (to, _from, link) => console.log(`Invitation for ${to}: ${link}`),
         newPassword: async (to) => console.log(`New password for ${to}`),
+        coffee: async (to, from) => console.log(`A coffee from ${from} for ${to}`),
       };
     }
     return cloudflareMail(this.env.EMAIL, this.env.MAIL_FROM);
@@ -139,6 +141,15 @@ export class AccountsObject extends DurableObject<Env> implements AccountsApi {
   }
   async removePasskey(personId: number, id: string) {
     return this.accounts.removePasskey(personId, id);
+  }
+  async chooseName(personId: number, name: string) {
+    return this.accounts.chooseName(personId, name);
+  }
+  async friendsOf(personId: number) {
+    return this.accounts.friendsOf(personId);
+  }
+  async tellOfCoffee(toPersonId: number, fromName: string, site: string) {
+    return this.accounts.tellOfCoffee(toPersonId, fromName, site);
   }
   async people(byPersonId: number) {
     return this.accounts.people(byPersonId);

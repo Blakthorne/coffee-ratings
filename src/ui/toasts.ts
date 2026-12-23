@@ -31,6 +31,13 @@ const TOASTS: Record<string, string> = {
   'person-removed': 'Signed out and off the list.',
   'signed-out-others': 'Signed out everywhere else.',
   'photo-removed': 'Photo removed.',
+  'name-saved': 'Name saved.',
+  'coffee-sent': 'On its way. Hope they like it!',
+  'coffee-wanted': "On your list. Hope it's a good one!",
+  'both-wanted': 'Both are on your lists. Enjoy!',
+  'coffee-kept': 'Kept with your own.',
+  'put-away': 'Put away.',
+  told: "Sent back. They'll be glad to hear it!",
 };
 
 export function toastFor(key: string | undefined): string | null {

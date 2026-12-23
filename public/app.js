@@ -54,12 +54,13 @@
 
   // ---------- the toast's key leaves the address ----------
   // After a save the page arrives as ?done=cup-saved (and &saved=/cups/42, the row to
-  // light) so it can show its toast; a reload must not show it again.
+  // light) so it can show its toast; a reload must not show it again. ?tell= opens a sheet
+  // the same way, once.
   const dropToastKey = () => {
     const url = new URL(window.location.href);
-    if (!url.searchParams.has('done') && !url.searchParams.has('saved')) return;
-    url.searchParams.delete('done');
-    url.searchParams.delete('saved');
+    const once = ['done', 'saved', 'tell'];
+    if (!once.some((key) => url.searchParams.has(key))) return;
+    for (const key of once) url.searchParams.delete(key);
     window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
   };
 
@@ -92,6 +93,15 @@
   };
   document.addEventListener('change', (e) => {
     if (e.target.name) applyShowIf(document);
+  });
+
+  // ---------- sending to a friend ----------
+  // The button says who it is about to go to.
+  document.addEventListener('change', (e) => {
+    const button = e.target.name === 'to' && e.target.form?.querySelector('[data-names-friend]');
+    if (!button) return;
+    const option = e.target.selectedOptions?.[0] ?? e.target.closest('label');
+    button.textContent = e.target.value ? `Send to ${option.textContent.trim()}` : 'Send it';
   });
 
   // ---------- showing a password ----------
@@ -158,10 +168,18 @@
     }
   };
 
+  // A sheet the page arrived to ask with, such as telling a friend what you thought.
+  const openWaitingSheet = () => {
+    document
+      .querySelector('dialog[data-sheet-now]')
+      ?.dispatchEvent(new CustomEvent('kx-sheet-open', { bubbles: true }));
+  };
+
   const ready = () => {
     init(document);
     dropToastKey();
     focusFirstProblem();
+    openWaitingSheet();
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready);
   else ready();
@@ -174,8 +192,10 @@
 
   // ---------- the server could not be reached ----------
   // The form stays exactly as it was, Save is free again, and a banner says so.
+  // A form marked data-quiet only notes something down, so nothing is said if that is lost.
   const showUnreachable = (elt) => {
     const form = elt?.closest ? elt.closest('form') : null;
+    if (form?.hasAttribute('data-quiet')) return;
     const page = form?.closest('.kx-page') || document.querySelector('.kx-page');
     const body = page?.querySelector('.kx-page__body');
     if (!body) return;

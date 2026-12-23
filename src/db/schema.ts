@@ -194,6 +194,24 @@ export interface Processes {
   code: string;
 }
 
+export interface ReceivedCoffees {
+  answer: string | null;
+  answeredAt: string | null;
+  askedAt: string | null;
+  coffeeId: number | null;
+  fromName: string;
+  fromPerson: number;
+  id: string;
+  openedAt: string | null;
+  parcel: string;
+  placeId: number | null;
+  receivedAt: string;
+  repliedAt: string | null;
+  replyArrivedAt: string | null;
+  replyLine: string | null;
+  replyRating: number | null;
+}
+
 export interface Recipes {
   brewerId: number | null;
   createdAt: Generated<string>;
@@ -227,6 +245,23 @@ export interface Roasters {
   notes: string | null;
   updatedAt: Generated<string>;
   website: string | null;
+}
+
+export interface SentCoffees {
+  arrivedAt: string | null;
+  coffeeId: number | null;
+  cupId: number | null;
+  fromName: string;
+  id: string;
+  parcel: string;
+  putAwayAt: string | null;
+  repliedAt: string | null;
+  replyLine: string | null;
+  replyRating: number | null;
+  sentAt: string;
+  site: string;
+  toName: string;
+  toPerson: number;
 }
 
 export interface Sessions {
@@ -269,8 +304,10 @@ export interface DB {
   photos: Photos;
   places: Places;
   processes: Processes;
+  receivedCoffees: ReceivedCoffees;
   recipes: Recipes;
   roasters: Roasters;
+  sentCoffees: SentCoffees;
   sessions: Sessions;
   settings: Settings;
   varieties: Varieties;

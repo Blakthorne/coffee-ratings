@@ -34,6 +34,8 @@ export const DIARY_TABLES = [
   'cups',
   'cup_flavors',
   'photos',
+  'sent_coffees',
+  'received_coffees',
 ] as const;
 
 /**

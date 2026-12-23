@@ -42,6 +42,7 @@ import { withToast } from '../../ui/toasts.ts';
 import { findOrCreateRoaster, roasterNames } from '../catalog/queries.ts';
 import { cupRating, cupSub, cupTitle } from '../cups/describe.ts';
 import { cupsAtPlace } from '../cups/queries.ts';
+import { FromFriends } from '../friends/views.tsx';
 import { placeExtras } from './extras.tsx';
 
 export const placeRoutes = new Hono<AppEnv>();
@@ -186,6 +187,7 @@ async function placePage(c: Context<AppEnv>) {
           />
         </Group>
         {extras.photos}
+        <FromFriends c={c} what={{ placeId: id }} />
         <Group title="Cups here">
           {cups.length === 0 ? (
             <EmptyLine>Nothing logged here yet.</EmptyLine>

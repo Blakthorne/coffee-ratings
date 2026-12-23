@@ -151,6 +151,23 @@ describe('the database inside a diary', () => {
     expect(await (await owner.send('/coffees')).text()).toContain('Hambela');
   });
 
+  it('is brought up to date from before coffees could be sent, with a copy put aside', async () => {
+    const owner = await signedIn(1);
+    await owner.post('/coffees', { roaster: 'North Lantern', name: 'Hambela' });
+    // The diary as it was before that migration: neither table, and no record of it.
+    await runInDurableObject(diary(1), (_object, { storage }) => {
+      storage.sql.exec('drop table sent_coffees');
+      storage.sql.exec('drop table received_coffees');
+      storage.sql.exec("delete from schema_migrations where version = '20261223030000'");
+    });
+    await evictDurableObject(diary(1));
+    expect(await (await owner.send('/coffees/1')).text()).toContain('Send to a friend');
+    const [aside] = (await env.BACKUPS.list({ prefix: 'before/1/' })).objects;
+    const copy = await stored(aside?.key ?? '');
+    expect(copy?.tables.coffees).toMatchObject([{ name: 'Hambela' }]);
+    expect(copy?.tables).not.toHaveProperty('sent_coffees');
+  });
+
   it('refuses a bad row, by the same rules as ever', async () => {
     const owner = await signedIn(1);
     await owner.send('/');
