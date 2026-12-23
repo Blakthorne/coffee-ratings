@@ -194,6 +194,7 @@
   --duration-fast: 110ms;
   --duration-base: 180ms;
   --duration-slow: 280ms;
+  --duration-turn: 560ms;
   --duration-notice: 4000ms;
   --easing-standard: 0.2, 0, 0, 1;
   --easing-enter: 0, 0, 0.2, 1;
@@ -727,14 +728,14 @@ a.kx-row:active, button.kx-row:active { background: var(--color-action-pressed-w
 .kx-label__name { margin: 0; font-family: var(--font-display); font-size: var(--font-size-display); font-weight: var(--font-weight-medium);
   letter-spacing: var(--letter-spacing-display); line-height: var(--line-height-tight); text-wrap: balance; overflow-wrap: anywhere; }
 .kx-label__origin { margin-top: var(--space-xs); }
-/* Three figures between two hairlines. Each is a term and its value, shown value first. */
-.kx-label__figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; width: 100%;
+/* Up to three figures between two hairlines, sharing the width. Each is a term and its value, shown value first. */
+.kx-label__figures { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; width: 100%;
   margin: var(--space-md) 0 0; padding: var(--space-md) 0 var(--space-sm);
   border-top: var(--border-width-hairline) solid var(--color-border-subtle);
   border-bottom: var(--border-width-hairline) solid var(--color-border-subtle); }
 .kx-label__figures > div { display: flex; flex-direction: column-reverse; align-items: center; gap: var(--space-xs); }
 .kx-label__figures dt { font-size: var(--font-size-caption); font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--letter-spacing-caps); text-transform: uppercase; line-height: 1; color: var(--color-text-subtle); }
+  letter-spacing: var(--letter-spacing-caps); text-transform: uppercase; line-height: 1; overflow-wrap: anywhere; color: var(--color-text-subtle); }
 .kx-label__figures dd { margin: 0; font-family: var(--font-display); font-size: var(--font-size-heading); font-weight: var(--font-weight-medium);
   line-height: 1; color: var(--color-text-primary); font-variant-numeric: lining-nums tabular-nums; }
 .kx-label__figures .kx-label__verdict dd { font-size: var(--font-size-score); color: var(--color-text-accent); }
@@ -745,6 +746,31 @@ a.kx-row:active, button.kx-row:active { background: var(--color-action-pressed-w
 .kx-label__mark--yes { color: var(--color-feedback-success); }
 .kx-label--compact .kx-label__frame { padding: var(--space-md); }
 .kx-label--compact .kx-label__name { margin-top: var(--space-xs); font-size: var(--font-size-heading); }
+
+/* A friend's own words, on a label they sent or answered. */
+.kx-label__words { margin: 0; font-family: var(--font-display); font-size: var(--font-size-heading); font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-snug); text-wrap: balance; overflow-wrap: anywhere; white-space: pre-line; }
+.kx-label__figures ~ .kx-label__words { margin-top: var(--space-sm); font-size: var(--font-size-title); }
+
+/* ---------- turning label ----------
+   Two labels in one grid cell, so both are as tall as the taller. It turns in two halves:
+   the side that arrived swings until it is edge-on, and then the other swings in from
+   there. Each side only ever turns a quarter, so no browser has to know the back of one
+   from its front; Safari can draw a back it was told to hide, mirrored. The second side is
+   clear until its half begins, not hidden, because focus moves to it at once.
+   components.js sets data-turned. */
+.kx-turn { --kx-turn-half: calc(var(--duration-turn) / 2); --kx-turn-depth: perspective(calc(var(--size-column) * 2));
+  display: grid; gap: var(--space-md); }
+.kx-turn__sides { display: grid; }
+.kx-turn__side { grid-area: 1 / 1; display: grid; border-radius: var(--radius-surface); transform: var(--kx-turn-depth) rotateY(0deg); }
+.kx-turn:not([data-turned]) .kx-turn__side:last-child { visibility: hidden; opacity: 0; transform: var(--kx-turn-depth) rotateY(-90deg); }
+.kx-turn[data-turned] .kx-turn__side:first-child { visibility: hidden; transform: var(--kx-turn-depth) rotateY(90deg);
+  transition: transform var(--kx-turn-half) cubic-bezier(var(--easing-exit)), visibility 0s var(--kx-turn-half); }
+.kx-turn[data-turned] .kx-turn__side:last-child {
+  transition: transform var(--kx-turn-half) cubic-bezier(var(--easing-enter)) var(--kx-turn-half), opacity 0s var(--kx-turn-half); }
+.kx-turn__side > .kx-label { display: grid; }
+.kx-turn__side .kx-label__frame { align-content: center; }
+.kx-turn:not([data-turned]) > .kx-turn__after, .kx-turn[data-turned] > .kx-turn__before { display: none; }
 
 /* ---------- cup history: aligned columns ----------
    A list of cups, each a link, laid out so the same number sits in the same column in
@@ -1122,6 +1148,7 @@ html[data-kx-nav="drop"]::view-transition-new(kx-tabbar), html[data-kx-nav="drop
    only sign that something is in progress. */
 @media (prefers-reduced-motion: reduce) {
   [class*="kx-"], [class*="kx-"]::before, [class*="kx-"]::after { transition-duration: 1ms !important; }
+  .kx-turn__side { transition-delay: 0s !important; }
   .kx-sheet[open], .kx-sheet[open]::backdrop, .kx-sheet[data-leaving], .kx-sheet[data-leaving]::backdrop, .kx-toast { animation-duration: 1ms !important; }
   .kx-header::before, .kx-header__title--late { animation-timing-function: steps(1, start); }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
@@ -1332,7 +1359,7 @@ img, table, pre { max-width: 100%; }
 <header class="sg-top">
   <span class="sg-mark">D</span>
   <span class="sg-title"><b>Dialed</b><small>Design specification &amp; style guide</small></span>
-  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>a953133f80a2</code></span>
+  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>e8a9fdc70c86</code></span>
 
   <details class="sg-menu"><summary>Contents</summary><nav class="sg-menu-list" aria-label="Contents">
     <a class="top" href="#sg-principles">Principles</a>
@@ -1341,9 +1368,9 @@ img, table, pre { max-width: 100%; }
     <a class="top" href="#sg-foundations">Foundations</a>
     <a class="sub" href="#f-accessibility">accessibility</a><a class="sub" href="#f-color">color</a><a class="sub" href="#f-elevation">elevation</a><a class="sub" href="#f-iconography">iconography</a><a class="sub" href="#f-layout">layout</a><a class="sub" href="#f-motion">motion</a><a class="sub" href="#f-spacing">spacing</a><a class="sub" href="#f-typography">typography</a><a class="sub" href="#f-voice">voice</a>
     <a class="top" href="#sg-components">Components</a>
-    <a class="sub" href="#c-10-icon">Icon</a><a class="sub" href="#c-11-button">Button</a><a class="sub" href="#c-12-field">Field</a><a class="sub" href="#c-13-stepper">Stepper</a><a class="sub" href="#c-14-picker">Picker</a><a class="sub" href="#c-15-choice-tiles">Choice tiles</a><a class="sub" href="#c-16-flavor-chips">Flavor chips</a><a class="sub" href="#c-17-rating">Rating</a><a class="sub" href="#c-18-switch">Switch</a><a class="sub" href="#c-19-photo-input">Photo input</a><a class="sub" href="#c-20-coffee-label">Coffee label</a><a class="sub" href="#c-21-rating-figure">Rating figure</a><a class="sub" href="#c-22-card">Card and grouped rows</a><a class="sub" href="#c-23-list-row">List row</a><a class="sub" href="#c-24-cup-history">Cup history</a><a class="sub" href="#c-25-key-value-list">Key-value list</a><a class="sub" href="#c-26-bar-row">Bar row</a><a class="sub" href="#c-27-photo-thumbnail">Photo thumbnail</a><a class="sub" href="#c-28-tag">Tag</a><a class="sub" href="#c-30-tab-bar">Tab bar</a><a class="sub" href="#c-31-page-header">Page header</a><a class="sub" href="#c-32-save-bar">Save bar</a><a class="sub" href="#c-40-banner">Banner</a><a class="sub" href="#c-41-toast">Toast</a><a class="sub" href="#c-42-empty-state">Empty state</a><a class="sub" href="#c-43-sheet">Sheet</a>
+    <a class="sub" href="#c-10-icon">Icon</a><a class="sub" href="#c-11-button">Button</a><a class="sub" href="#c-12-field">Field</a><a class="sub" href="#c-13-stepper">Stepper</a><a class="sub" href="#c-14-picker">Picker</a><a class="sub" href="#c-15-choice-tiles">Choice tiles</a><a class="sub" href="#c-16-flavor-chips">Flavor chips</a><a class="sub" href="#c-17-rating">Rating</a><a class="sub" href="#c-18-switch">Switch</a><a class="sub" href="#c-19-photo-input">Photo input</a><a class="sub" href="#c-20-coffee-label">Coffee label</a><a class="sub" href="#c-21-rating-figure">Rating figure</a><a class="sub" href="#c-22-card">Card and grouped rows</a><a class="sub" href="#c-23-list-row">List row</a><a class="sub" href="#c-24-cup-history">Cup history</a><a class="sub" href="#c-25-key-value-list">Key-value list</a><a class="sub" href="#c-26-bar-row">Bar row</a><a class="sub" href="#c-27-photo-thumbnail">Photo thumbnail</a><a class="sub" href="#c-28-tag">Tag</a><a class="sub" href="#c-29-turning-label">Turning label</a><a class="sub" href="#c-30-tab-bar">Tab bar</a><a class="sub" href="#c-31-page-header">Page header</a><a class="sub" href="#c-32-save-bar">Save bar</a><a class="sub" href="#c-40-banner">Banner</a><a class="sub" href="#c-41-toast">Toast</a><a class="sub" href="#c-42-empty-state">Empty state</a><a class="sub" href="#c-43-sheet">Sheet</a>
     <a class="top" href="#sg-patterns">Patterns</a>
-    <a class="sub" href="#p-forms">forms</a><a class="sub" href="#p-layout">layout</a><a class="sub" href="#p-navigation">navigation</a><a class="sub" href="#p-states">states</a>
+    <a class="sub" href="#p-forms">forms</a><a class="sub" href="#p-friends">friends</a><a class="sub" href="#p-layout">layout</a><a class="sub" href="#p-navigation">navigation</a><a class="sub" href="#p-states">states</a>
     <a class="top" href="#sg-governance">Governance</a>
     <a class="sub" href="#gov-ownership">Ownership</a><a class="sub" href="#gov-how-a-change-is-made">How a change is made</a><a class="sub" href="#gov-checks">Checks</a><a class="sub" href="#gov-versioning">Versioning</a><a class="sub" href="#gov-changelog">Changelog</a>
   </nav></details>
@@ -1356,9 +1383,9 @@ img, table, pre { max-width: 100%; }
     <a class="top" href="#sg-foundations">Foundations</a>
     <a class="sub" href="#f-accessibility">accessibility</a><a class="sub" href="#f-color">color</a><a class="sub" href="#f-elevation">elevation</a><a class="sub" href="#f-iconography">iconography</a><a class="sub" href="#f-layout">layout</a><a class="sub" href="#f-motion">motion</a><a class="sub" href="#f-spacing">spacing</a><a class="sub" href="#f-typography">typography</a><a class="sub" href="#f-voice">voice</a>
     <a class="top" href="#sg-components">Components</a>
-    <a class="sub" href="#c-10-icon">Icon</a><a class="sub" href="#c-11-button">Button</a><a class="sub" href="#c-12-field">Field</a><a class="sub" href="#c-13-stepper">Stepper</a><a class="sub" href="#c-14-picker">Picker</a><a class="sub" href="#c-15-choice-tiles">Choice tiles</a><a class="sub" href="#c-16-flavor-chips">Flavor chips</a><a class="sub" href="#c-17-rating">Rating</a><a class="sub" href="#c-18-switch">Switch</a><a class="sub" href="#c-19-photo-input">Photo input</a><a class="sub" href="#c-20-coffee-label">Coffee label</a><a class="sub" href="#c-21-rating-figure">Rating figure</a><a class="sub" href="#c-22-card">Card and grouped rows</a><a class="sub" href="#c-23-list-row">List row</a><a class="sub" href="#c-24-cup-history">Cup history</a><a class="sub" href="#c-25-key-value-list">Key-value list</a><a class="sub" href="#c-26-bar-row">Bar row</a><a class="sub" href="#c-27-photo-thumbnail">Photo thumbnail</a><a class="sub" href="#c-28-tag">Tag</a><a class="sub" href="#c-30-tab-bar">Tab bar</a><a class="sub" href="#c-31-page-header">Page header</a><a class="sub" href="#c-32-save-bar">Save bar</a><a class="sub" href="#c-40-banner">Banner</a><a class="sub" href="#c-41-toast">Toast</a><a class="sub" href="#c-42-empty-state">Empty state</a><a class="sub" href="#c-43-sheet">Sheet</a>
+    <a class="sub" href="#c-10-icon">Icon</a><a class="sub" href="#c-11-button">Button</a><a class="sub" href="#c-12-field">Field</a><a class="sub" href="#c-13-stepper">Stepper</a><a class="sub" href="#c-14-picker">Picker</a><a class="sub" href="#c-15-choice-tiles">Choice tiles</a><a class="sub" href="#c-16-flavor-chips">Flavor chips</a><a class="sub" href="#c-17-rating">Rating</a><a class="sub" href="#c-18-switch">Switch</a><a class="sub" href="#c-19-photo-input">Photo input</a><a class="sub" href="#c-20-coffee-label">Coffee label</a><a class="sub" href="#c-21-rating-figure">Rating figure</a><a class="sub" href="#c-22-card">Card and grouped rows</a><a class="sub" href="#c-23-list-row">List row</a><a class="sub" href="#c-24-cup-history">Cup history</a><a class="sub" href="#c-25-key-value-list">Key-value list</a><a class="sub" href="#c-26-bar-row">Bar row</a><a class="sub" href="#c-27-photo-thumbnail">Photo thumbnail</a><a class="sub" href="#c-28-tag">Tag</a><a class="sub" href="#c-29-turning-label">Turning label</a><a class="sub" href="#c-30-tab-bar">Tab bar</a><a class="sub" href="#c-31-page-header">Page header</a><a class="sub" href="#c-32-save-bar">Save bar</a><a class="sub" href="#c-40-banner">Banner</a><a class="sub" href="#c-41-toast">Toast</a><a class="sub" href="#c-42-empty-state">Empty state</a><a class="sub" href="#c-43-sheet">Sheet</a>
     <a class="top" href="#sg-patterns">Patterns</a>
-    <a class="sub" href="#p-forms">forms</a><a class="sub" href="#p-layout">layout</a><a class="sub" href="#p-navigation">navigation</a><a class="sub" href="#p-states">states</a>
+    <a class="sub" href="#p-forms">forms</a><a class="sub" href="#p-friends">friends</a><a class="sub" href="#p-layout">layout</a><a class="sub" href="#p-navigation">navigation</a><a class="sub" href="#p-states">states</a>
     <a class="top" href="#sg-governance">Governance</a>
     <a class="sub" href="#gov-ownership">Ownership</a><a class="sub" href="#gov-how-a-change-is-made">How a change is made</a><a class="sub" href="#gov-checks">Checks</a><a class="sub" href="#gov-versioning">Versioning</a><a class="sub" href="#gov-changelog">Changelog</a>
   </nav>
@@ -1793,6 +1820,7 @@ img, table, pre { max-width: 100%; }
 <tr><td><code>--duration-fast</code></td><td>110ms</td></tr>
 <tr><td><code>--duration-base</code></td><td>180ms</td></tr>
 <tr><td><code>--duration-slow</code></td><td>280ms</td></tr>
+<tr><td><code>--duration-turn</code></td><td>560ms</td></tr>
 <tr><td><code>--duration-notice</code></td><td>4000ms</td></tr>
 <tr><td><code>--easing-standard</code></td><td>0.2, 0, 0, 1</td></tr>
 <tr><td><code>--easing-enter</code></td><td>0, 0, 0.2, 1</td></tr>
@@ -1972,6 +2000,7 @@ img, table, pre { max-width: 100%; }
 <tr><td><code>duration.fast</code></td><td>110ms</td><td>Press feedback</td></tr>
 <tr><td><code>duration.base</code></td><td>180ms</td><td>Selection, expanders</td></tr>
 <tr><td><code>duration.slow</code></td><td>280ms</td><td>Sheets, view changes</td></tr>
+<tr><td><code>duration.turn</code></td><td>560ms</td><td>A label from a friend turning over. Nothing else</td></tr>
 <tr><td><code>duration.notice</code></td><td>4000ms</td><td>How long a toast stays. Not a motion timing</td></tr>
 <tr><td><code>easing.standard</code></td><td>cubic-bezier(0.2, 0, 0, 1)</td><td>The default</td></tr>
 <tr><td><code>easing.enter</code></td><td>cubic-bezier(0, 0, 0.2, 1)</td><td>Things arriving</td></tr>
@@ -1984,7 +2013,7 @@ img, table, pre { max-width: 100%; }
 <li>Motion confirms an action or shows where something came from. It never decorates.</li>
 <li>Moving to another screen never blinks: the old page stays up until the new one is ready, then the two move as below.</li>
 <li>Animate opacity, transform and color only; never a property that moves layout.</li>
-<li>Nothing runs longer than <code>duration.slow</code>. The exceptions are a spinner, which turns for as long as the wait lasts, and the scroll back to the top when the current tab is pressed, which is the browser's own.</li>
+<li>Nothing runs longer than <code>duration.slow</code>. The exceptions are a label from a friend turning over (see Turning label), a spinner, which turns for as long as the wait lasts, and the scroll back to the top when the current tab is pressed, which is the browser's own.</li>
 <li>What follows a finger is not timed. A dragged sheet moves exactly with the finger, and the header's veil fades in with the scroll itself, not over a duration.</li>
 <li>Under <code>prefers-reduced-motion: reduce</code>, transitions drop to an instant change. Spinners keep turning, because they are the only sign of a wait. Nothing depends on motion to be understood.</li>
 </ul>
@@ -2005,7 +2034,7 @@ img, table, pre { max-width: 100%; }
 <tr><td>A sheet is dragged</td><td>It follows the finger. Let go, and it settles back up or away</td><td>settling: <code>duration.base</code>, <code>easing.standard</code></td></tr>
 </tbody></table>
 <h3>A tick under the thumb</h3>
-<p>Where the phone allows it, four things answer with a short tick: a step on a Stepper, a number on a Rating, a Switch, and Save.</p>
+<p>Where the phone allows it, five things answer with a short tick: a step on a Stepper, a number on a Rating, a Switch, Save, and a label from a friend as it turns over.</p>
 <ul>
 <li>On Android the tick is a vibration of 10 ms. It is silent when the phone is on silent.</li>
 <li>On iPhone a web app cannot make the phone tick. A Switch is the exception: it is a real switch to Safari, which gives it the system's own tick.</li>
@@ -3025,7 +3054,7 @@ img, table, pre { max-width: 100%; }
 <section class="component" id="c-20-coffee-label">
   <header class="chead"><h3>Coffee label</h3><p class="purpose">Presents a coffee like the front of its bag.</p></header>
   <h2>Use When</h2>
-<p>At the top of a coffee's own page (full), and at the top of the cup form (compact). Nowhere else.</p>
+<p>At the top of a coffee's own page (full), and at the top of the cup form and the send form (compact). Home shows one only for a coffee that passes between friends: see Turning label. Nowhere else.</p>
 <h2>Anatomy</h2>
 <p>Everything is centered inside a thin ruled frame, set in from the card's edge so the two lines read as a double rule.</p>
 <ul>
@@ -3033,7 +3062,7 @@ img, table, pre { max-width: 100%; }
 <li><strong>Rule</strong> with a small diamond.</li>
 <li><strong>Name</strong>, in the display face.</li>
 <li><strong>Origin line</strong>, in small capitals: country, region, process.</li>
-<li><strong>Figures</strong> between two hairlines: best, verdict, average. The verdict is the large crema one in the middle.</li>
+<li><strong>Figures</strong> between two hairlines: best, verdict, average. The verdict is the large crema one in the middle. Between friends the figures are people's instead, each large and crema: the friend's alone, or yours beside theirs.</li>
 <li><strong>Notes</strong>: the roaster's flavor notes as one line of words.</li>
 <li><strong>Mark</strong>: buy again, maybe, not again, or want to try.</li>
 </ul>
@@ -3645,6 +3674,96 @@ img, table, pre { max-width: 100%; }
 <tr><td>radius</td><td><code>radius.chip</code></td></tr>
 <tr><td>text-size</td><td><code>font-size.small</code></td></tr>
 <tr><td>gap</td><td><code>space.xs</code></td></tr>
+  </tbody></table></details>
+</section>
+
+<section class="component" id="c-29-turning-label">
+  <header class="chead"><h3>Turning label</h3><p class="purpose">Hands over a coffee from a friend, their note first and the coffee on the other side.</p></header>
+  <h2>Use When</h2>
+<p>A friend sent a coffee, or a café, and it has not been opened. Nowhere else.</p>
+<h2>Anatomy</h2>
+<ul>
+<li><strong>The side that arrives</strong>: "From David" in small capitals, the rule and diamond, and the friend's note in the display face. With no note it says "Turn it over to see what it is."</li>
+<li><strong>The other side</strong>: the Coffee label, with the friend's verdict as its one figure. For a café, the drink takes the roaster's place and the café's name the coffee's.</li>
+<li><strong>Under it</strong>, a secondary button that turns it. Once turned, that button gives way to the photos and the two answers.</li>
+</ul>
+<h2>Behavior</h2>
+<ul>
+<li>Pressing See the coffee turns the label about its upright middle, over <code>duration.turn</code>: the note swings away for the first half, and the coffee swings in for the second. It is the one motion longer than <code>duration.slow</code>, because it is a small occasion and happens rarely.</li>
+<li>It turns once. Home shows it turned from then on, until it is answered.</li>
+<li>Both sides are as tall as the taller one, so nothing under them moves.</li>
+<li>When this person has had the coffee already, the turned label shows both figures and says so.</li>
+</ul>
+<h2>Accessibility</h2>
+<ul>
+<li>The side that faces away is <code>inert</code>: it is not read, and holds nothing to press.</li>
+<li>Once it turns, focus moves to the side now showing, which is named "The coffee" or "The café".</li>
+<li>With reduced motion, the sides change places at once.</li>
+<li>Without scripts, the button loads Home again with the label turned.</li>
+</ul>
+  <h2>Don&rsquo;t</h2><ul><li>Never turn it by itself. The person it was sent to turns it, once.</li><li>Never put the coffee's name, or its photos, on the side that arrives. Finding out is the point.</li><li>Never use it for anything a person did not send to another.</li><li>Never show two. A second coffee waits until the first is answered.</li></ul>
+  <h2>Works with</h2><ul><li>Two Coffee labels back to back. The first carries who it is from and what they wrote.</li><li>Sits at the top of Home, in a group of its own, until it is answered.</li><li>Photos that came with it are a strip of Photo thumbnails under the turned label.</li></ul>
+  <p class="meta"><strong>Variants:</strong> a coffee, a café &middot; <strong>States:</strong> as it arrives, turned over &middot; <strong>Sizes:</strong> full</p>
+  <div class="examples"><div class="example"><div class="kx-demo kx-demo--phone">
+  <p class="kx-demo__note">As it arrives. Press the button to turn it</p>
+  <div class="kx-turn" id="tl-demo">
+    <div class="kx-turn__sides">
+      <div class="kx-turn__side">
+        <article class="kx-label"><div class="kx-label__frame">
+          <p class="kx-label__roaster">From David</p>
+          <span class="kx-label__rule" aria-hidden="true"><i></i></span>
+          <p class="kx-label__words">You said you never taste the fruit on the bag. Try this one.</p>
+        </div></article>
+      </div>
+      <div class="kx-turn__side" role="group" aria-label="The coffee" tabindex="-1" inert>
+        <article class="kx-label"><div class="kx-label__frame">
+          <p class="kx-label__roaster">North Lantern Roasters</p>
+          <span class="kx-label__rule" aria-hidden="true"><i></i></span>
+          <p class="kx-label__name">Hambela Natural</p>
+          <p class="kx-label__origin">Ethiopia &middot; Guji &middot; Natural</p>
+          <dl class="kx-label__figures"><div class="kx-label__verdict"><dt>David's verdict</dt><dd>9.0</dd></div></dl>
+          <p class="kx-label__notes">blueberry &middot; jasmine &middot; cocoa</p>
+        </div></article>
+      </div>
+    </div>
+    <div class="kx-turn__before"><button class="kx-btn kx-btn--secondary kx-btn--block" type="button" data-turn-over="tl-demo">See the coffee</button></div>
+    <div class="kx-turn__after kx-stack kx-stack--sm">
+      <button class="kx-btn kx-btn--secondary kx-btn--block" type="button"><span class="kx-icon kx-icon--want" aria-hidden="true"></span>Want to try</button>
+      <button class="kx-btn kx-btn--ghost kx-btn--block" type="button">Not this time</button>
+    </div>
+  </div>
+</div></div>
+<div class="example"><div class="kx-demo kx-demo--phone">
+  <p class="kx-demo__note">A café, turned over</p>
+  <article class="kx-label"><div class="kx-label__frame">
+    <p class="kx-label__roaster">Flat white</p>
+    <span class="kx-label__rule" aria-hidden="true"><i></i></span>
+    <p class="kx-label__name">Corner Counter</p>
+    <p class="kx-label__origin">Portland &middot; Oregon</p>
+    <dl class="kx-label__figures"><div class="kx-label__verdict"><dt>David's rating</dt><dd>8.5</dd></div></dl>
+  </div></article>
+</div></div>
+<div class="example"><div class="kx-demo kx-demo--phone">
+  <p class="kx-demo__note">What a friend made of it, back on Home</p>
+  <article class="kx-label"><div class="kx-label__frame">
+    <p class="kx-label__roaster">North Lantern Roasters</p>
+    <span class="kx-label__rule" aria-hidden="true"><i></i></span>
+    <p class="kx-label__name">Hambela Natural</p>
+    <dl class="kx-label__figures">
+      <div class="kx-label__verdict"><dt>You</dt><dd>9.0</dd></div>
+      <div class="kx-label__verdict"><dt>Sam</dt><dd>8.5</dd></div>
+    </dl>
+    <p class="kx-label__words">OK, fine. Blueberry.</p>
+  </div></article>
+</div></div></div>
+  <details class="ctokens"><summary>Tokens used (6)</summary>
+  <table><thead><tr><th>part</th><th>token</th></tr></thead><tbody>
+  <tr><td>words-face</td><td><code>font.display</code></td></tr>
+<tr><td>words-size</td><td><code>font-size.heading</code></td></tr>
+<tr><td>turn</td><td><code>duration.turn</code></td></tr>
+<tr><td>turn-away</td><td><code>easing.exit</code></td></tr>
+<tr><td>turn-in</td><td><code>easing.enter</code></td></tr>
+<tr><td>gap</td><td><code>space.md</code></td></tr>
   </tbody></table></details>
 </section>
 
@@ -4594,6 +4713,44 @@ img, table, pre { max-width: 100%; }
     </div>
   </div>
 </div></div></section>
+<section class="sg-sub" id="p-friends"><h2>Between Friends</h2>
+<p>A person can send a friend one coffee, or one café. Diaries stay private: the friend gets a copy of what was on the send page and nothing else.</p>
+<h3>How it goes</h3>
+<table><thead><tr><th>Step</th><th>Where</th><th>What it is</th></tr></thead><tbody>
+<tr><td>Send to a friend</td><td>A secondary button on a coffee's page and on a cup's</td><td>A form: who it is for, why this one, and the photos to go with it</td></tr>
+<tr><td>It arrives</td><td>An email that says who, and the friend's Home</td><td>A Turning label</td></tr>
+<tr><td>Yes</td><td>Want to try, or Want to visit for a café</td><td>The coffee joins Coffees, the café joins Places, each on its want list</td></tr>
+<tr><td>No</td><td>Not this time</td><td>It is put away. The sender is not told</td></tr>
+<tr><td>Hearing back</td><td>A Sheet, after the friend's verdict on that coffee or rated cup at that café</td><td>Tell David, or Keep it to yourself</td></tr>
+<tr><td>What they thought</td><td>The sender's Home</td><td>The Coffee label with both figures, until it is put away</td></tr>
+</tbody></table>
+<h3>Rules</h3>
+<ul>
+<li><strong>One friend at a time.</strong> The point is that it was chosen for them. There is no Send to everyone.</li>
+<li><strong>What goes is what is on the page.</strong> The form shows everything the friend will get: the coffee, the figure, the note, the photos. Photos can be taken off or added before it goes.</li>
+<li><strong>A cup from a café sends the café too.</strong> A cup made at home sends its coffee.</li>
+<li><strong>Asked once.</strong> The sheet that offers to tell a friend comes up by itself once. After that it is a row on the coffee's or the café's page.</li>
+<li><strong>One label on Home.</strong> The first coffee to arrive is shown, with a line saying how many wait behind it. What a friend thought waits until those are answered.</li>
+<li><strong>It leaves a trace.</strong> A coffee that came from a friend keeps their note, figure and photos in a group named From David. One that was sent keeps a Sent to group, with what came back.</li>
+<li><strong>A name first.</strong> Sending asks for a first name once, since the friend has to know who it is from. Friends find each other by it. An email address is never shown to another friend.</li>
+<li><strong>No counts, no likes, no badges.</strong> Nothing keeps score.</li>
+</ul>
+<h3>Asking what they thought</h3>
+<div class="example"><div class="kx-demo kx-demo--card kx-demo--phone">
+  <p class="kx-demo__note">After a verdict on a coffee from a friend</p>
+  <button class="kx-btn kx-btn--secondary kx-btn--block" type="button" data-sheet-open="pf-sheet-tell">Open the sheet</button>
+  <dialog class="kx-sheet" id="pf-sheet-tell" aria-labelledby="pf-sheet-tell-title" aria-describedby="pf-sheet-tell-text">
+    <div class="kx-sheet__body">
+      <p class="kx-sheet__title" id="pf-sheet-tell-title">Tell David what you thought?</p>
+      <p class="kx-sheet__text" id="pf-sheet-tell-text">David sent you this one. Your 8.5 goes back, with a line if you like.</p>
+      <div class="kx-field"><label class="kx-field__label" for="pf-line">A line for David</label><textarea class="kx-textarea" id="pf-line" rows="2"></textarea></div>
+      <div class="kx-stack kx-stack--sm">
+        <button class="kx-btn kx-btn--primary kx-btn--block" type="button" data-sheet-close>Tell David</button>
+        <button class="kx-btn kx-btn--ghost kx-btn--block" type="button" data-sheet-close>Keep it to yourself</button>
+      </div>
+    </div>
+  </dialog>
+</div></div></section>
 <section class="sg-sub" id="p-layout"><h2>Layout</h2>
 <p>One column, built for a phone and centered on anything wider.</p>
 <h3>The page</h3>
@@ -4806,6 +4963,7 @@ img, table, pre { max-width: 100%; }
 <tr><td>A bag</td><td>A row on its coffee's page</td><td>Tabs, Coffees current</td></tr>
 <tr><td>A bag's verdict</td><td>The bag's page, finishing the bag, or Home's Not rated yet</td><td>Save bar</td></tr>
 <tr><td>A cup</td><td>A row on Home or in a Cup history</td><td>Tabs</td></tr>
+<tr><td>Send to a friend</td><td>The button on a coffee's page or a cup's</td><td>Save bar</td></tr>
 <tr><td>Places</td><td>The Places tab</td><td>Tabs</td></tr>
 <tr><td>A place</td><td>A row in Places</td><td>Tabs, Places current</td></tr>
 <tr><td>Insights</td><td>The Insights tab</td><td>Tabs</td></tr>
@@ -5088,7 +5246,7 @@ img, table, pre { max-width: 100%; }
 <tr><td><code>audit.mjs</code></td><td>No raw colors, no primitive tokens, and every control declares its cursor</td></tr>
 </tbody></table>
 <h2 id="gov-versioning">Versioning</h2>
-<p>The spec has one version number, kept here. <strong>Current: 1.8.0</strong></p>
+<p>The spec has one version number, kept here. <strong>Current: 1.9.0</strong></p>
 <ul>
 <li><strong>Major</strong>: a principle, the palette or a typeface changes, or a component is removed.</li>
 <li><strong>Minor</strong>: a component, a token or a pattern is added.</li>
@@ -5096,6 +5254,7 @@ img, table, pre { max-width: 100%; }
 </ul>
 <h2 id="gov-changelog">Changelog</h2>
 <ul>
+<li>2026-12-22 — 1.9.0 — Sending a coffee to a friend (new pattern, Between Friends). David chose the label that turns over from a rendered mockup, and asked for photos and cafés to go too. New component, the Turning label, and one new token, <code>duration.turn</code>, the only motion longer than <code>duration.slow</code>. The Coffee label's figures may be one, two or three.</li>
 <li>2026-12-22 — 1.8.0 — Approved by David from rendered options: on a first brewer, Weights and times moves out of the brewer's card into a Measuring group of its own, with a note that it goes for every cup (States, "First run"; Forms). Its second line, there and under Gear, says what turning it on does.</li>
 <li>2026-12-22 — 1.7.0 — Approved by David from rendered screens: an email address and a password lead the way in, with a passkey and a code beside them (States, "Signing in"). A password is offered after an invitation or a code, once, and never asked for; it is changed in Settings. On an iPhone the home screen step follows an invitation. A Switch may show a password. Built from existing components; none was added.</li>
 <li>2026-12-21 — 1.6.0 — Approved by David from rendered options, so friends with little gear can start with a cup. Home on day one is a blank label and Log a cup, in place of the three first steps (States, "First run"); Log offers home or a café until there has been a bag. Drip machine is a brew family, and the kinds of brewer come with examples. Weights and times is a switch under Gear that leaves the measured rows off the cup form; a Switch on a page with no Save bar takes effect as it is flipped. A Cup history without numbers leaves out its empty columns.</li>
@@ -5594,6 +5753,22 @@ img, table, pre { max-width: 100%; }
   };
   document.addEventListener('pointerup', endDrag);
   document.addEventListener('pointercancel', endDrag);
+
+  // ---------- turning label ----------
+  // A button with data-turn-over="ID" turns that .kx-turn over, once. The side now facing
+  // away goes quiet, and focus moves to the one now showing, since the button that had it
+  // is gone. A submit button still sends its form.
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest && e.target.closest('[data-turn-over]');
+    const turn = btn && document.getElementById(btn.dataset.turnOver);
+    if (!turn || turn.hasAttribute('data-turned')) return;
+    const [arrived, other] = turn.querySelectorAll('.kx-turn__side');
+    turn.setAttribute('data-turned', '');
+    arrived.inert = true;
+    other.inert = false;
+    other.focus({ preventScroll: true });
+    tick();
+  });
 
   // ---------- tab bar: the current tab takes you to the top ----------
   // Pressing the tab you are already on scrolls its page back to the top, as tab bars do.

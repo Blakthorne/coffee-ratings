@@ -226,6 +226,19 @@ export async function cupById(db: Db, id: number): Promise<CupDetail | undefined
   return r.rows[0];
 }
 
+/** Where a coffee was last had at a café, for one that was never brought home. */
+export async function cafeCupOf(db: Db, coffeeId: number): Promise<CupDetail | undefined> {
+  const last = await db
+    .selectFrom('cups')
+    .select('id')
+    .where('coffeeId', '=', coffeeId)
+    .where('kind', '=', 'cafe')
+    .orderBy('drankOn', 'desc')
+    .orderBy('id', 'desc')
+    .executeTakeFirst();
+  return last && cupById(db, last.id);
+}
+
 export type HistoryCup = {
   id: number;
   bagId: number | null;

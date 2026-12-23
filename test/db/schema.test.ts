@@ -297,6 +297,127 @@ describe('bag verdicts', () => {
   });
 });
 
+const ID = 'a'.repeat(32);
+const AT = '2026-12-06T20:15:00.000Z';
+/** Adds a row from column names and values, over what a good row has. */
+const adder = (table: string, good: Record<string, unknown>) => (row: Record<string, unknown>) => {
+  const all = { ...good, ...row };
+  const columns = Object.keys(all);
+  return run(
+    `insert into ${table} (${columns.join(', ')}) values (${columns.map(() => '?').join(', ')})`,
+    ...Object.values(all),
+  );
+};
+
+describe('a coffee sent to a friend', () => {
+  const add = adder('sent_coffees', {
+    ...{ id: ID, coffee_id: 1, from_name: 'David', to_person: 2, to_name: 'Sam' },
+    ...{ parcel: '{}', site: 'https://coffee.example.com', sent_at: AT },
+  });
+
+  it('has a proper id, names, a parcel that can be opened, and one source', () => {
+    homeCup();
+    for (const bad of [
+      { id: 'one' },
+      { from_name: ' ' },
+      { to_name: 'x'.repeat(41) },
+      { to_person: 0 },
+      { parcel: 'not json' },
+      { site: 'coffee.example.com' },
+      { sent_at: 'today' },
+      { arrived_at: 'soon' },
+      { coffee_id: 1, cup_id: 1 },
+    ]) {
+      expect(() => add(bad), JSON.stringify(bad)).toThrow(/CHECK/);
+    }
+    expect(() => add({ coffee_id: 99 })).toThrow(/FOREIGN KEY/);
+    expect(() => add({})).not.toThrow();
+  });
+
+  it('goes to the same friend once, from a coffee or from a cup', () => {
+    homeCup();
+    const id = (n: number) => String(n).repeat(32);
+    add({ id: id(1) });
+    expect(() => add({ id: id(2) })).toThrow(/UNIQUE/);
+    add({ id: id(3), to_person: 3 });
+    add({ id: id(4), coffee_id: null, cup_id: 1 });
+    expect(() => add({ id: id(5), coffee_id: null, cup_id: 1 })).toThrow(/UNIQUE/);
+    // Two whose coffees are gone are not the same coffee.
+    add({ id: id(6), coffee_id: null });
+    add({ id: id(7), coffee_id: null });
+  });
+
+  it('has a reply only with a rating, once it has arrived, and is put away only after one', () => {
+    for (const bad of [
+      { arrived_at: AT, replied_at: AT },
+      { arrived_at: AT, reply_rating: 17 },
+      { arrived_at: AT, replied_at: AT, reply_rating: 21 },
+      { arrived_at: AT, reply_line: 'Lovely' },
+      { replied_at: AT, reply_rating: 17 },
+      { put_away_at: AT },
+    ]) {
+      expect(() => add(bad), JSON.stringify(bad)).toThrow(/CHECK/);
+    }
+    add({ arrived_at: AT, replied_at: AT, reply_rating: 17, reply_line: 'Lovely', put_away_at: AT });
+  });
+
+  it('stays when its coffee is deleted', () => {
+    add({});
+    run('delete from coffees where id = 1');
+    expect(sqlite.prepare('select coffee_id, to_name from sent_coffees').get()).toEqual({
+      coffee_id: null,
+      to_name: 'Sam',
+    });
+  });
+});
+
+describe('a coffee from a friend', () => {
+  const add = adder('received_coffees', {
+    ...{ id: ID, from_person: 1, from_name: 'David', parcel: '{}', received_at: AT },
+  });
+  const yes = { opened_at: AT, answer: 'want', answered_at: AT };
+
+  it('has a proper id, a name and a parcel that can be opened', () => {
+    for (const bad of [{ id: 'G'.repeat(32) }, { from_person: 0 }, { from_name: '' }, { parcel: '{' }]) {
+      expect(() => add(bad), JSON.stringify(bad)).toThrow(/CHECK/);
+    }
+    add({});
+    expect(() => add({})).toThrow(/UNIQUE/);
+  });
+
+  it('is answered yes or no, once opened, and only a yes leads anywhere', () => {
+    for (const bad of [
+      { ...yes, answer: 'maybe' },
+      { ...yes, answered_at: null },
+      { ...yes, opened_at: null },
+      { coffee_id: 1 },
+      { place_id: 1 },
+      { ...yes, answer: 'pass', coffee_id: 1 },
+      { ...yes, answer: 'pass', place_id: 1 },
+    ]) {
+      expect(() => add(bad), JSON.stringify(bad)).toThrow(/CHECK/);
+    }
+    add({ ...yes, coffee_id: 1, place_id: 1 });
+  });
+
+  it('is replied to with a rating, only after a yes', () => {
+    const reply = { replied_at: AT, reply_rating: 17 };
+    for (const bad of [
+      { ...yes, replied_at: AT },
+      { ...yes, reply_rating: 17 },
+      { ...yes, ...reply, reply_rating: 1 },
+      { ...yes, ...reply, reply_line: ' ' },
+      { ...yes, ...reply, reply_line: 'x'.repeat(241) },
+      { ...yes, reply_line: 'Lovely' },
+      { ...yes, reply_arrived_at: AT },
+      { ...yes, answer: 'pass', ...reply },
+    ]) {
+      expect(() => add(bad), JSON.stringify(bad)).toThrow(/CHECK/);
+    }
+    add({ ...yes, ...reply, reply_line: 'Lovely', reply_arrived_at: AT });
+  });
+});
+
 describe('system', () => {
   it('stores only an argon2id hash and only hashed session tokens', () => {
     expect(() => run("insert into credentials (id, password_hash) values (1, 'plaintext')")).toThrow(/CHECK/);

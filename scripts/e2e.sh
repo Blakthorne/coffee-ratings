@@ -37,6 +37,7 @@ parts='catalog cafes shell insights
 cups moving verdicts
 native photos recipes
 sign-in
+friends
 first-cup
 every-page'
 listed=$(echo "$parts" | tr ' ' '\n' | sort)

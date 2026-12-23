@@ -1,6 +1,7 @@
 // The lower groups of the Settings hub: backups, your data and the account. Kept apart so
 // the hub's own file stays short.
 import type { Context } from 'hono';
+import type { Who } from '../../accounts/types.ts';
 import type { AppEnv } from '../../env.ts';
 import { formatDay, formatTime, hoursSince, instantToLocal } from '../../time/time.ts';
 import { Banner, Facts, Group, Row, RowEndIcon, Rows } from '../../ui/kit.tsx';
@@ -73,17 +74,19 @@ export async function settingsExtras(c: Context<AppEnv>, status: BackupStatus) {
           </li>
         </Rows>
       </Group>
-      <AccountGroup email={c.var.who.email} isOwner={c.var.who.isOwner} />
+      <AccountGroup who={c.var.who} />
     </>
   );
 }
 
-function AccountGroup(props: { email: string; isOwner: boolean }) {
+function AccountGroup(props: { who: Who }) {
+  const { email, name, isOwner } = props.who;
   const next = <RowEndIcon icon="next" />;
   return (
     <Group title="Account">
       <Rows>
-        {props.isOwner && <Row href="/settings/people" title="Who can sign in" end={next} />}
+        <Row href="/settings/name" title="Your name" sub={name ?? 'So friends can find you'} end={next} />
+        {isOwner && <Row href="/settings/people" title="Who can sign in" end={next} />}
         <Row href="/settings/password" title="Password" end={next} />
         <Row href="/settings/passkeys" title="Passkeys" end={next} />
         <Row href="/settings/sessions" title="Signed-in devices" end={next} />
@@ -92,7 +95,7 @@ function AccountGroup(props: { email: string; isOwner: boolean }) {
             <button class="kx-row" type="submit">
               <span class="kx-row__main">
                 <span class="kx-row__title">Sign out</span>
-                <span class="kx-row__sub">{props.email}</span>
+                <span class="kx-row__sub">{email}</span>
               </span>
             </button>
           </form>

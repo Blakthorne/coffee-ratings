@@ -53,6 +53,7 @@ export interface People {
   id: Generated<number>;
   isOwner: Generated<number>;
   lastSeenAt: string | null;
+  name: string | null;
   passwordOfferedAt: string | null;
   removedAt: string | null;
   timeZone: string | null;

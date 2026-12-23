@@ -11,6 +11,8 @@ import type {
 export type Who = {
   personId: number;
   email: string;
+  /** What friends call them, once they have said. */
+  name: string | null;
   isOwner: boolean;
   /** The time zone of the device they last signed in on. */
   timeZone: string | null;
@@ -38,6 +40,9 @@ export type PersonInfo = {
 };
 /** What became of an invitation. 'not sent' means they are on the list but no email went. */
 export type Invited = { personId: number; result: 'sent' | 'not sent' | 'already' };
+
+/** Someone a coffee can be sent to: a number, and what to call them. Never their address. */
+export type Friend = { id: number; name: string };
 
 /** The site a passkey belongs to: the address in the browser, read from the request. */
 export type Site = { origin: string; hostname: string };
@@ -67,6 +72,16 @@ export type AccountsApi = {
     label: string,
   ): Promise<boolean>;
   removePasskey(personId: number, id: string): Promise<void>;
+
+  /** Keeps what friends call this person, or takes it back when empty. Says why not, if not. */
+  chooseName(personId: number, name: string): Promise<string | null>;
+  /**
+   * Who this person can send a coffee to: the owner and each friend always can reach each
+   * other, and two friends can once both have a name.
+   */
+  friendsOf(personId: number): Promise<Friend[]>;
+  /** Emails someone word that a coffee is waiting. It is on their Home whether or not this goes. */
+  tellOfCoffee(toPersonId: number, fromName: string, site: string): Promise<void>;
 
   /** These four are the owner's alone, checked here whatever the page did. */
   people(byPersonId: number): Promise<PersonInfo[]>;

@@ -1,7 +1,6 @@
 // Coffees: the list, a coffee's page, adding one with its first bag in one form, and
 // editing every detail.
 import { type Context, Hono } from 'hono';
-import { sql } from 'kysely';
 import { z } from 'zod';
 import type { Db } from '../../db/client.ts';
 import {
@@ -66,6 +65,8 @@ import { renderPage } from '../../ui/layout.tsx';
 import { notFoundPage } from '../../ui/pages.tsx';
 import { goTo } from '../../ui/requests.ts';
 import { withToast } from '../../ui/toasts.ts';
+import { sentFrom } from '../friends/queries.ts';
+import { FromFriends, SendButton, SentTo } from '../friends/views.tsx';
 import { BagVerdict, bagCupsSub, bagTitle } from './bags.tsx';
 import { coffeeExtras } from './extras.tsx';
 import {
@@ -76,6 +77,7 @@ import {
   coffeeVarietyNames,
   findOrCreateRoaster,
   flavorIds,
+  knownCoffee,
   listCoffees,
   roasterNames,
   splitList,
@@ -270,6 +272,8 @@ async function coffeePage(c: Context<AppEnv>) {
       <main class="kx-page__body">
         <CoffeeLabel coffee={coffee} figures={figures} notes={notes} />
         {extras.photos}
+        <SendButton href={`/coffees/${id}/send`} />
+        <FromFriends c={c} what={{ coffeeId: id }} />
         {about.some(([, v]) => v) && (
           <Group title="About">
             <Facts rows={about} />
@@ -294,6 +298,7 @@ async function coffeePage(c: Context<AppEnv>) {
             <EmptyLine>No cups of this one yet. Log one whenever you brew it.</EmptyLine>
           </Group>
         )}
+        <SentTo c={c} sent={await sentFrom(db, { coffeeId: id })} />
       </main>
     </>,
   );
@@ -471,14 +476,7 @@ coffeeRoutes.post('/coffees', async (c) => {
       const wantsBag = !d.want_to_try || then === 'cup';
       // The same roaster and the same name is a coffee you have had before: this is a new
       // bag of it, not a second coffee. (Names compare without regard to capitals.)
-      const known = await trx
-        .selectFrom('coffees')
-        .select(['id', 'country', 'process'])
-        .where('roasterId', '=', roasterId)
-        .where('name', '=', d.name)
-        .orderBy(sql`harvest is not null`)
-        .orderBy('id', 'desc')
-        .executeTakeFirst();
+      const known = await knownCoffee(trx, roasterId, d.name);
       // On the want-to-try list no bag is added, so there would be nothing new to keep.
       if (known && !wantsBag) return null;
       let id: number;

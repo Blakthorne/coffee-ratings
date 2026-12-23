@@ -46,6 +46,7 @@ import { renderPage } from '../../ui/layout.tsx';
 import { goTo } from '../../ui/requests.ts';
 import { withToast } from '../../ui/toasts.ts';
 import { flavorIds } from '../catalog/queries.ts';
+import { offerToTell } from '../friends/routes.tsx';
 import { safeBack } from './form.tsx';
 import { type CupDetail, cupById, cupFlavorNames, flavorChoices } from './queries.ts';
 
@@ -328,7 +329,7 @@ async function saveCafeCup(c: Context<AppEnv>, cup: CupDetail | null) {
   }
 
   const { db, clock, settings } = c.var;
-  const id = await c.var.transaction(async (trx) => {
+  const saved = await c.var.transaction(async (trx) => {
     let placeId = picked?.id ?? null;
     if (d.new_place) {
       const existing = await trx
@@ -374,10 +375,12 @@ async function saveCafeCup(c: Context<AppEnv>, cup: CupDetail | null) {
         .set({ ...row, updatedAt: nowString(clock) })
         .where('id', '=', cup.id)
         .execute();
-      return cup.id;
+      return { ...row, id: cup.id };
     }
-    return (await trx.insertInto('cups').values(row).returning('id').executeTakeFirstOrThrow()).id;
+    const added = await trx.insertInto('cups').values(row).returning('id').executeTakeFirstOrThrow();
+    return { ...row, id: added.id };
   });
+  const { id } = saved;
   const names = [...d.flavor, ...(d.flavors_more ?? '').split(/[,;·\n]/)]
     .map((s) => s.trim())
     .filter(Boolean);
@@ -390,7 +393,8 @@ async function saveCafeCup(c: Context<AppEnv>, cup: CupDetail | null) {
       .execute();
   }
   await syncPhotos(db, c.var.photos, { cupId: id }, many(values, 'photo'));
-  return goTo(c, withToast(back, cup ? 'cup-updated' : 'cup-saved', `/cups/${id}`));
+  const next = withToast(back, cup ? 'cup-updated' : 'cup-saved', `/cups/${id}`);
+  return goTo(c, saved.rating === null ? next : await offerToTell(c, next, { placeId: saved.placeId }));
 }
 
 export const cafeCups = { newCafeCup, editCafeCup, saveCafeCup };

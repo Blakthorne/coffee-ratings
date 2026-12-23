@@ -16,6 +16,7 @@ import { renderPage } from '../../ui/layout.tsx';
 import { notFoundPage } from '../../ui/pages.tsx';
 import { goTo } from '../../ui/requests.ts';
 import { withToast } from '../../ui/toasts.ts';
+import { offerToTell } from '../friends/routes.tsx';
 import { bagTitle } from './bags.tsx';
 import { type BagRow, bagById, bagsOfCoffee, coffeeById, coffeeFigures } from './queries.ts';
 import { CompactLabel } from './views.tsx';
@@ -129,6 +130,12 @@ async function posted(c: Context<AppEnv>, on: Subject, back: string) {
   } as const;
 }
 
+/** Back to where the verdict was asked for, with an offer to tell a friend who sent this coffee. */
+async function saved(c: Context<AppEnv>, back: string, rating: number | null, coffeeId: number) {
+  const next = withToast(back, 'verdict-saved');
+  return goTo(c, rating === null ? next : await offerToTell(c, next, { coffeeId }));
+}
+
 async function loadBag(c: Context<AppEnv>): Promise<(Subject & { bag: BagRow }) | null> {
   const id = paramId(c);
   const bag = id ? await bagById(c.var.db, id) : undefined;
@@ -173,7 +180,7 @@ verdictRoutes.post('/bags/:id/verdict', async (c) => {
       .where('id', '=', on.coffee.id)
       .execute();
   });
-  return goTo(c, withToast(back, 'verdict-saved'));
+  return saved(c, back, d.rating, on.coffee.id);
 });
 
 // ---------- a coffee's verdict ----------
@@ -221,5 +228,5 @@ verdictRoutes.post('/coffees/:id/verdict', async (c) => {
     })
     .where('id', '=', found.coffee.id)
     .execute();
-  return goTo(c, withToast(back, 'verdict-saved'));
+  return saved(c, back, d.rating, found.coffee.id);
 });

@@ -48,6 +48,16 @@ describe('misses', () => {
 });
 
 describe('people', () => {
+  it('have a tidy name nobody else has, or none', () => {
+    const named = (name: unknown, id = 1) => run('update people set name = ? where id = ?', name, id);
+    for (const bad of ['', ' Sam', 'x'.repeat(41)]) expect(() => named(bad), bad).toThrow(/CHECK/);
+    run("insert into people (id, email) values (90, 'a@example.com'), (91, 'b@example.com')");
+    named('Sam', 90);
+    expect(() => named('SAM', 91)).toThrow(/UNIQUE/);
+    named(null, 90);
+    named(null, 91);
+  });
+
   it('were offered a password at a real moment, or not yet', () => {
     const offered = (at: unknown) => run('update people set password_offered_at = ? where id = 1', at);
     expect(() => offered('once')).toThrow(/CHECK/);

@@ -8,6 +8,7 @@ The feel is smooth: quick, with a gentle ease.
 | `duration.fast` | 110ms | Press feedback |
 | `duration.base` | 180ms | Selection, expanders |
 | `duration.slow` | 280ms | Sheets, view changes |
+| `duration.turn` | 560ms | A label from a friend turning over. Nothing else |
 | `duration.notice` | 4000ms | How long a toast stays. Not a motion timing |
 | `easing.standard` | cubic-bezier(0.2, 0, 0, 1) | The default |
 | `easing.enter` | cubic-bezier(0, 0, 0.2, 1) | Things arriving |
@@ -19,7 +20,7 @@ The feel is smooth: quick, with a gentle ease.
 - Motion confirms an action or shows where something came from. It never decorates.
 - Moving to another screen never blinks: the old page stays up until the new one is ready, then the two move as below.
 - Animate opacity, transform and color only; never a property that moves layout.
-- Nothing runs longer than `duration.slow`. The exceptions are a spinner, which turns for as long as the wait lasts, and the scroll back to the top when the current tab is pressed, which is the browser's own.
+- Nothing runs longer than `duration.slow`. The exceptions are a label from a friend turning over (see Turning label), a spinner, which turns for as long as the wait lasts, and the scroll back to the top when the current tab is pressed, which is the browser's own.
 - What follows a finger is not timed. A dragged sheet moves exactly with the finger, and the header's veil fades in with the scroll itself, not over a duration.
 - Under `prefers-reduced-motion: reduce`, transitions drop to an instant change. Spinners keep turning, because they are the only sign of a wait. Nothing depends on motion to be understood.
 
@@ -44,7 +45,7 @@ When the phone animates a back gesture itself (the swipe from the edge on iPhone
 | A sheet is dragged | It follows the finger. Let go, and it settles back up or away | settling: `duration.base`, `easing.standard` |
 
 ### A tick under the thumb
-Where the phone allows it, four things answer with a short tick: a step on a Stepper, a number on a Rating, a Switch, and Save.
+Where the phone allows it, five things answer with a short tick: a step on a Stepper, a number on a Rating, a Switch, Save, and a label from a friend as it turns over.
 
 - On Android the tick is a vibration of 10 ms. It is silent when the phone is on silent.
 - On iPhone a web app cannot make the phone tick. A Switch is the exception: it is a real switch to Safari, which gives it the system's own tick.

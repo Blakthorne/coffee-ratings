@@ -6,7 +6,7 @@ The words Dialed uses, what each means, and the rules that hold between them. Th
 
 | Word        | Meaning                                                                                                                                                                                                      |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Diary**   | Everything one person has logged. Each person has their own and sees no other.                                                                                                                               |
+| **Diary**   | Everything one person has logged. Each person has their own and cannot open another.                                                                                                                         |
 | **Owner**   | The person who runs this Dialed and invites everyone else.                                                                                                                                                   |
 | **Roaster** | Who sells a coffee.                                                                                                                                                                                          |
 | **Coffee**  | One coffee from one roaster (and harvest). The thing an opinion is formed about.                                                                                                                             |
@@ -31,6 +31,13 @@ Every cup is rated 1 to 10 in half points. The meaning of each whole number is f
 | 6   | Good                     | 1   | Undrinkable            |
 
 Stored as whole half-points, 2 (1.0) to 20 (10.0).
+
+## Between friends
+
+- **Friend**: someone else on this Dialed. The owner and each friend can always send to each other; two friends can once both have a name.
+- **Send**: gives one friend a copy of a coffee, or of a café and what was ordered there, with a note and photos. The same coffee, or the same cup, goes to the same friend once.
+- What arrives waits on Home until it is answered. **Want to try** (or **Want to visit**) puts it with the friend's own; one they already have is left as it is. **Not this time** puts it away, and the sender is not told.
+- **Telling them**: after a verdict on a coffee from a friend, or a rated cup at a café from one, that figure can go back with a line. It is offered once and never sent by itself. When both a verdict and a café rating are there, the verdict goes.
 
 ## A coffee's figures
 

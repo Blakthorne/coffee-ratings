@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import sharp from 'sharp';
-import { checkPage, signIn } from './support.ts';
+import { checkPage, signIn, signInWithCode } from './support.ts';
 
 // The accessibility pass: put one of everything in the diary, follow every link the app
 // offers from Home, and check each kind of page once (axe, and nothing wider than the
@@ -9,15 +9,16 @@ test.describe.configure({ timeout: 120_000 });
 
 /** Pages that must be among those found, so a lost link cannot quietly shrink the pass. */
 const EXPECTED = `/ /bags/:id /bags/:id/edit /bags/:id/verdict /coffees /coffees/:id
-  /coffees/:id/bags/new /coffees/:id/edit /coffees/new /cups/:id /cups/:id/edit /cups/new /gear
+  /coffees/:id/bags/new /coffees/:id/edit /coffees/:id/send /coffees/new /cups/:id /cups/:id/edit
+  /cups/:id/send /cups/new /gear
   /gear/brewers/:id/edit /gear/brewers/new /gear/grinders/:id/edit /gear/grinders/new /insights /log
   /places /places/:id /places/:id/edit /places/new /recipes /recipes/:id/edit /recipes/new
-  /roasters/:id/edit /settings /settings/passkeys /settings/password /settings/people /settings/people/:id /settings/people/new
+  /roasters/:id/edit /settings /settings/name /settings/passkeys /settings/password /settings/people /settings/people/:id /settings/people/new
   /settings/sessions /settings/units`.split(/\s+/);
 
 const pattern = (path: string) => path.replace(/\/\d+/g, '/:id').replace(/\?.*$/, '');
 
-async function fillDiary(page: Page) {
+async function fillDiary(page: Page, friend: Page) {
   const origin = new URL(page.url()).origin;
   const post = async (path: string, form: Record<string, string>) => {
     const res = await page.request.post(path, { form, headers: { Origin: origin }, maxRedirects: 0 });
@@ -45,6 +46,10 @@ async function fillDiary(page: Page) {
     rating: '8',
   });
   await post('/settings/people/new', { email: 'every-page@example.com' });
+  // Someone to send a coffee to, and a name to send it by, or the send pages are not there.
+  await signInWithCode(friend, 'every-page@example.com');
+  await post('/settings/name', { name: 'David' });
+  await post('/coffees/1/send', { to: '2', note: 'Try this one.' });
   await post('/recipes?family=pour_over', { name: 'Hoffmann 1-cup', brewer: '1', dose: '15.0' });
 }
 
@@ -66,9 +71,9 @@ async function findPages(page: Page): Promise<string[]> {
   return [...found.values()];
 }
 
-test('every page is accessible and fits the phone', async ({ page, context }) => {
+test('every page is accessible and fits the phone', async ({ page, context, browser }) => {
   await signIn(page, '/');
-  await fillDiary(page);
+  await fillDiary(page, await (await browser.newContext()).newPage());
   const pages = await findPages(page);
   const found = pages.map((p) => pattern(p));
   expect(

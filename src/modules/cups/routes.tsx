@@ -42,6 +42,9 @@ import { notFoundPage } from '../../ui/pages.tsx';
 import { goTo } from '../../ui/requests.ts';
 import { withToast } from '../../ui/toasts.ts';
 import { flavorIds } from '../catalog/queries.ts';
+import { sentFrom } from '../friends/queries.ts';
+import { offerToTell } from '../friends/routes.tsx';
+import { SendButton, SentTo } from '../friends/views.tsx';
 import { cupTitle } from './describe.ts';
 import { cafeCupRoutes, chosenFromRecipe } from './extras.tsx';
 import { type Chosen, type CupContext, cupFormPage, loadCupContext, parseCup, safeBack } from './form.tsx';
@@ -200,7 +203,8 @@ async function saveCup(c: Context<AppEnv>, cup: CupDetail | null) {
       .execute();
   }
   const back = cup ? safeBack(String(values.back ?? `/cups/${id}`)) : ctx.back;
-  return goTo(c, withToast(back, cup ? 'cup-updated' : 'cup-saved', `/cups/${id}`));
+  const next = withToast(back, cup ? 'cup-updated' : 'cup-saved', `/cups/${id}`);
+  return goTo(c, parsed.bagVerdict ? await offerToTell(c, next, { coffeeId: ctx.bag.coffeeId }) : next);
 }
 
 cupRoutes.post('/cups', (c) => saveCup(c, null));
@@ -296,6 +300,8 @@ export async function cupPage(c: Context<AppEnv>, cup: CupDetail) {
           </div>
         </div>
         <PhotoStrip shas={photos} alt={cup.coffeeName ?? cup.placeName ?? title} />
+        {/* A cup made at home sends its coffee; one from a café sends the café as well. */}
+        <SendButton href={cup.kind === 'cafe' ? `/cups/${cup.id}/send` : `/coffees/${cup.coffeeId}/send`} />
         <Group title={cup.kind === 'cafe' ? 'The order' : 'Recipe'}>
           <Facts
             rows={[
@@ -367,6 +373,7 @@ export async function cupPage(c: Context<AppEnv>, cup: CupDetail) {
             <div class="kx-card kx-card--pad">{cup.nextTime}</div>
           </Group>
         )}
+        <SentTo c={c} sent={await sentFrom(c.var.db, { cupId: cup.id })} />
       </main>
     </>,
   );

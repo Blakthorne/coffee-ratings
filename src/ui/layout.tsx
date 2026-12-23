@@ -8,6 +8,7 @@ import type { Child } from 'hono/jsx';
 import { showCount } from '../domain/units.ts';
 import type { AppEnv } from '../env.ts';
 import { anyBags, openBags } from '../modules/bags/queries.ts';
+import { tellSheet } from '../modules/friends/views.tsx';
 import { anyBrewers } from '../modules/gear/queries.ts';
 import { formatDay } from '../time/time.ts';
 import { assetUrl } from './assets.ts';
@@ -25,7 +26,7 @@ export type PageOptions = {
   /** Log goes straight to this cup form instead of asking "What are you drinking?". */
   logHref?: string;
   /** For bar 'save': where the form posts and what its button says. */
-  form?: { action: string; save: string; multipart?: boolean };
+  form?: { action: string; save: string; multipart?: boolean; namesFriend?: boolean };
   /** Sheets and other things that sit outside the page column. */
   extra?: Child;
   /** The page adds or uses a passkey. */
@@ -208,7 +209,7 @@ export async function renderPage(c: Context<AppEnv>, opts: PageOptions, content:
       <>
         <PostForm action={opts.form.action} class="kx-page kx-page--save" multipart={opts.form.multipart}>
           {content}
-          <SaveBar label={opts.form.save} />
+          <SaveBar label={opts.form.save} namesFriend={opts.form.namesFriend} />
           {toast}
         </PostForm>
         <Sheet id="leave-sheet" title="Leave without saving?" text="What you changed here won't be kept.">
@@ -224,6 +225,7 @@ export async function renderPage(c: Context<AppEnv>, opts: PageOptions, content:
       </>
     );
   } else if (opts.bar === 'tabs') {
+    const tell = await tellSheet(c);
     column = (
       <>
         <div class="kx-page kx-page--tabs">
@@ -239,6 +241,7 @@ export async function renderPage(c: Context<AppEnv>, opts: PageOptions, content:
             <SheetCancel />
           </Sheet>
         )}
+        {tell}
       </>
     );
   } else {

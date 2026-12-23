@@ -2,6 +2,7 @@ import type { AccountsApi, Who } from './accounts/types.ts';
 import type { TableFile } from './backup/tables.ts';
 import type { Db, Transaction } from './db/client.ts';
 import type { TempUnit } from './domain/units.ts';
+import type { Post } from './modules/friends/parcel.ts';
 import type { PhotoStore } from './photos/store.ts';
 import type { Clock } from './time/time.ts';
 
@@ -28,6 +29,8 @@ export type Deps = {
   transaction: Transaction<Db>;
   accounts: AccountsApi;
   photos: PhotoStore;
+  /** The way to a friend's diary. */
+  post: Post;
   backups: () => Promise<BackupTimes>;
   /** Everything in the diary, as one file. */
   exportAll: () => TableFile;

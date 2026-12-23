@@ -24,6 +24,8 @@ Type that address and press **Email a code instead**. In development the code is
 3. **Accounts** (`src/accounts/`) is one Durable Object: the people, their passwords, codes, passkeys and sessions, and the sign-in pages.
 4. **A diary** (`src/diary.ts`) is one Durable Object per person, named by their number, with a SQLite database of its own. It runs the whole app (`src/app.ts`) for that person.
 
+A coffee sent to a friend goes from one diary to the other by a call between the two objects (`src/modules/friends/delivery.ts`). It is the only thing that does. Whatever does not arrive is sent again by the hourly timer.
+
 Photos are in an R2 bucket, in a folder per person. Backups are in another ([backup-restore.md](runbooks/backup-restore.md)).
 
 ## Settings

@@ -514,14 +514,14 @@ a.kx-row:active, button.kx-row:active { background: var(--color-action-pressed-w
 .kx-label__name { margin: 0; font-family: var(--font-display); font-size: var(--font-size-display); font-weight: var(--font-weight-medium);
   letter-spacing: var(--letter-spacing-display); line-height: var(--line-height-tight); text-wrap: balance; overflow-wrap: anywhere; }
 .kx-label__origin { margin-top: var(--space-xs); }
-/* Three figures between two hairlines. Each is a term and its value, shown value first. */
-.kx-label__figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; width: 100%;
+/* Up to three figures between two hairlines, sharing the width. Each is a term and its value, shown value first. */
+.kx-label__figures { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; width: 100%;
   margin: var(--space-md) 0 0; padding: var(--space-md) 0 var(--space-sm);
   border-top: var(--border-width-hairline) solid var(--color-border-subtle);
   border-bottom: var(--border-width-hairline) solid var(--color-border-subtle); }
 .kx-label__figures > div { display: flex; flex-direction: column-reverse; align-items: center; gap: var(--space-xs); }
 .kx-label__figures dt { font-size: var(--font-size-caption); font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--letter-spacing-caps); text-transform: uppercase; line-height: 1; color: var(--color-text-subtle); }
+  letter-spacing: var(--letter-spacing-caps); text-transform: uppercase; line-height: 1; overflow-wrap: anywhere; color: var(--color-text-subtle); }
 .kx-label__figures dd { margin: 0; font-family: var(--font-display); font-size: var(--font-size-heading); font-weight: var(--font-weight-medium);
   line-height: 1; color: var(--color-text-primary); font-variant-numeric: lining-nums tabular-nums; }
 .kx-label__figures .kx-label__verdict dd { font-size: var(--font-size-score); color: var(--color-text-accent); }
@@ -532,6 +532,31 @@ a.kx-row:active, button.kx-row:active { background: var(--color-action-pressed-w
 .kx-label__mark--yes { color: var(--color-feedback-success); }
 .kx-label--compact .kx-label__frame { padding: var(--space-md); }
 .kx-label--compact .kx-label__name { margin-top: var(--space-xs); font-size: var(--font-size-heading); }
+
+/* A friend's own words, on a label they sent or answered. */
+.kx-label__words { margin: 0; font-family: var(--font-display); font-size: var(--font-size-heading); font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-snug); text-wrap: balance; overflow-wrap: anywhere; white-space: pre-line; }
+.kx-label__figures ~ .kx-label__words { margin-top: var(--space-sm); font-size: var(--font-size-title); }
+
+/* ---------- turning label ----------
+   Two labels in one grid cell, so both are as tall as the taller. It turns in two halves:
+   the side that arrived swings until it is edge-on, and then the other swings in from
+   there. Each side only ever turns a quarter, so no browser has to know the back of one
+   from its front; Safari can draw a back it was told to hide, mirrored. The second side is
+   clear until its half begins, not hidden, because focus moves to it at once.
+   components.js sets data-turned. */
+.kx-turn { --kx-turn-half: calc(var(--duration-turn) / 2); --kx-turn-depth: perspective(calc(var(--size-column) * 2));
+  display: grid; gap: var(--space-md); }
+.kx-turn__sides { display: grid; }
+.kx-turn__side { grid-area: 1 / 1; display: grid; border-radius: var(--radius-surface); transform: var(--kx-turn-depth) rotateY(0deg); }
+.kx-turn:not([data-turned]) .kx-turn__side:last-child { visibility: hidden; opacity: 0; transform: var(--kx-turn-depth) rotateY(-90deg); }
+.kx-turn[data-turned] .kx-turn__side:first-child { visibility: hidden; transform: var(--kx-turn-depth) rotateY(90deg);
+  transition: transform var(--kx-turn-half) cubic-bezier(var(--easing-exit)), visibility 0s var(--kx-turn-half); }
+.kx-turn[data-turned] .kx-turn__side:last-child {
+  transition: transform var(--kx-turn-half) cubic-bezier(var(--easing-enter)) var(--kx-turn-half), opacity 0s var(--kx-turn-half); }
+.kx-turn__side > .kx-label { display: grid; }
+.kx-turn__side .kx-label__frame { align-content: center; }
+.kx-turn:not([data-turned]) > .kx-turn__after, .kx-turn[data-turned] > .kx-turn__before { display: none; }
 
 /* ---------- cup history: aligned columns ----------
    A list of cups, each a link, laid out so the same number sits in the same column in
@@ -909,6 +934,7 @@ html[data-kx-nav="drop"]::view-transition-new(kx-tabbar), html[data-kx-nav="drop
    only sign that something is in progress. */
 @media (prefers-reduced-motion: reduce) {
   [class*="kx-"], [class*="kx-"]::before, [class*="kx-"]::after { transition-duration: 1ms !important; }
+  .kx-turn__side { transition-delay: 0s !important; }
   .kx-sheet[open], .kx-sheet[open]::backdrop, .kx-sheet[data-leaving], .kx-sheet[data-leaving]::backdrop, .kx-toast { animation-duration: 1ms !important; }
   .kx-header::before, .kx-header__title--late { animation-timing-function: steps(1, start); }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
