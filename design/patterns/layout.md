@@ -7,6 +7,7 @@ One column, built for a phone and centered on anything wider.
 - Top to bottom: the Page header, a Banner if there is one, the content, and one fixed bar. The header stays at the top while the rest scrolls under it.
 - The bar is the Tab bar on every screen you browse and the Save bar on every form. Never both, never neither.
 - The page pads its end, so the last thing on it scrolls clear of the bar and of the Log button.
+- The page is as tall as the screen, and no taller unless there is more to show, so a page with little on it does not scroll. That is `100dvh`, except when opened from an Android home screen: Chrome counts the status bar in it there, so the page and a Sheet take their height from the window instead.
 - On a wide screen the column centers on `surface.stage`. No page uses a second column yet.
 
 ### Page templates

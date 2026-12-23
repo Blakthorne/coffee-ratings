@@ -1004,6 +1004,12 @@ a.kx-thumb:hover, button.kx-thumb:hover { border-color: var(--color-border-stron
   border-radius: var(--radius-surface) var(--radius-surface) 0 0;
   background: var(--color-surface-raised); color: var(--color-text-primary); box-shadow: var(--shadow-sheet);
   font-family: var(--font-body); font-size: var(--font-size-body); line-height: var(--line-height-body); }
+/* Opened from an Android home screen, Chrome counts the phone's status bar in 100dvh, which
+   would push the top of a long sheet off the screen. A share of the window is measured right
+   there. Not on an iPhone (the only one with touch-callout), where 100dvh is right. */
+@media (display-mode: standalone) {
+  @supports not (-webkit-touch-callout: none) { .kx-sheet { max-height: calc(100% - var(--space-2xl)); } }
+}
 .kx-sheet::backdrop { background: var(--color-surface-scrim); }
 /* Opened by touch, focus rests on the sheet itself. That is a place, not a control, so it draws no ring. */
 .kx-sheet:focus-visible { outline: none; }
@@ -1359,7 +1365,7 @@ img, table, pre { max-width: 100%; }
 <header class="sg-top">
   <span class="sg-mark">D</span>
   <span class="sg-title"><b>Dialed</b><small>Design specification &amp; style guide</small></span>
-  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>e8a9fdc70c86</code></span>
+  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>1db3262ec57c</code></span>
 
   <details class="sg-menu"><summary>Contents</summary><nav class="sg-menu-list" aria-label="Contents">
     <a class="top" href="#sg-principles">Principles</a>
@@ -3780,6 +3786,7 @@ img, table, pre { max-width: 100%; }
 <h2>Behavior</h2>
 <ul>
 <li>The bar stays put while the page scrolls under it, and pads its bottom by the phone's home-indicator area.</li>
+<li>Opened from an Android home screen, the strip under the bar, around the gesture handle, is the phone's to paint. It is the bar's color, so the two read as one: the manifest's <code>theme_color</code> is <code>color.surface.raised</code>.</li>
 <li>It holds still when you move to another screen that has it, and its marker glides to the new tab. See Motion, "Moving between screens".</li>
 <li>A tab takes the hover and pressed washes. Log brightens on hover and gives slightly when pressed.</li>
 <li>On a wide screen the bar is as wide as the column, not the window.</li>
@@ -4024,7 +4031,7 @@ img, table, pre { max-width: 100%; }
 <h2>Behavior</h2>
 <ul>
 <li>The form scrolls under the bar. The page pads its end so the last field clears it.</li>
-<li>The bar pads its bottom by the phone's home-indicator area.</li>
+<li>The bar pads its bottom by the phone's home-indicator area. On Android the strip under it is its color, as under the Tab bar.</li>
 <li>Pressing Save shows the button's loading state until the form has been sent.</li>
 <li>On a wide screen the bar is as wide as the column.</li>
 </ul>
@@ -4759,6 +4766,7 @@ img, table, pre { max-width: 100%; }
 <li>Top to bottom: the Page header, a Banner if there is one, the content, and one fixed bar. The header stays at the top while the rest scrolls under it.</li>
 <li>The bar is the Tab bar on every screen you browse and the Save bar on every form. Never both, never neither.</li>
 <li>The page pads its end, so the last thing on it scrolls clear of the bar and of the Log button.</li>
+<li>The page is as tall as the screen, and no taller unless there is more to show, so a page with little on it does not scroll. That is <code>100dvh</code>, except when opened from an Android home screen: Chrome counts the status bar in it there, so the page and a Sheet take their height from the window instead.</li>
 <li>On a wide screen the column centers on <code>surface.stage</code>. No page uses a second column yet.</li>
 </ul>
 <h3>Page templates</h3>
@@ -5246,7 +5254,7 @@ img, table, pre { max-width: 100%; }
 <tr><td><code>audit.mjs</code></td><td>No raw colors, no primitive tokens, and every control declares its cursor</td></tr>
 </tbody></table>
 <h2 id="gov-versioning">Versioning</h2>
-<p>The spec has one version number, kept here. <strong>Current: 1.9.0</strong></p>
+<p>The spec has one version number, kept here. <strong>Current: 1.9.1</strong></p>
 <ul>
 <li><strong>Major</strong>: a principle, the palette or a typeface changes, or a component is removed.</li>
 <li><strong>Minor</strong>: a component, a token or a pattern is added.</li>
@@ -5254,6 +5262,7 @@ img, table, pre { max-width: 100%; }
 </ul>
 <h2 id="gov-changelog">Changelog</h2>
 <ul>
+<li>2026-12-22 — 1.9.1 — Two fixes for Dialed opened from an Android home screen, asked for by David. The strip under the bar, around the gesture handle, was the page's color; it is the bar's now. A page with nothing more to show no longer scrolls, and a long Sheet keeps its top on the screen: Chrome counts the phone's status bar in <code>100dvh</code> there.</li>
 <li>2026-12-22 — 1.9.0 — Sending a coffee to a friend (new pattern, Between Friends). David chose the label that turns over from a rendered mockup, and asked for photos and cafés to go too. New component, the Turning label, and one new token, <code>duration.turn</code>, the only motion longer than <code>duration.slow</code>. The Coffee label's figures may be one, two or three.</li>
 <li>2026-12-22 — 1.8.0 — Approved by David from rendered options: on a first brewer, Weights and times moves out of the brewer's card into a Measuring group of its own, with a note that it goes for every cup (States, "First run"; Forms). Its second line, there and under Gear, says what turning it on does.</li>
 <li>2026-12-22 — 1.7.0 — Approved by David from rendered screens: an email address and a password lead the way in, with a passkey and a code beside them (States, "Signing in"). A password is offered after an invitation or a code, once, and never asked for; it is changed in Settings. On an iPhone the home screen step follows an invitation. A Switch may show a password. Built from existing components; none was added.</li>
