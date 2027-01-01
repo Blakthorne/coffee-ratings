@@ -642,6 +642,10 @@ a[class*="kx-"]:not(.kx-thumb), button[class*="kx-"], label[class*="kx-"], .kx-t
 .kx-photo-add:has(> input:focus-visible) { outline: var(--border-width-focus) solid var(--color-border-focus); outline-offset: var(--size-focus-offset); }
 .kx-photo-add:has(> input:disabled) { cursor: default; background: none; border-color: var(--color-border-subtle); color: var(--color-text-disabled); }
 .kx-photo-add > input:disabled { cursor: default; }
+/* What only a touch screen shows, and what only a mouse does: Take photo and Choose, or Add. */
+.kx-photo-add > .kx-photos__touch, .kx-photo-add > .kx-photos__mouse { display: contents; }
+@media (pointer: coarse) { .kx-photos .kx-photos__mouse { display: none; } }
+@media not (pointer: coarse) { .kx-photos .kx-photos__touch { display: none; } }
 
 /* ---------- rating figure: a rating shown as a number ---------- */
 .kx-figure { font-family: var(--font-display); font-size: var(--font-size-value); font-weight: var(--font-weight-medium);
@@ -1365,7 +1369,7 @@ img, table, pre { max-width: 100%; }
 <header class="sg-top">
   <span class="sg-mark">D</span>
   <span class="sg-title"><b>Dialed</b><small>Design specification &amp; style guide</small></span>
-  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>1db3262ec57c</code></span>
+  <span class="sg-gen">GENERATED — edit <code>design/</code>, run <code>node render.mjs</code><br>Source hash: <code>4b5c3403a56f</code></span>
 
   <details class="sg-menu"><summary>Contents</summary><nav class="sg-menu-list" aria-label="Contents">
     <a class="top" href="#sg-principles">Principles</a>
@@ -2990,24 +2994,26 @@ img, table, pre { max-width: 100%; }
 <p>On the cup, coffee and place forms, for a picture of the bag, the cup or the café.</p>
 <p>On Add a coffee it comes first, above the coffee's name: the bag is in your hand, and most of what the form asks is printed on it. On the other forms it comes last.</p>
 <h2>Anatomy</h2>
-<p>A row of square thumbnails, <code>size.thumb</code> on a side, ending in a dashed <strong>Add</strong> tile. Each thumbnail has a remove button in its top corner.</p>
+<p>A row of square thumbnails, <code>size.thumb</code> on a side, ending in two dashed tiles: <strong>Take photo</strong> and <strong>Choose</strong>. With a mouse there is one, <strong>Add</strong>. Each thumbnail has a remove button in its top corner.</p>
 <h2>Behavior</h2>
 <ul>
-<li>The Add tile is a native file input. On a phone it offers the camera and the photo library.</li>
-<li>It accepts JPEG, PNG and WebP, which makes an iPhone convert its own format before sending.</li>
+<li>On a touch screen, <strong>Take photo</strong> opens the camera, one picture at a time, and <strong>Choose</strong> opens the photo library, where several can be picked. They are two tiles because Chrome on Android, asked for a picture, offers only the library.</li>
+<li>With a mouse there is no camera to open, so one <strong>Add</strong> tile opens the files.</li>
+<li>Every tile is a native file input.</li>
+<li>They accept JPEG, PNG and WebP, which makes an iPhone convert its own format before sending.</li>
 <li>A chosen photo appears at once, dimmed with a spinner while it uploads.</li>
 <li>A failed upload keeps its thumbnail with an error edge, and the field's error says what to do.</li>
-<li>Thumbnails wrap onto further rows. The Add tile is always last.</li>
+<li>Thumbnails wrap onto further rows. The tiles to add more are always last.</li>
 </ul>
 <h2>Accessibility</h2>
 <ul>
-<li>The Add tile is the file input's <code>label</code>, so it has a name and works from the keyboard.</li>
+<li>Each tile is its file input's <code>label</code>, so it has a name and works from the keyboard.</li>
 <li>Every photo has <code>alt</code> text. Every remove button is named for its photo: "Remove photo 2".</li>
 <li>The remove button's target is <code>size.touch-min</code> square, though the disc drawn inside it is smaller.</li>
 <li>An uploading photo has <code>aria-busy="true"</code>.</li>
 </ul>
   <h2>Don&rsquo;t</h2><ul><li>Never upload on Save. A photo starts uploading when it is chosen, so Save is instant.</li><li>Never crop a photo to fit. Thumbnails cover their square; the full picture is kept.</li><li>Never delete a saved photo without a confirmation.</li><li>Never show a file name. The thumbnail is the identity.</li></ul>
-  <h2>Works with</h2><ul><li>Labelled by a Field. A failed upload shows the field's error.</li><li>Saved photos are shown elsewhere with Photo thumbnail.</li><li>Uses the camera and close Icons.</li></ul>
+  <h2>Works with</h2><ul><li>Labelled by a Field. A failed upload shows the field's error.</li><li>Saved photos are shown elsewhere with Photo thumbnail.</li><li>Uses the camera, image and close Icons.</li></ul>
   <p class="meta"><strong>Variants:</strong> default &middot; <strong>States:</strong> empty, with photos, uploading, failed, hover, focus &middot; <strong>Sizes:</strong> md</p>
   <div class="examples"><div class="example"><div class="kx-demo kx-demo--phone">
   <p class="kx-demo__note">Add one of your own</p>
@@ -3016,7 +3022,8 @@ img, table, pre { max-width: 100%; }
     <ul class="kx-photos" aria-labelledby="ex-photos-label" data-demo-photos>
       <li class="kx-photo"><span class="kx-photo__img kx-demo__photo" role="img" aria-label="Photo 1"><span class="kx-icon kx-icon--lg kx-icon--image" aria-hidden="true"></span></span><button class="kx-photo__remove" type="button" aria-label="Remove photo 1"><span class="kx-icon kx-icon--sm kx-icon--close" aria-hidden="true"></span></button></li>
       <li class="kx-photo" aria-busy="true"><span class="kx-photo__img kx-demo__photo" role="img" aria-label="Photo 2, uploading"><span class="kx-icon kx-icon--lg kx-icon--image" aria-hidden="true"></span></span></li>
-      <li><label class="kx-photo-add"><input type="file" name="ex-photos" accept="image/jpeg,image/png,image/webp" multiple><span class="kx-icon kx-icon--camera" aria-hidden="true"></span><span>Add</span></label></li>
+      <li class="kx-photos__touch"><label class="kx-photo-add"><input type="file" name="ex-photos-camera" accept="image/jpeg,image/png,image/webp" capture="environment"><span class="kx-icon kx-icon--camera" aria-hidden="true"></span><span>Take photo</span></label></li>
+      <li><label class="kx-photo-add"><input type="file" name="ex-photos" accept="image/jpeg,image/png,image/webp" multiple><span class="kx-photos__touch"><span class="kx-icon kx-icon--image" aria-hidden="true"></span><span>Choose</span></span><span class="kx-photos__mouse"><span class="kx-icon kx-icon--camera" aria-hidden="true"></span><span>Add</span></span></label></li>
     </ul>
   </div>
 </div></div>
@@ -3026,14 +3033,16 @@ img, table, pre { max-width: 100%; }
     <div class="kx-field">
       <span class="kx-field__label" id="ex-photos-empty-label">Photos</span>
       <ul class="kx-photos" aria-labelledby="ex-photos-empty-label">
-        <li><label class="kx-photo-add"><input type="file" name="ex-photos-empty" accept="image/jpeg,image/png,image/webp" multiple><span class="kx-icon kx-icon--camera" aria-hidden="true"></span><span>Add</span></label></li>
+        <li class="kx-photos__touch"><label class="kx-photo-add"><input type="file" name="ex-photos-empty-camera" accept="image/jpeg,image/png,image/webp" capture="environment"><span class="kx-icon kx-icon--camera" aria-hidden="true"></span><span>Take photo</span></label></li>
+        <li><label class="kx-photo-add"><input type="file" name="ex-photos-empty" accept="image/jpeg,image/png,image/webp" multiple><span class="kx-photos__touch"><span class="kx-icon kx-icon--image" aria-hidden="true"></span><span>Choose</span></span><span class="kx-photos__mouse"><span class="kx-icon kx-icon--camera" aria-hidden="true"></span><span>Add</span></span></label></li>
       </ul>
     </div>
     <div class="kx-field">
       <span class="kx-field__label" id="ex-photos-fail-label">Photos</span>
       <ul class="kx-photos" aria-labelledby="ex-photos-fail-label" aria-describedby="ex-photos-fail-msg">
         <li class="kx-photo kx-photo--error"><span class="kx-photo__img kx-demo__photo" role="img" aria-label="Photo 1, not uploaded"><span class="kx-icon kx-icon--lg kx-icon--image" aria-hidden="true"></span></span><button class="kx-photo__remove" type="button" aria-label="Remove photo 1"><span class="kx-icon kx-icon--sm kx-icon--close" aria-hidden="true"></span></button></li>
-        <li><label class="kx-photo-add"><input type="file" name="ex-photos-fail" accept="image/jpeg,image/png,image/webp" multiple><span class="kx-icon kx-icon--camera" aria-hidden="true"></span><span>Add</span></label></li>
+        <li class="kx-photos__touch"><label class="kx-photo-add"><input type="file" name="ex-photos-fail-camera" accept="image/jpeg,image/png,image/webp" capture="environment"><span class="kx-icon kx-icon--camera" aria-hidden="true"></span><span>Take photo</span></label></li>
+        <li><label class="kx-photo-add"><input type="file" name="ex-photos-fail" accept="image/jpeg,image/png,image/webp" multiple><span class="kx-photos__touch"><span class="kx-icon kx-icon--image" aria-hidden="true"></span><span>Choose</span></span><span class="kx-photos__mouse"><span class="kx-icon kx-icon--camera" aria-hidden="true"></span><span>Add</span></span></label></li>
       </ul>
       <span class="kx-field__error" id="ex-photos-fail-msg"><span class="kx-icon kx-icon--sm kx-icon--warning" aria-hidden="true"></span>That photo didn't make it. Take it off and try adding it again.</span>
     </div>
@@ -4663,7 +4672,8 @@ img, table, pre { max-width: 100%; }
         <section class="kx-group">
           <h4 class="kx-group__title">Photos</h4>
           <ul class="kx-photos" aria-label="Photos" data-demo-photos>
-            <li><label class="kx-photo-add"><input type="file" name="pt-photos" accept="image/jpeg,image/png,image/webp" multiple><span class="kx-icon kx-icon--camera" aria-hidden="true"></span><span>Add</span></label></li>
+            <li class="kx-photos__touch"><label class="kx-photo-add"><input type="file" name="pt-photos-camera" accept="image/jpeg,image/png,image/webp" capture="environment"><span class="kx-icon kx-icon--camera" aria-hidden="true"></span><span>Take photo</span></label></li>
+            <li><label class="kx-photo-add"><input type="file" name="pt-photos" accept="image/jpeg,image/png,image/webp" multiple><span class="kx-photos__touch"><span class="kx-icon kx-icon--image" aria-hidden="true"></span><span>Choose</span></span><span class="kx-photos__mouse"><span class="kx-icon kx-icon--camera" aria-hidden="true"></span><span>Add</span></span></label></li>
           </ul>
         </section>
       </div>
@@ -5254,7 +5264,7 @@ img, table, pre { max-width: 100%; }
 <tr><td><code>audit.mjs</code></td><td>No raw colors, no primitive tokens, and every control declares its cursor</td></tr>
 </tbody></table>
 <h2 id="gov-versioning">Versioning</h2>
-<p>The spec has one version number, kept here. <strong>Current: 1.9.1</strong></p>
+<p>The spec has one version number, kept here. <strong>Current: 1.10.0</strong></p>
 <ul>
 <li><strong>Major</strong>: a principle, the palette or a typeface changes, or a component is removed.</li>
 <li><strong>Minor</strong>: a component, a token or a pattern is added.</li>
@@ -5262,6 +5272,7 @@ img, table, pre { max-width: 100%; }
 </ul>
 <h2 id="gov-changelog">Changelog</h2>
 <ul>
+<li>2026-12-31 — 1.10.0 — Taking a photo on the spot, asked for by David. On a touch screen the Photo input ends in two tiles, Take photo and Choose, in place of Add. He chose two tiles from a working mockup; the other option was one tile that opens a menu. A computer keeps Add.</li>
 <li>2026-12-22 — 1.9.1 — Two fixes for Dialed opened from an Android home screen, asked for by David. The strip under the bar, around the gesture handle, was the page's color; it is the bar's now. A page with nothing more to show no longer scrolls, and a long Sheet keeps its top on the screen: Chrome counts the phone's status bar in <code>100dvh</code> there.</li>
 <li>2026-12-22 — 1.9.0 — Sending a coffee to a friend (new pattern, Between Friends). David chose the label that turns over from a rendered mockup, and asked for photos and cafés to go too. New component, the Turning label, and one new token, <code>duration.turn</code>, the only motion longer than <code>duration.slow</code>. The Coffee label's figures may be one, two or three.</li>
 <li>2026-12-22 — 1.8.0 — Approved by David from rendered options: on a first brewer, Weights and times moves out of the brewer's card into a Measuring group of its own, with a note that it goes for every cup (States, "First run"; Forms). Its second line, there and under Gear, says what turning it on does.</li>
@@ -5906,7 +5917,7 @@ img, table, pre { max-width: 100%; }
       icon.setAttribute('aria-hidden', 'true');
       remove.appendChild(icon);
       item.append(img, remove);
-      list.insertBefore(item, input.closest('li'));
+      list.insertBefore(item, list.querySelector('.kx-photo-add').closest('li'));
     });
     input.value = '';
   });

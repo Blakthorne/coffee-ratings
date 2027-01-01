@@ -525,10 +525,20 @@ export function ErrorSummary(props: { form: FormState; what: string; done?: 'sav
 }
 
 /**
+ * Pictures and nothing else, or Chrome on Android pays `capture` no heed. Naming the kinds
+ * makes an iPhone convert its own before sending.
+ */
+const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
+
+/**
  * Photo input (design/components/19-photo-input.md). Each photo is uploaded as soon as it
  * is chosen (public/app.js); the list sends the hashes of the photos to keep, in order.
  * It sits under a group titled Photos, so, as in the spec's cup form, the list's name is
  * not shown a second time.
+ *
+ * Two tiles on a phone: one opens the camera, the other the photo library. Left to itself,
+ * Chrome on Android offers only the library. A computer has no camera to open, so there
+ * the style sheet shows one tile, named Add.
  */
 export function PhotoInput(props: { form: FormState; label?: string; alt: string }) {
   const shas = many(props.form.values, 'photo');
@@ -550,11 +560,24 @@ export function PhotoInput(props: { form: FormState; label?: string; alt: string
             <input type="hidden" name="photo" value={sha} />
           </li>
         ))}
+        <li class="kx-photos__touch">
+          <label class="kx-photo-add">
+            <input type="file" accept={PHOTO_TYPES} capture="environment" data-photo-upload />
+            <Icon name="camera" />
+            <span>Take photo</span>
+          </label>
+        </li>
         <li>
           <label class="kx-photo-add">
-            <input type="file" accept="image/jpeg,image/png,image/webp" multiple data-photo-upload />
-            <Icon name="camera" />
-            <span>Add</span>
+            <input type="file" accept={PHOTO_TYPES} multiple data-photo-upload />
+            <span class="kx-photos__touch">
+              <Icon name="image" />
+              <span>Choose</span>
+            </span>
+            <span class="kx-photos__mouse">
+              <Icon name="camera" />
+              <span>Add</span>
+            </span>
           </label>
         </li>
       </ul>

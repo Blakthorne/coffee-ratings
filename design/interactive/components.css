@@ -428,6 +428,10 @@ a[class*="kx-"]:not(.kx-thumb), button[class*="kx-"], label[class*="kx-"], .kx-t
 .kx-photo-add:has(> input:focus-visible) { outline: var(--border-width-focus) solid var(--color-border-focus); outline-offset: var(--size-focus-offset); }
 .kx-photo-add:has(> input:disabled) { cursor: default; background: none; border-color: var(--color-border-subtle); color: var(--color-text-disabled); }
 .kx-photo-add > input:disabled { cursor: default; }
+/* What only a touch screen shows, and what only a mouse does: Take photo and Choose, or Add. */
+.kx-photo-add > .kx-photos__touch, .kx-photo-add > .kx-photos__mouse { display: contents; }
+@media (pointer: coarse) { .kx-photos .kx-photos__mouse { display: none; } }
+@media not (pointer: coarse) { .kx-photos .kx-photos__touch { display: none; } }
 
 /* ---------- rating figure: a rating shown as a number ---------- */
 .kx-figure { font-family: var(--font-display); font-size: var(--font-size-value); font-weight: var(--font-weight-medium);

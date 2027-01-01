@@ -340,7 +340,10 @@
     remove.closest('.kx-photo').remove();
     if (!list.querySelector('.kx-photo--error')) fieldError(list, null);
     renumber(list);
-    const add = list.querySelector('.kx-photo-add input');
+    // The first tile that shows: a computer has no Take photo.
+    const add = Array.from(list.querySelectorAll('.kx-photo-add input')).find(
+      (i) => i.getClientRects().length,
+    );
     if (add) add.focus();
   });
   // Save waits for photos still uploading, then goes ahead by itself.
