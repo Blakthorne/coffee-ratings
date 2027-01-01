@@ -206,7 +206,8 @@ Every cup then has the same three groups: **How was it** (Rating, The bag, Extra
         <section class="kx-group">
           <h4 class="kx-group__title">Photos</h4>
           <ul class="kx-photos" aria-label="Photos" data-demo-photos>
-            <li><label class="kx-photo-add"><input type="file" name="pt-photos" accept="image/jpeg,image/png,image/webp" multiple><span class="kx-icon kx-icon--camera" aria-hidden="true"></span><span>Add</span></label></li>
+            <li class="kx-photos__touch"><label class="kx-photo-add"><input type="file" name="pt-photos-camera" accept="image/jpeg,image/png,image/webp" capture="environment"><span class="kx-icon kx-icon--camera" aria-hidden="true"></span><span>Take photo</span></label></li>
+            <li><label class="kx-photo-add"><input type="file" name="pt-photos" accept="image/jpeg,image/png,image/webp" multiple><span class="kx-photos__touch"><span class="kx-icon kx-icon--image" aria-hidden="true"></span><span>Choose</span></span><span class="kx-photos__mouse"><span class="kx-icon kx-icon--camera" aria-hidden="true"></span><span>Add</span></span></label></li>
           </ul>
         </section>
       </div>

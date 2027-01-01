@@ -616,7 +616,7 @@
       icon.setAttribute('aria-hidden', 'true');
       remove.appendChild(icon);
       item.append(img, remove);
-      list.insertBefore(item, input.closest('li'));
+      list.insertBefore(item, list.querySelector('.kx-photo-add').closest('li'));
     });
     input.value = '';
   });
