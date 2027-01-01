@@ -47,14 +47,14 @@ test('adding a coffee starts with a photo of the bag', async ({ page }) => {
   await expect(header.locator('.kx-icon--back')).toHaveCount(0);
   // Photos lead the form.
   await expect(page.getByText('Snap the bag first.')).toBeVisible();
-  const add = await page.locator('.kx-photo-add').boundingBox();
+  const add = await page.locator('.kx-photo-add').first().boundingBox();
   const roaster = await page.getByLabel('Roaster', { exact: true }).boundingBox();
   expect(add?.y ?? 0).toBeLessThan(roaster?.y ?? 0);
 
   const uploaded = page.waitForResponse(
     (r) => r.url().endsWith('/photos') && r.request().method() === 'POST',
   );
-  await page.locator('input[type="file"][data-photo-upload]').setInputFiles({
+  await page.locator('input[type="file"][multiple][data-photo-upload]').setInputFiles({
     name: 'bag.jpg',
     mimeType: 'image/jpeg',
     buffer: await sharp({ create: { width: 1200, height: 900, channels: 3, background: '#7a4a2a' } })

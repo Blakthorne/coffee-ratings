@@ -54,7 +54,7 @@ test('a coffee goes to a friend with a note and a photo', async ({ page, browser
     .jpeg()
     .toBuffer();
   await page
-    .locator('input[type="file"][data-photo-upload]')
+    .locator('input[type="file"][multiple][data-photo-upload]')
     .setInputFiles({ name: 'bag.jpg', mimeType: 'image/jpeg', buffer: picture });
   await expect(page.getByRole('button', { name: 'Remove photo 1' })).toBeVisible();
   await checkPage(page);

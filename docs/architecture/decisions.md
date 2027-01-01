@@ -241,3 +241,12 @@ David wants people on Dialed to be able to share with each other. It will not be
 The copy put aside before a migration used to ask for every table the new version knows. This is the first migration to add tables since there was data to keep, and that copy would have stopped a diary from opening. Tables that are not there yet are now left out of it.
 
 Left for later, if it is missed: sending a recipe, a notification, and a picture to share outside Dialed.
+
+## 2026-12-31 — A photo can be taken on the spot
+
+David could only add photos he had already taken. The Add tile left it to the phone to offer its camera, and Chrome on Android no longer does: asked for pictures, it opens the photo library and nothing else. From a working mockup he chose two tiles, Take photo and Choose, over one tile that opens a menu.
+
+- **Take photo opens the phone's own camera app**, through `capture` on a file input. A camera inside the page would need a permission of its own, which `Permissions-Policy` refuses, and would take worse pictures.
+- **It must ask for pictures and nothing else.** Chrome on Android goes to the camera only when every type in `accept` is an image; otherwise it ignores `capture`.
+- **A computer keeps one tile, Add.** It has no camera app to open. The style sheet decides by `pointer: coarse`, so a phone is told from a computer by its touch screen, not its name.
+- **No browser test can show a camera opening.** It was tried in Chrome 133 on an emulated Android 16: press, camera, shutter, and the photo is in the form. An app that shows web pages inside itself may ignore `capture` and open the library.

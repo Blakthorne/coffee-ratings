@@ -30,7 +30,7 @@ test('a photo on a place, seen before saving', async ({ page }) => {
   const uploaded = page.waitForResponse(
     (r) => r.url().endsWith('/photos') && r.request().method() === 'POST',
   );
-  await page.locator('input[type="file"][data-photo-upload]').setInputFiles({
+  await page.locator('input[type="file"][multiple][data-photo-upload]').setInputFiles({
     name: 'bag.jpg',
     mimeType: 'image/jpeg',
     buffer: await photo(),
@@ -61,4 +61,40 @@ test('a photo taken off before saving is not kept', async ({ page }) => {
   await page.getByRole('button', { name: 'Save place' }).click();
   await expect(page.getByText('Place saved.')).toBeVisible();
   await expect(page.locator('.kx-thumbs')).toHaveCount(0);
+});
+
+test('a photo taken on the spot', async ({ page }) => {
+  await signIn(page, '/places/new');
+  const take = page.getByLabel('Take photo');
+  // What makes a phone open its camera: `capture`, and nothing but pictures asked for.
+  await expect(take).toHaveAttribute('capture', 'environment');
+  await expect(page.locator('.kx-photo-add:visible > input[multiple]')).toHaveAccessibleName('Choose');
+  await expect(take).toHaveAttribute('accept', /^image\/[a-z]+(,image\/[a-z]+)*$/);
+  const choosing = page.waitForEvent('filechooser');
+  await take.click();
+  const chooser = await choosing;
+  expect(chooser.isMultiple()).toBe(false);
+  await chooser.setFiles({ name: 'bag.jpg', mimeType: 'image/jpeg', buffer: await photo() });
+  const item = page.locator('.kx-photos .kx-photo');
+  await expect(item.locator('input[type="hidden"][name="photo"]')).toHaveCount(1);
+  // It joins the row ahead of the two tiles, and taking it off lands back on the first.
+  await expect(page.locator('.kx-photos > li').first()).toHaveClass('kx-photo');
+  await checkPage(page);
+  await page.getByRole('button', { name: 'Remove photo 1' }).click();
+  await expect(item).toHaveCount(0);
+  await expect(take).toBeFocused();
+});
+
+test('a computer has one tile, named Add', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({
+    ...(baseURL ? { baseURL } : {}),
+    isMobile: false,
+    hasTouch: false,
+  });
+  const page = await context.newPage();
+  await signIn(page, '/places/new');
+  const add = page.locator('.kx-photo-add:visible > input');
+  await expect(add).toHaveCount(1);
+  await expect(add).toHaveAccessibleName('Add');
+  await context.close();
 });
